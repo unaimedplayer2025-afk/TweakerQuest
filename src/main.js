@@ -522,6 +522,8 @@ function resetHeroMotion() {
 
 function loadStage(i, resetHero = true) {
   const st = STAGES[i]; if (!st) return;
+  // the final level opens with the boss cutscene, every time you enter it
+  G.pendingCutscene = !!(st.boss && st.boss.kind === 'golem');
   G.stage = i; G.length = st.length;
   clearStage();
   scenery.setTheme(st.theme, st.length);
@@ -1334,10 +1336,7 @@ function updateGolem(e, dt) {
   e.pose = -1; e.chestOpen = false;
   if (!e.announced) {
     e.vx = 0;
-    if (Math.abs(toward) < 16 && !hero.dead && !e.cutDone && !G.noCutscene) {
-      e.cutDone = true;
-      playCutscene(() => {});
-    } else if (Math.abs(toward) < 16 && !hero.dead && G.mode === 'play') {
+    if (Math.abs(toward) < 16 && !hero.dead && G.mode === 'play') {
       e.announced = true; e.st = { mode: 'intro', t: 3.6, i: 0, n: 0 };
       Snd.roar(); Snd.alarm();
       showMsg('DOOMSLAB HAS AWOKEN', 'Nothing works. Fix it with violence.', 3.6);
@@ -2496,7 +2495,17 @@ function retryOrAdvance() {
   if (G.mode === 'dead' && G.lives > 0 && G.deadT > 0.6) respawn();
 }
 
+let cutPrimed = false;
+function primeCutscene() {
+  if (cutPrimed) return; cutPrimed = true;
+  const v = document.getElementById('cutVid'); if (!v) return;
+  if (!v.src) v.src = CUTSCENE_SRC;
+  v.muted = true;
+  const p = v.play();
+  if (p && p.then) p.then(() => { if (G.mode !== 'cutscene') { v.pause(); try { v.currentTime = 0; } catch (e) { /* ignore */ } } v.muted = false; }).catch(() => { cutPrimed = false; v.muted = false; });
+}
 function bindInput() {
+  ['pointerdown', 'keydown', 'touchend'].forEach((ev) => addEventListener(ev, primeCutscene, { capture: true, passive: true }));
   const map = {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
     ArrowUp: 'up', KeyW: 'up',
@@ -2864,6 +2873,7 @@ function step(dt) {
   if (G.msgT > 0) { G.msgT -= dt; if (G.msgT <= 0) { document.getElementById('msg').textContent = ''; document.getElementById('sub').textContent = ''; } }
   Snd.update(dt);
   updateBubbles(dt);
+  if (G.pendingCutscene && G.mode === 'play') { G.pendingCutscene = false; if (!G.noCutscene) playCutscene(() => {}); }
   // boss music: on while a boss (or mini-boss) is alive and the fight has started or it's close; off once it's dead
   if (G.mode === 'play' || G.mode === 'dead') Snd.setBoss(G.enemies.some(e => e.boss && !e.dead && (e.announced || Math.abs(e.x - hero.x) < 15)));
   else if (G.mode !== 'intro') Snd.setBoss(false);

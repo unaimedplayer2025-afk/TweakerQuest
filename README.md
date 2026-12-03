@@ -109,7 +109,7 @@ A towering iron golem of angular slab armour with a skull mask, glowing blue eye
 - **Slab quake:** a huge stomp shakes iron slabs loose from above. Watch the shadows.
 - **Ankle sweep:** a low blade sweep across the floor. Jump it.
 - **Finale:** he falls apart in a chain of explosions and a white flash.
-- **Cutscene:** every time you walk up to him, a full-screen video plays (`video/boss-cutscene.mp4`). It can't be skipped. If the browser blocks autoplay, a big TAP TO PLAY button appears.
+- **Cutscene:** every time level 5 starts, a full-screen video plays (`video/boss-cutscene.mp4`). It can't be skipped. If the browser blocks autoplay, a big TAP TO PLAY button appears.
 
 To get there fast, use the **level buttons (2 to 5)** under PLAY on the title screen.
 
