@@ -23,7 +23,7 @@ A side-scrolling action platformer in the browser (Three.js). You play a one-eye
   1. Storm Harbor: **Professor Hazzard**, a wild-haired lab scientist in a yellow hazmat suit
   2. Launch Pad: **Clawmando**, a commando cyborg cat
   3. The Crystal Deep: **Santa Claws 9000**, a towering cyborg Santa
-  4. High Orbit: **Sir Shields-a-Lot**, a giant rusted orb mech
+  4. High Orbit: **Major Glare**, a hulking gunmetal orb mech
   5. The Drifting Wreck: **Doomslab**, the final boss
 - You start with **3 lives** and get an extra one every 20,000 points. Your best score is saved in the browser
 
@@ -84,11 +84,11 @@ The Launch Pad boss. A cyborg alley cat with a red headband pulled down over its
 - **Hairball grenades**: two lobbed hairballs with a big blast
 - **Headband laser**: locks on to where you're standing, then fires a beam through the headband. Move after the red line appears
 
-## Sir Shields-a-Lot
+## Major Glare
 
-The High Orbit boss. A giant rusted war-mech built around an orb like yours, with one red eye, claw arms on its back, a crackling plasma cannon and a spinning purple energy shield. It powers up when you arrive, then cycles through:
+The High Orbit boss (formerly Sir Shields-a-Lot). A hulking gunmetal war-mech built around a domed orb like yours, with segmented armour plates, one huge red eye between amber lamps, spider-claw arms on its back, a coil cannon glowing blue and a swirling purple energy shield. It powers up when you arrive, then cycles through:
 
-- **Plasma beam**: charges, then sweeps a thick beam from the ground up toward you
+- **Eye laser**: the eye charges, then sweeps a thick red laser from the ground up toward you
 - **Shield throw**: hurls its spinning shield low along the ground. It arcs back high, so jump it on the way out and duck under on the way back
 - **Triple stomp**: three stomps, each sending shockwaves along the ground
 - **Lightning volley**: a fan of purple plasma orbs

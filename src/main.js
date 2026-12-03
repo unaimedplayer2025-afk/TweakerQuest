@@ -189,7 +189,7 @@ const KINDS = {
   prof:           { w: 3.9,  hp: 320,dmg: 16, spd: 1.5, valor: 28, gold: 90, name: 'Professor Hazzard' },
   santa:          { w: 5.13,  hp: 380,dmg: 18, spd: 1.3, valor: 30, gold: 100,name: 'Santa Claws 9000' },
   cat:            { w: 5.0,  hp: 400,dmg: 18, spd: 1.6, valor: 35, gold: 110,name: 'Clawmando' },
-  mech:           { w: 5.6,  hp: 460,dmg: 20, spd: 1.1, valor: 40, gold: 130,name: 'Sir Shields-a-Lot' },
+  mech:           { w: 5.6,  hp: 460,dmg: 20, spd: 1.1, valor: 40, gold: 130,name: 'Major Glare' },
   drone:          { w: 1.05, hp: 14, dmg: 9,  spd: 3.4, valor: 1,  gold: 2,  name: 'Reindeer Drone', fly: true },
   golem:          { w: 6.2,  hp: 560,dmg: 22, spd: 1.2, valor: 90, gold: 280,name: 'Doomslab', boss: true },
   'fire-drake':   { w: 5.4,  hp: 220,dmg: 22, spd: 1.35,valor: 80, gold: 250,name: 'Wyrmageddon', boss: true, fly: true },
@@ -259,7 +259,7 @@ const STAGES = [
       { x: 39, y: 3.0, w: 4.0, h: 0.4 }, { x: 48, y: 5.0, w: 3.2, h: 0.35 }, { x: 58, y: 2.6, w: 4.4, h: 0.4 },
       { x: 68, y: 4.6, w: 3.4, h: 0.35 }, { x: 76, y: 2.4, w: 3.6, h: 0.4 },
     ],
-    mini: { kind: 'mech', x: 76, name: 'Sir Shields-a-Lot' },
+    mini: { kind: 'mech', x: 76, name: 'Major Glare' },
     enemies: [
       { kind: 'eyeball', x: 12, y: 3.5 }, { kind: 'bug', x: 17 },
       { kind: 'mosquito', x: 22, y: 5.0 }, { kind: 'insectoid', x: 27 },
@@ -1668,7 +1668,7 @@ function updateCat(e, dt) {
   bossBody(e, dt);
 }
 
-// ---------- THE RUST COLOSSUS: plasma beam, shield throw, stomp, lightning volley ----------
+// ---------- MAJOR GLARE: red eye laser, shield throw, stomp, lightning volley ----------
 function plasmaOrb(x, y, ang, spd = 8) {
   const g = new THREE.Group();
   const core = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf0d0ff }));
@@ -1692,10 +1692,11 @@ function updateMech(e, dt) {
   if (!e.laser) {
     makeLaser(e);
     const L = e.laser.userData;
-    L.beam.material.map = null; L.beam.material.color.set(0xc070ff); L.beam.material.needsUpdate = true;
-    L.glowM.material.color.set(0x8a30ff); L.beam.scale.y = 1.4; L.glowM.scale.y = 1.6;
+    L.beam.material.map = null; L.beam.material.color.set(0xff2414); L.beam.material.needsUpdate = true;
+    L.glowM.material.color.set(0xff1a0a); L.beam.scale.y = 0.8; L.glowM.scale.y = 1.1;
   }
   const sc = e.h / 3.35;
+  const eye = () => ({ x: e.x + e.dir * 0.16 * sc, y: e.y + 2.3 * sc });
   const muzzle = () => ({ x: e.x + e.dir * 1.85 * sc, y: e.y + 1.02 * sc });
   if (!e.announced) {
     e.vx = 0;
@@ -1703,7 +1704,7 @@ function updateMech(e, dt) {
     if (Math.abs(toward) < 13 && !hero.dead) {
       e.announced = true; e.st = { mode: 'intro', t: 3.0, i: 0, n: 0 };
       Snd.alarm(); setTimeout(() => Snd.roar(), 600);
-      showMsg('SIR SHIELDS-A-LOT IS ONLINE', 'It was built from the robot that came before you', 3);
+      showMsg('MAJOR GLARE IS ONLINE', 'One eye. Zero chill.', 3);
       [0, 500, 1000].forEach((ms, k) => setTimeout(() => { if (!e.dead) { popText(e.x, e.y + e.h + 0.2 + k * 0.25, ['BOOTING...', 'TARGET: SMALL ORB', 'EXTERMINATE.'][k], '#c88aff', true); G.shake = Math.max(G.shake, 0.2 + k * 0.1); } }, ms));
     }
   } else {
@@ -1728,26 +1729,27 @@ function updateMech(e, dt) {
         G.mechStats[S.mode] = (G.mechStats[S.mode] || 0) + 1;
       }
     } else if (S.mode === 'beam') {
-      // charges, then sweeps a thick plasma beam from the ground up toward where you were
+      // the eye charges, then sweeps a thick red laser from the ground up toward where you were
       e.vx = 0; e.dir = S.face;
-      const m = muzzle();
-      if (S.n === 0) { S.n = 1; Snd.charge(); popText(m.x, m.y + 0.8, 'CHARGING', '#c88aff'); S.a0 = Math.atan2(0.2 - m.y, (hero.x - m.x) * 0.5 + e.dir * 2); S.a1 = Math.atan2(hero.y + 1.2 - m.y, hero.x - m.x); }
+      const m = eye();
+      if (S.n === 0) { S.n = 1; Snd.charge(); popText(m.x, m.y + 1.0, 'EYE LASER: CHARGING', '#ff4a3a'); S.a0 = Math.atan2(0.2 - m.y, (hero.x - m.x) * 0.5 + e.dir * 2); S.a1 = Math.atan2(hero.y + 1.2 - m.y, hero.x - m.x); }
       const firing = S.t < 1.0;
       const k = firing ? Math.min(1, (1.0 - S.t) / 0.8) : 0;
       const ang = S.a0 + (S.a1 - S.a0) * k;
-      e.laser.position.set(m.x, m.y, 0.45); e.laser.scale.x = 1; e.laser.rotation.z = ang;
+      e.laser.position.set(m.x, m.y, 0.45); e.laser.scale.x = Math.sin(ang) < -0.02 ? Math.min(1, (m.y - 0.05) / -Math.sin(ang) / 24) : 1; e.laser.rotation.z = ang;
       e.laser.visible = true;
       L.tell.visible = !firing; L.beam.visible = L.glowM.visible = firing;
-      if (!firing) { L.tell.material.opacity = 0.3 + 0.6 * Math.abs(Math.sin(G.time * 25)); if (Math.random() < 20 * dt) burst(m.x, m.y, 1, 2, [0.75, 0.4, 1]); }
+      if (!firing) { L.tell.material.opacity = 0.3 + 0.6 * Math.abs(Math.sin(G.time * 25)); if (Math.random() < 20 * dt) burst(m.x, m.y, 1, 2, [1, 0.3, 0.2]); }
       else {
         if (S.n === 1) { S.n = 2; Snd.roar(); G.shake = Math.max(G.shake, 0.35); }
         L.glowM.material.opacity = 0.3 + Math.random() * 0.25;
         const px = hero.x - m.x, py = hero.y + hero.h * 0.45 - m.y;
         const along = px * Math.cos(ang) + py * Math.sin(ang);
         const perp = Math.abs(-px * Math.sin(ang) + py * Math.cos(ang));
-        if (along > 0 && perp < 0.45 + hero.h * 0.35) hurtHero(20, e.x);
+        if (along > 0 && perp < 0.4 + hero.h * 0.35) hurtHero(20, e.x);
+        if (Math.sin(ang) < -0.02 && Math.random() < 0.6) { const d = (m.y - 0.05) / -Math.sin(ang); if (d < 24) burst(m.x + Math.cos(ang) * d, 0.1, 2, 3, [1, 0.35, 0.15]); }
       }
-      if (S.t <= 0) { S.mode = 'walk'; S.t = 1.6; e.laser.rotation.z = 0; }
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 1.6; e.laser.rotation.z = 0; e.laser.scale.x = 1; }
     } else if (S.mode === 'shield') {
       e.vx = 0; e.dir = Math.sign(toward) || e.dir;
       if (S.n === 0 && S.t < 2.2) { S.n = 1; throwShield(e); popText(e.x, e.y + e.h, 'CATCH.', '#c88aff'); }

@@ -820,87 +820,142 @@ E.cat = (ctx, p, f) => {
   ctx.strokeStyle = '#5a2a1a'; ctx.lineWidth = 0.02; ctx.beginPath(); ctx.moveTo(0.95, 1.66); ctx.lineTo(1.05, 1.52); ctx.moveTo(0.96, 1.6); ctx.lineTo(1.02, 1.62); ctx.stroke();
   ctx.restore();
 };
-// THE RUST COLOSSUS (stage 4 boss): a giant, rusted war-mech built around an orb like the hero's own,
-// one red eye, spider-claw arms on its back, a plasma cannon crackling purple and a spinning energy shield.
+// MAJOR GLARE (stage 4 boss): a hulking gunmetal war-mech built around a domed orb like the hero's own,
+// one huge red eye flanked by amber lamps, spider-claw arms on its back, a coil cannon glowing blue and a swirling purple energy shield.
 E.mech = (ctx, p, f) => {
   ctx.translate(-0.1, 0);
   const b = sw(p, 0.025), step = sw(p, 0.05);
-  const iron = (x0, y0, x1, y1) => lin(ctx, x0, y0, x1, y1, [[0, '#6a6660'], [0.45, '#3a3632'], [1, '#141210']]);
-  const rust = (pts) => { ctx.fillStyle = 'rgba(150,70,30,0.55)'; pts.forEach(([x, y, r]) => { ell(ctx, x, y, r, r * 0.7, x * 3); ctx.fill(); }); };
-  // the energy shield on the far arm, spinning behind the body
-  ctx.save(); ctx.translate(-0.88, 1.55);
-  glow(ctx, 0, 0, 1.0, '170,60,255', 0.85);
-  ell(ctx, 0, 0, 0.72, 0.72); fillStroke(ctx, rad(ctx, 0, 0, 0.72, [[0, '#6a4a8a'], [0.6, '#3a2456'], [1, '#160a24']]));
+  const gun = (x0, y0, x1, y1) => lin(ctx, x0, y0, x1, y1, [[0, '#8a909a'], [0.35, '#4a4e56'], [0.75, '#22252a'], [1, '#0c0d10']]);
+  const gunD = (x0, y0, x1, y1) => lin(ctx, x0, y0, x1, y1, [[0, '#5a5e66'], [0.5, '#2a2d32'], [1, '#0a0b0d']]);
+  const soot = ['rgba(20,18,16,0.5)', 'rgba(60,40,28,0.35)', 'rgba(120,70,40,0.25)', 'rgba(0,0,0,0.4)'];
+  const embers = (n, seed, x0, y0, w, h) => { const r = rng(seed); for (let i = 0; i < n; i++) { const x = x0 + r() * w, y = y0 + r() * h, s = 0.008 + r() * 0.016; glow(ctx, x, y, s * 4, '255,140,40', 0.5); ell(ctx, x, y, s, s); ctx.fillStyle = r() < 0.5 ? '#ffb050' : '#ff7020'; ctx.fill(); } };
+  // armour plate with bevel highlight
+  const plate = (pts, fill, hi = 0.25) => { path(ctx, pts); fillStroke(ctx, fill); ctx.strokeStyle = `rgba(200,215,235,${hi})`; ctx.lineWidth = 0.014; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]); ctx.stroke(); };
+  // ---- the swirling energy shield on the far arm, behind the body ----
+  ctx.save(); ctx.translate(-0.95, 1.55);
+  glow(ctx, 0, 0, 1.05, '170,60,255', 0.9);
+  ell(ctx, 0, 0, 0.74, 0.74); fillStroke(ctx, rad(ctx, 0, 0, 0.74, [[0, '#2a1840'], [0.55, '#1c1030'], [1, '#0a0614']]));
   ctx.rotate(p * TAU);
-  for (let r = 0.18; r < 0.7; r += 0.13) { ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 0.02; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); }
-  ctx.strokeStyle = 'rgba(225,160,255,0.95)'; ctx.lineWidth = 0.045;
-  for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(0, 0, 0.4 + k * 0.09, k * 1.6, k * 1.6 + 2.2); ctx.stroke(); }
-  ell(ctx, 0, 0, 0.1, 0.1); ctx.fillStyle = '#1a1620'; ctx.fill();
-  grime(ctx, 0, 0, 0.66, 0.66, 70, 53, ['rgba(150,70,30,0.55)', 'rgba(90,40,18,0.5)', 'rgba(190,100,40,0.4)', 'rgba(20,14,10,0.5)']);
-  { const r = rng(61 + f); ctx.strokeStyle = 'rgba(235,190,255,0.9)'; ctx.lineWidth = 0.014;
-    for (let k = 0; k < 6; k++) { let a = r() * TAU, rr = 0.3 + r() * 0.3; ctx.beginPath(); ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
-      for (let j = 0; j < 7; j++) { a += 0.12 + r() * 0.1; rr = Math.min(0.95, rr + (r() - 0.3) * 0.12); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.stroke(); } }
+  for (let r = 0.16; r < 0.72; r += 0.1) { ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.018; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); }
+  // spiral energy arms
+  for (let k = 0; k < 3; k++) {
+    ctx.beginPath();
+    for (let i = 0; i <= 40; i++) { const t = i / 40, a = k * TAU / 3 + t * 4.2, r = 0.08 + t * 0.66; i ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    ctx.strokeStyle = 'rgba(190,90,255,0.55)'; ctx.lineWidth = 0.09; ctx.stroke();
+    ctx.strokeStyle = 'rgba(240,200,255,0.95)'; ctx.lineWidth = 0.03; ctx.stroke();
+  }
+  ell(ctx, 0, 0, 0.12, 0.12); fillStroke(ctx, gun(-0.1, 0.1, 0.1, -0.1), LW * 0.6);
+  { const r = rng(61 + f); ctx.strokeStyle = 'rgba(235,190,255,0.9)'; ctx.lineWidth = 0.012;
+    for (let k = 0; k < 5; k++) { let a = r() * TAU, rr = 0.6 + r() * 0.15; ctx.beginPath(); ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+      for (let j = 0; j < 6; j++) { a += 0.1 + r() * 0.1; rr = Math.min(1.0, rr + (r() - 0.35) * 0.12); ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.stroke(); } }
   ctx.restore();
-  // far leg
-  limb(ctx, [[-0.35, 1.2], [-0.45 - step, 0.6], [-0.4 - step * 1.4, 0.15]], 0.34, '#24201c');
-  path(ctx, [[-0.7 - step * 1.4, 0], [-0.1 - step * 1.4, 0], [-0.15 - step * 1.4, 0.2], [-0.62 - step * 1.4, 0.22]]); fillStroke(ctx, '#1a1614');
-  // spider-claw arms rising from the back
-  const claw = (x0, y0, x1, y1, x2, y2) => { limb(ctx, [[x0, y0], [x1, y1], [x2, y2]], 0.07, '#3a3632'); ctx.strokeStyle = O; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 + 0.1, y2 - 0.14); ctx.moveTo(x2, y2); ctx.lineTo(x2 - 0.1, y2 - 0.12); ctx.stroke(); };
-  claw(-0.5, 2.5, -0.9, 3.0 + b, -1.15, 2.75 + b);
-  claw(0.45, 2.6, 0.75, 3.05 + b, 1.0, 2.8 + b);
+  // far arm holding the shield
+  limb(ctx, [[-0.55, 2.0], [-0.85, 1.75], [-0.95, 1.55]], 0.26, '#1e2024');
+  // ---- far leg: thick, armoured, digitigrade ----
+  const leg = (x, st, dark) => {
+    const c = dark ? '#1a1c20' : '#2e3238';
+    limb(ctx, [[x, 1.25], [x + 0.08 + st, 0.7], [x - 0.02 + st * 1.4, 0.2]], dark ? 0.36 : 0.42, c);
+    // thigh plate + knee cap
+    plate([[x - 0.24, 1.3], [x + 0.26, 1.28], [x + 0.22 + st * 0.6, 0.86], [x - 0.12 + st * 0.6, 0.82]], dark ? gunD(x, 1.3, x, 0.8) : gun(x - 0.2, 1.3, x + 0.2, 0.8), dark ? 0.1 : 0.3);
+    ell(ctx, x + 0.08 + st, 0.7, 0.2, 0.18); fillStroke(ctx, dark ? gunD(x, 0.88, x + 0.2, 0.5) : gun(x - 0.05 + st, 0.88, x + 0.25 + st, 0.52));
+    ell(ctx, x + 0.08 + st, 0.7, 0.06, 0.06); ctx.fillStyle = dark ? '#0a0b0d' : '#16181c'; ctx.fill();
+    // shin guard
+    plate([[x - 0.12 + st * 1.1, 0.62], [x + 0.2 + st * 1.1, 0.6], [x + 0.18 + st * 1.4, 0.22], [x - 0.14 + st * 1.4, 0.22]], dark ? gunD(x, 0.6, x, 0.2) : gun(x, 0.62, x + 0.2, 0.2), dark ? 0.1 : 0.25);
+    // big three-toed foot
+    const fx = x + st * 1.4;
+    path(ctx, [[fx - 0.38, 0], [fx + 0.42, 0], [fx + 0.36, 0.14], [fx + 0.12, 0.26], [fx - 0.26, 0.26], [fx - 0.38, 0.14]]); fillStroke(ctx, dark ? gunD(fx, 0.26, fx, 0) : gun(fx, 0.26, fx, 0));
+    if (!dark) { ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.018; ctx.beginPath(); ctx.moveTo(fx + 0.05, 0.0); ctx.lineTo(fx + 0.07, 0.2); ctx.moveTo(fx + 0.22, 0.0); ctx.lineTo(fx + 0.2, 0.17); ctx.stroke(); rivets(ctx, [[fx - 0.2, 0.15], [fx + 0.3, 0.1]], 0.022, '#9aa2ac'); }
+  };
+  leg(-0.38, -step, true);
+  // ---- spider-claw arms rising from the back (three segments, hooked tips) ----
+  const claw = (pts) => {
+    limb(ctx, pts, 0.075, '#2a2d32');
+    for (const [x, y] of pts.slice(1, -1)) { ell(ctx, x, y, 0.05, 0.05); fillStroke(ctx, '#3a3e46', LW * 0.6); }
+    const [x2, y2] = pts[pts.length - 1];
+    ctx.strokeStyle = O; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(x2, y2); ctx.quadraticCurveTo(x2 + 0.12, y2 - 0.02, x2 + 0.1, y2 - 0.18); ctx.moveTo(x2, y2); ctx.quadraticCurveTo(x2 - 0.1, y2 - 0.04, x2 - 0.08, y2 - 0.18); ctx.stroke();
+    ctx.strokeStyle = '#7a808a'; ctx.lineWidth = 0.022; ctx.stroke();
+  };
+  claw([[-0.5, 2.55], [-0.82, 3.0 + b], [-1.2, 3.1 + b], [-1.32, 2.82 + b]]);
+  claw([[0.35, 2.75], [0.55, 3.18 + b], [0.95, 3.15 + b], [1.1, 2.88 + b]]);
   ctx.translate(0, b);
-  // hips + near leg (big armoured piston leg)
-  path(ctx, [[-0.5, 1.15], [0.55, 1.15], [0.45, 1.4], [-0.45, 1.4]]); fillStroke(ctx, iron(0, 1.4, 0, 1.15));
-  limb(ctx, [[0.3, 1.2], [0.38 + step, 0.62], [0.35 + step * 1.4, 0.15]], 0.38, '#3a3632');
-  ell(ctx, 0.38 + step, 0.64, 0.2, 0.18); fillStroke(ctx, iron(0.3, 0.8, 0.45, 0.5));
-  path(ctx, [[0.05 + step * 1.4, 0], [0.75 + step * 1.4, 0], [0.7 + step * 1.4, 0.24], [0.12 + step * 1.4, 0.26]]); fillStroke(ctx, iron(0.4, 0.26, 0.4, 0));
-  rust([[0.42 + step, 0.4, 0.06], [0.3 + step, 0.9, 0.05], [0.25 + step, 0.6, 0.04], [0.5 + step * 1.4, 0.1, 0.05]]);
-  rivets(ctx, [[0.2 + step * 1.4, 0.13], [0.6 + step * 1.4, 0.13]], 0.025, '#8a7a62');
-  // the orb body
-  const cy = 2.0, R = 0.88;
-  ell(ctx, 0, cy, R, R); fillStroke(ctx, rad(ctx, -0.3, cy + 0.4, R * 1.3, [[0, '#7a766e'], [0.4, '#3e3a36'], [1, '#100e0c']]));
-  ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.025;
-  ctx.beginPath(); ctx.ellipse(0, cy, R, R * 0.25, 0, 0, TAU); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-0.2, cy + R - 0.02); ctx.lineTo(-0.25, cy + 0.25); ctx.moveTo(0.25, cy + R - 0.02); ctx.lineTo(0.3, cy + 0.25); ctx.moveTo(-0.3, cy - 0.25); ctx.lineTo(-0.3, cy - R + 0.05); ctx.moveTo(0.3, cy - 0.25); ctx.lineTo(0.3, cy - R + 0.05); ctx.stroke();
-  rust([[-0.5, cy + 0.4, 0.09], [0.55, cy + 0.55, 0.07], [-0.6, cy - 0.3, 0.08], [0.2, cy + 0.7, 0.05], [0.6, cy - 0.5, 0.06], [-0.2, cy - 0.6, 0.07]]);
-  ctx.save(); ell(ctx, 0, cy, R - 0.02, R - 0.02); ctx.clip();
-  grime(ctx, 0, cy, R, R, 260, 41, ['rgba(150,70,30,0.55)', 'rgba(90,40,18,0.5)', 'rgba(190,100,40,0.4)', 'rgba(20,14,10,0.5)']);
-  scratches(ctx, 0, cy, R, R, 40, 43, 'rgba(230,220,200,0.3)');
-  ctx.fillStyle = 'rgba(60,30,12,0.4)'; for (const sx of [-0.62, -0.25, 0.3]) ctx.fillRect(sx - 0.012, cy - 0.5, 0.024, 0.32);
+  // hips: armoured skirt
+  plate([[-0.62, 1.42], [0.66, 1.42], [0.58, 1.12], [-0.54, 1.12]], gun(0, 1.42, 0.1, 1.1));
+  ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.02; for (const x of [-0.2, 0.2]) { ctx.beginPath(); ctx.moveTo(x, 1.42); ctx.lineTo(x - 0.02, 1.12); ctx.stroke(); }
+  leg(0.32, step, false);
+  // ---- the domed orb body: segmented gunmetal plates ----
+  const cy = 2.05, R = 0.9;
+  glow(ctx, 0, cy - 0.6, 1.0, '255,110,30', 0.18); // furnace heat from underneath
+  ell(ctx, 0, cy, R, R); fillStroke(ctx, rad(ctx, -0.32, cy + 0.42, R * 1.35, [[0, '#9aa0aa'], [0.3, '#5a5f68'], [0.7, '#262a30'], [1, '#0a0b0e']]));
+  ctx.save(); ell(ctx, 0, cy, R - 0.015, R - 0.015); ctx.clip();
+  // plate seams: latitude bands and longitude gores
+  ctx.strokeStyle = 'rgba(0,0,0,0.75)'; ctx.lineWidth = 0.028;
+  for (const ry of [0.55, 0.18, -0.3]) { ctx.beginPath(); ctx.ellipse(0, cy + ry * R * 0.2, R, R * 0.28, 0, Math.PI * 1.0, TAU); ctx.stroke(); }
+  ctx.beginPath(); ctx.ellipse(0, cy + R * 0.48, R * 0.86, R * 0.2, 0, Math.PI, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(0, cy - R * 0.45, R * 0.9, R * 0.22, 0, 0, Math.PI); ctx.stroke();
+  for (const gx of [-0.7, -0.35, 0.0, 0.62]) { ctx.beginPath(); ctx.moveTo(gx * R, cy + R); ctx.quadraticCurveTo(gx * R * 1.18, cy, gx * R, cy - R); ctx.stroke(); }
+  // plate edge highlights
+  ctx.strokeStyle = 'rgba(190,205,225,0.22)'; ctx.lineWidth = 0.01;
+  for (const gx of [-0.7, -0.35, 0.0]) { ctx.beginPath(); ctx.moveTo(gx * R + 0.02, cy + R); ctx.quadraticCurveTo(gx * R * 1.18 + 0.02, cy, gx * R + 0.02, cy - R); ctx.stroke(); }
+  grime(ctx, 0, cy, R, R, 140, 41, soot);
+  scratches(ctx, 0, cy, R, R, 46, 43, 'rgba(210,220,235,0.28)');
+  // heat-glow low on the hull
+  ell(ctx, 0.1, cy - R * 0.95, R * 0.9, R * 0.35); ctx.fillStyle = 'rgba(255,110,30,0.14)'; ctx.fill();
   ctx.restore();
-  rivets(ctx, [[-0.7, cy + 0.06], [-0.45, cy + 0.2], [0.75, cy + 0.08], [-0.25, cy + 0.5], [0.3, cy + 0.6], [-0.3, cy - 0.45], [0.3, cy - 0.5]], 0.025, '#8a7a62');
-  shine(ctx, -0.35, cy + 0.5, 0.25, 0.1, 0.16, 0.5);
-  // antennae
-  limb(ctx, [[-0.3, cy + R - 0.05], [-0.34, cy + R + 0.2]], 0.03, '#2a2622'); limb(ctx, [[0.25, cy + R - 0.04], [0.28, cy + R + 0.22]], 0.03, '#2a2622');
-  // shoulder pauldron (near)
-  ell(ctx, 0.72, cy - 0.1, 0.34, 0.32); fillStroke(ctx, iron(0.6, cy + 0.2, 0.85, cy - 0.4));
-  rust([[0.78, cy - 0.05, 0.07]]);
-  ctx.save(); ell(ctx, 0.72, cy - 0.1, 0.32, 0.3); ctx.clip(); grime(ctx, 0.72, cy - 0.1, 0.34, 0.32, 60, 47, ['rgba(150,70,30,0.55)', 'rgba(90,40,18,0.5)', 'rgba(190,100,40,0.4)', 'rgba(20,14,10,0.5)']); ctx.restore();
-  // the eye: housing, red core, amber side lamps
-  const ex = 0.32, ey = cy + 0.05;
-  ell(ctx, ex, ey, 0.34, 0.33); fillStroke(ctx, '#1a1614');
-  ctx.strokeStyle = '#4a3a2a'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.ellipse(ex, ey, 0.28, 0.27, 0, 0, TAU); ctx.stroke();
-  glow(ctx, ex, ey, 0.9, '255,30,20', 0.7 + sw(p * 2, 0.15));
-  ell(ctx, ex, ey, 0.22, 0.21); ctx.fillStyle = rad(ctx, ex - 0.04, ey + 0.04, 0.22, [[0, '#ffe8d8'], [0.25, '#ff4030'], [0.75, '#c00c06'], [1, '#400000']]); ctx.fill();
-  ell(ctx, ex - 0.06, ey + 0.07, 0.05, 0.035); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fill();
-  for (const lx of [-0.15, 0.74]) { ell(ctx, lx, ey, 0.06, 0.06); fillStroke(ctx, '#ffb040', LW * 0.5); glow(ctx, lx, ey, 0.16, '255,170,60', 0.8); }
-  // the plasma cannon, held low and pointing forward-down
-  ctx.save(); ctx.translate(0.55, 1.45); ctx.rotate(-0.32);
-  path(ctx, [[-0.3, -0.2], [1.05, -0.2], [1.05, 0.2], [-0.3, 0.2]]); fillStroke(ctx, iron(0, 0.2, 0, -0.2));
-  for (let i = 0; i < 4; i++) { const x = -0.15 + i * 0.27; path(ctx, [[x, -0.16], [x + 0.18, -0.16], [x + 0.18, 0.16], [x, 0.16]]); ctx.fillStyle = 'rgba(80,140,255,0.85)'; ctx.fill(); glow(ctx, x + 0.09, 0, 0.2, '100,150,255', 0.4); }
-  ctx.strokeStyle = 'rgba(10,8,6,0.85)'; ctx.lineWidth = 0.03;
-  for (let i = 0; i < 9; i++) { const x = -0.2 + i * 0.14; ctx.beginPath(); ctx.moveTo(x, -0.21); ctx.lineTo(x + 0.03, 0.21); ctx.stroke(); }
-  ctx.strokeStyle = 'rgba(200,180,150,0.35)'; ctx.lineWidth = 0.01; ctx.beginPath(); ctx.moveTo(-0.3, 0.15); ctx.lineTo(1.05, 0.15); ctx.stroke();
-  ctx.save(); path(ctx, [[-0.3, -0.2], [1.05, -0.2], [1.05, 0.2], [-0.3, 0.2]]); ctx.clip(); grime(ctx, 0.37, 0, 0.7, 0.2, 50, 59, ['rgba(150,70,30,0.55)', 'rgba(90,40,18,0.5)', 'rgba(190,100,40,0.4)', 'rgba(20,14,10,0.5)']); ctx.restore();
-  ctx.strokeStyle = 'rgba(210,140,255,0.9)'; ctx.lineWidth = 0.018;
-  ctx.beginPath(); for (let i = 0; i <= 10; i++) { const x = -0.25 + i * 0.13, y = ((i * 37 + f * 13) % 7 - 3) * 0.04; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
-  path(ctx, [[1.05, -0.24], [1.25, -0.24], [1.25, 0.24], [1.05, 0.24]]); fillStroke(ctx, iron(1.1, 0.24, 1.2, -0.24), LW * 0.6);
-  glow(ctx, 1.3, 0, 0.42, '190,80,255', 0.8 + sw(p * 2, 0.15));
-  ell(ctx, 1.27, 0, 0.06, 0.14); ctx.fillStyle = '#f0d0ff'; ctx.fill();
+  rivets(ctx, [[-0.78, cy + 0.08], [-0.5, cy + 0.28], [-0.6, cy - 0.3], [-0.28, cy + 0.62], [0.2, cy + 0.72], [-0.32, cy - 0.58], [0.25, cy - 0.66], [0.72, cy + 0.36], [0.7, cy - 0.42]], 0.026, '#a8b0ba');
+  shine(ctx, -0.38, cy + 0.52, 0.26, 0.1, 0.2, 0.5); shine(ctx, -0.5, cy + 0.6, 0.08, 0.03, 0.45, 0.5);
+  // top hatch dome + antennae
+  ell(ctx, -0.05, cy + R - 0.04, 0.3, 0.1); fillStroke(ctx, gun(-0.2, cy + R + 0.06, 0.1, cy + R - 0.1));
+  limb(ctx, [[-0.25, cy + R - 0.02], [-0.3, cy + R + 0.24]], 0.028, '#2a2d32'); limb(ctx, [[0.18, cy + R - 0.02], [0.22, cy + R + 0.26]], 0.028, '#2a2d32');
+  glow(ctx, 0.22, cy + R + 0.27, 0.07, '255,60,40', 0.6 + sw(p * 4, 0.3));
+  // ---- the eye: thick ringed housing, huge red lens, amber side lamps ----
+  const ex = 0.26, ey = cy + 0.14;
+  ell(ctx, ex, ey, 0.4, 0.38); ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fill();
+  ell(ctx, ex, ey, 0.36, 0.35); fillStroke(ctx, gun(ex - 0.3, ey + 0.3, ex + 0.3, ey - 0.3));
+  ell(ctx, ex, ey, 0.29, 0.28); ctx.fillStyle = '#0c0d10'; ctx.fill();
+  ctx.strokeStyle = 'rgba(150,160,175,0.5)'; ctx.lineWidth = 0.006;
+  for (let i = 0; i < 30; i++) { const a = i / 30 * TAU; ctx.beginPath(); ctx.moveTo(ex + Math.cos(a) * 0.24, ey + Math.sin(a) * 0.235); ctx.lineTo(ex + Math.cos(a) * 0.285, ey + Math.sin(a) * 0.275); ctx.stroke(); }
+  glow(ctx, ex, ey, 1.0, '255,30,20', 0.75 + sw(p * 2, 0.15));
+  ell(ctx, ex, ey, 0.21, 0.205); ctx.fillStyle = rad(ctx, ex - 0.04, ey + 0.04, 0.22, [[0, '#fff0e4'], [0.18, '#ff8060'], [0.4, '#ff2a18'], [0.8, '#b00804'], [1, '#3a0000']]); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,190,170,0.35)'; ctx.lineWidth = 0.008; ctx.beginPath(); ctx.arc(ex, ey, 0.13, 0, TAU); ctx.stroke();
+  ell(ctx, ex - 0.07, ey + 0.08, 0.05, 0.032, -0.4); ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fill();
+  for (const [lx, lr] of [[ex - 0.5, 0.07], [ex + 0.48, 0.06]]) {
+    ell(ctx, lx, ey, lr * 1.5, lr * 1.5); fillStroke(ctx, '#121418', LW * 0.6);
+    glow(ctx, lx, ey, lr * 3.5, '255,170,60', 0.85);
+    ell(ctx, lx, ey, lr, lr); ctx.fillStyle = rad(ctx, lx - lr * 0.3, ey + lr * 0.3, lr, [[0, '#fff2c8'], [0.5, '#ffb040'], [1, '#a05010']]); ctx.fill();
+  }
+  // ---- near shoulder: massive layered pauldron ----
+  ell(ctx, 0.8, cy - 0.36, 0.32, 0.3); fillStroke(ctx, gun(0.58, cy - 0.06, 1.0, cy - 0.66));
+  ctx.save(); ell(ctx, 0.8, cy - 0.36, 0.3, 0.28); ctx.clip();
+  ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.022; for (const r of [0.24, 0.13]) { ctx.beginPath(); ctx.arc(0.8, cy - 0.36, r, 0, TAU); ctx.stroke(); }
+  grime(ctx, 0.8, cy - 0.36, 0.3, 0.28, 40, 47, soot); ctx.restore();
+  rivets(ctx, [[0.6, cy - 0.24], [1.0, cy - 0.3], [0.8, cy - 0.1]], 0.022, '#a8b0ba');
+  shine(ctx, 0.7, cy - 0.16, 0.12, 0.05, 0.25, 0.4);
+  // ---- the coil cannon on the near arm, pointing forward-down ----
+  ctx.save(); ctx.translate(0.55, 1.42); ctx.rotate(-0.3);
+  glow(ctx, 0.4, 0, 0.75, '80,140,255', 0.35);
+  path(ctx, [[-0.32, -0.23], [1.08, -0.2], [1.08, 0.2], [-0.32, 0.23]]); fillStroke(ctx, gun(0, 0.23, 0, -0.23));
+  // glowing coils between armour rings
+  for (let i = 0; i < 5; i++) {
+    const x = -0.18 + i * 0.24;
+    ctx.fillStyle = 'rgba(70,150,255,0.95)'; ctx.fillRect(x, -0.18, 0.13, 0.36);
+    ctx.fillStyle = 'rgba(200,235,255,0.9)'; ctx.fillRect(x + 0.04, -0.18, 0.04, 0.36);
+    glow(ctx, x + 0.065, 0, 0.24, '90,160,255', 0.55);
+    path(ctx, [[x - 0.06, -0.24], [x + 0.0, -0.24], [x + 0.0, 0.24], [x - 0.06, 0.24]]); fillStroke(ctx, gun(x, 0.24, x, -0.24), LW * 0.5);
+  }
+  // crackling purple arc along the barrel
+  ctx.strokeStyle = 'rgba(210,140,255,0.95)'; ctx.lineWidth = 0.02;
+  ctx.beginPath(); for (let i = 0; i <= 10; i++) { const x = -0.25 + i * 0.13, y = ((i * 37 + f * 13) % 7 - 3) * 0.035; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  // muzzle
+  path(ctx, [[1.06, -0.27], [1.28, -0.27], [1.28, 0.27], [1.06, 0.27]]); fillStroke(ctx, gun(1.1, 0.27, 1.25, -0.27), LW * 0.6);
+  glow(ctx, 1.34, 0, 0.45, '190,80,255', 0.85 + sw(p * 2, 0.15));
+  ell(ctx, 1.3, 0, 0.06, 0.15); ctx.fillStyle = '#f0d0ff'; ctx.fill();
   ctx.restore();
-  // near arm gripping the cannon
-  limb(ctx, [[0.72, cy - 0.25], [0.95, 1.45], [0.75, 1.35]], 0.2, '#2e2a26');
-  ell(ctx, 0.78, 1.35, 0.14, 0.13); fillStroke(ctx, iron(0.7, 1.45, 0.85, 1.25));
+  // near arm: armoured upper arm and a fist gripping the cannon
+  limb(ctx, [[0.8, cy - 0.45], [0.98, 1.5], [0.78, 1.38]], 0.24, '#2e3238');
+  ell(ctx, 0.95, 1.52, 0.15, 0.14); fillStroke(ctx, gun(0.85, 1.65, 1.05, 1.4));
+  ell(ctx, 0.78, 1.36, 0.16, 0.15); fillStroke(ctx, gun(0.68, 1.5, 0.9, 1.24));
+  // drifting embers and sparks around him
+  embers(18, 77 + f, -1.6, 0.1, 3.3, 3.0);
 };
 // Reindeer drone: a robot reindeer head on a rotor, red nose lamp
 E.drone = (ctx, p) => {

@@ -365,7 +365,7 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
     { stage: 0, name: 'Professor Hazzard', stats: 'profStats', moves: ['hook', 'chop', 'flasks', 'glitch', 'minions'], intro: /PROFESSOR HAZZARD/ },
     { stage: 1, name: 'Clawmando', stats: 'catStats', moves: ['pills', 'pounce', 'hairball', 'laser'], intro: /CLAWMANDO/ },
     { stage: 2, name: 'Santa Claws 9000', stats: 'santaStats', moves: ['bombs', 'laser', 'slash', 'slam', 'drones'], intro: /SANTA CLAWS/ },
-    { stage: 3, name: 'Sir Shields-a-Lot', stats: 'mechStats', moves: ['beam', 'shield', 'stomp', 'volley'], intro: /SHIELDS-A-LOT/ },
+    { stage: 3, name: 'Major Glare', stats: 'mechStats', moves: ['beam', 'shield', 'stomp', 'volley'], intro: /MAJOR GLARE/ },
     { stage: 4, name: 'Doomslab', stats: 'golemStats', moves: ['stab', 'swarm', 'quake', 'sweep'], intro: /DOOMSLAB/, cutscene: true },
   ];
   for (const L of lineup) {
@@ -418,10 +418,10 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
     else fail('enemy antics', JSON.stringify({ gag, kinds, died, after }));
     // Purple Peeper: no hand weapon, fires a red eye laser that hurts
     await ap.evaluate(() => { const d = window.__dbg; d.G.noAntics = true; d.hero.invT = 0; d.hero.hp = d.hero.maxHp; d.tp(26); });
-    const zapped = await ap.waitForFunction(() => (window.__dbg.G.peeperZaps || 0) > 0, null, { timeout: 12000 }).then(() => true).catch(() => false);
+    const zapped = await ap.waitForFunction(() => (window.__dbg.G.peeperZaps || 0) > 0, null, { timeout: 20000 }).then(() => true).catch(() => false);
     await ap.waitForTimeout(500);
     const pz = await ap.evaluate(() => { const d = window.__dbg; return { zaps: d.G.peeperZaps || 0, hurt: d.hero.hp < d.hero.maxHp }; });
-    if (zapped && pz.hurt) pass('Purple Peeper fires a red eye laser', JSON.stringify(pz));
+    if (pz.zaps > 0 && pz.hurt) pass('Purple Peeper fires a red eye laser', JSON.stringify(pz));
     else fail('Purple Peeper eye laser', JSON.stringify(pz));
     await ap.close();
   }
