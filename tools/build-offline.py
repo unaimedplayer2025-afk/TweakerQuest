@@ -9,6 +9,11 @@ def datauri(rel):
 p = os.path.join(work, 'src/scenery.js'); s = open(p).read()
 s = re.sub(r"'(\./assets/bg/scenes/[a-z]+\.jpg)'", lambda m: "'" + datauri(m.group(1)) + "'", s)
 open(p, 'w').write(s)
+# inline the gameplay track (MP3 plays in every browser) into audio.js
+p = os.path.join(work, 'src/audio.js'); s = open(p).read()
+mp3 = 'data:audio/mpeg;base64,' + base64.b64encode(open(os.path.join(work, 'audio/gameplay.mp3'), 'rb').read()).decode()
+s = s.replace("game: 'audio/gameplay'", "game: '" + mp3 + "'")
+open(p, 'w').write(s)
 subprocess.run(['/tmp/pw/node_modules/.bin/esbuild', os.path.join(work, 'src/main.js'), '--bundle', '--format=iife', '--minify',
   '--alias:three=' + os.path.join(work, 'vendor/three/three.module.min.js'), '--outfile=' + os.path.join(work, 'bundle.js'), '--log-level=warning'], check=True)
 js = open(os.path.join(work, 'bundle.js')).read().replace('</script', '<\\/script')

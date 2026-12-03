@@ -37,3 +37,7 @@ Double-click `TweakerQuest.html`. It is one self-contained file (about 2 MB) wit
 `python3 -m http.server 8788`, then open `http://127.0.0.1:8788/`.
 
 Tests: `npm i playwright-core && node tools/play-tests.js` (needs Chrome at `/usr/bin/google-chrome`, or set `CHROME`).
+
+## Music
+
+Gameplay music: "The Basement Ritual" (cropped) by groaudet. It loops during stages, starts on your first key press or click, and M or the speaker button mutes it.

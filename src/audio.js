@@ -7,7 +7,7 @@
 // Missing paths are skipped, so the game runs with SFX only.
 const MUSIC = {
   title: null, // e.g. 'audio/title-theme'
-  game: null,  // e.g. 'audio/gameplay'
+  game: 'audio/gameplay', // "The Basement Ritual" (cropped), loops during stages
 };
 const Snd = {
   ctx: null, muted: false, ready: false, unlocked: false,
@@ -25,8 +25,9 @@ const Snd = {
     this._kickMusic();
   },
   _pick(base) {
+    if (base.startsWith('data:')) return base; // offline build inlines the track
     const a = document.createElement('audio');
-    const ogg = a.canPlayType('audio/ogg; codecs="vorbis"') || a.canPlayType('audio/ogg; codecs="opus"');
+    const ogg = a.canPlayType('audio/ogg; codecs="opus"');
     return ogg ? base + '.ogg' : base + '.mp3';
   },
   _makeTracks() {
