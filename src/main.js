@@ -192,9 +192,9 @@ const KINDS = {
   'pink-drake':   { w: 1.8,  hp: 42, dmg: 13, spd: 2.1, valor: 7,  gold: 24, name: 'Kite Wyrmling', fly: true },
   lizard:         { w: 1.7,  hp: 28, dmg: 11, spd: 2.2, valor: 4,  gold: 13, name: 'Spark Lizard' },
   crab:           { w: 1.4,  hp: 32, dmg: 11, spd: 1.5, valor: 4,  gold: 14, name: 'Dock Crab' },
-  prof:           { w: 3.9,  hp: 320,dmg: 16, spd: 1.5, valor: 28, gold: 90, name: 'Professor Hazzard' },
+  prof:           { w: 3.9,  hp: 320,dmg: 16, spd: 1.5, valor: 28, gold: 90, name: 'Doc Rodswell' },
   santa:          { w: 5.13,  hp: 380,dmg: 18, spd: 1.3, valor: 30, gold: 100,name: 'Santa Claws 9000' },
-  cat:            { w: 5.0,  hp: 400,dmg: 18, spd: 1.6, valor: 35, gold: 110,name: 'Clawmando' },
+  cat:            { w: 5.0,  hp: 400,dmg: 18, spd: 1.6, valor: 35, gold: 110,name: 'Stevie Tripod' },
   mech:           { w: 5.6,  hp: 460,dmg: 20, spd: 1.1, valor: 40, gold: 130,name: 'Major Glare' },
   drone:          { w: 1.05, hp: 14, dmg: 9,  spd: 3.4, valor: 1,  gold: 2,  name: 'Reindeer Drone', fly: true },
   golem:          { w: 6.2,  hp: 560,dmg: 22, spd: 1.2, valor: 90, gold: 280,name: 'Doomslab', boss: true },
@@ -212,7 +212,7 @@ const STAGES = [
       { x: 70, y: 4.8, w: 3.2, h: 0.35 },
     ],
     // Itsy Bitsy 3000 is benched for now: { kind: 'spider', x: 74, scale: 2.0, hp: 200, name: 'Itsy Bitsy 3000' }
-    mini: { kind: 'prof', x: 74, name: 'Professor Hazzard' },
+    mini: { kind: 'prof', x: 74, name: 'Doc Rodswell' },
     enemies: [
       { kind: 'rat', x: 12 }, { kind: 'rat', x: 17 },
       { kind: 'mosquito', x: 20, y: 3.6 }, { kind: 'fat-rat', x: 26 },
@@ -230,7 +230,7 @@ const STAGES = [
       { x: 42, y: 2.4, w: 5.0, h: 0.4 }, { x: 52, y: 4.4, w: 3.6, h: 0.35 }, { x: 64, y: 2.2, w: 4.8, h: 0.4 },
       { x: 74, y: 4.8, w: 3.4, h: 0.35 },
     ],
-    mini: { kind: 'cat', x: 78, name: 'Clawmando' },
+    mini: { kind: 'cat', x: 78, name: 'Stevie Tripod' },
     enemies: [
       { kind: 'snake', x: 11 }, { kind: 'lizard', x: 17 },
       { kind: 'mosquito', x: 20, y: 4.0 }, { kind: 'crab', x: 24 },
@@ -1122,7 +1122,7 @@ function updateSanta(e, dt) {
   bossBody(e, dt);
 }
 
-// ---------- PROFESSOR HAZZARD: grappling hook, goo flasks, glitchy time-skip gadget, lab-experiment minions ----------
+// ---------- DOC RODSWELL: grappling hook, goo flasks, glitchy time-skip gadget, lab-experiment minions ----------
 const PROF_MOVES = ['hook', 'chop', 'flasks', 'glitch', 'minions'];
 function profU(e) { return e.h / 3.18; } // world units per authoring unit
 function makeRope() {
@@ -1181,7 +1181,7 @@ function updateProf(e, dt) {
     if (Math.abs(toward) < 14 && !hero.dead) {
       e.announced = true; e.st = { mode: 'intro', t: 3.0, i: 0, n: 0 };
       Snd.prof();
-      showMsg('PROFESSOR HAZZARD HAS ENTERED THE LAB', 'Safety third!', 3);
+      showMsg('DOC RODSWELL HAS ENTERED THE LAB', 'Safety third!', 3);
       const fl = document.getElementById('flash'); fl.style.background = '#fff27a'; fl.style.opacity = '0.4';
       setTimeout(() => { fl.style.opacity = '0'; setTimeout(() => { fl.style.background = ''; }, 200); }, 140);
       ['SCIENCE!', 'MORE SCIENCE!!', 'VIOLENT SCIENCE!!!'].forEach((t, k) => setTimeout(() => { if (!e.dead) { say(e, t, 0.9); Snd.zap(); G.shake = Math.max(G.shake, 0.2); } }, k * 900));
@@ -1621,7 +1621,7 @@ function updateCat(e, dt) {
       e.announced = true; e.mesh.visible = true;
       e.y = 9; e.vy = -4; e.st = { mode: 'intro', t: 2.6, i: 0, n: 0 };
       Snd.cat();
-      showMsg('CLAWMANDO HAS ENTERED THE MISSION', 'Nine lives. Zero mercy.', 3);
+      showMsg('STEVIE TRIPOD HAS ENTERED THE MISSION', 'Three legs. Nine lives. Zero mercy.', 3);
     }
     e.mesh.position.set(e.x, e.y + e.h / 2, 0);
     return;

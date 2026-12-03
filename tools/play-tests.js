@@ -362,8 +362,8 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   await bp.keyboard.press('Space'); await bp.waitForTimeout(300); await bp.keyboard.press('Space');
   await bp.waitForFunction(() => window.__dbg.snapshot().mode === 'play', null, { timeout: 8000 });
   const lineup = [
-    { stage: 0, name: 'Professor Hazzard', stats: 'profStats', moves: ['hook', 'chop', 'flasks', 'glitch', 'minions'], intro: /PROFESSOR HAZZARD/ },
-    { stage: 1, name: 'Clawmando', stats: 'catStats', moves: ['pills', 'pounce', 'hairball', 'laser'], intro: /CLAWMANDO/ },
+    { stage: 0, name: 'Doc Rodswell', stats: 'profStats', moves: ['hook', 'chop', 'flasks', 'glitch', 'minions'], intro: /DOC RODSWELL/ },
+    { stage: 1, name: 'Stevie Tripod', stats: 'catStats', moves: ['pills', 'pounce', 'hairball', 'laser'], intro: /STEVIE TRIPOD/ },
     { stage: 2, name: 'Santa Claws 9000', stats: 'santaStats', moves: ['bombs', 'laser', 'slash', 'slam', 'drones'], intro: /SANTA CLAWS/ },
     { stage: 3, name: 'Major Glare', stats: 'mechStats', moves: ['beam', 'shield', 'stomp', 'volley'], intro: /MAJOR GLARE/ },
     { stage: 4, name: 'Doomslab', stats: 'golemStats', moves: ['stab', 'swarm', 'quake', 'sweep'], intro: /DOOMSLAB/, cutscene: true },

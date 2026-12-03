@@ -20,8 +20,8 @@ A side-scrolling action platformer in the browser (Three.js). You play a one-eye
 - **Garf** soaks up part of every hit, but after 4 hits in a row it bucks you off and runs. Defeat 4 enemies to call it back. Its grit regrows one point every 8 seconds
 - The **slime meter** fills as you land hits and defeat enemies
 - Each stage has a **checkpoint lantern** halfway, and a **boss** guarding the exit:
-  1. Storm Harbor: **Professor Hazzard**, a wild-haired lab scientist in a yellow hazmat suit
-  2. Launch Pad: **Clawmando**, a commando cyborg cat
+  1. Storm Harbor: **Doc Rodswell**, a wild-haired lab scientist in a yellow hazmat suit
+  2. Launch Pad: **Stevie Tripod**, a commando cyborg cat
   3. The Crystal Deep: **Santa Claws 9000**, a towering cyborg Santa
   4. High Orbit: **Major Glare**, a hulking gunmetal orb mech
   5. The Drifting Wreck: **Doomslab**, the final boss
@@ -55,7 +55,7 @@ Tests: `npm i playwright-core && node tools/play-tests.js` (needs Chrome at `/us
 
 Gameplay music: "The Basement Ritual" (cropped) by groaudet. It loops during stages, starts on your first key press or click, and M or the speaker button mutes it.
 
-## Professor Hazzard
+## Doc Rodswell
 The first boss: a wild-haired scientist in a yellow hazmat suit, blackout goggles, a malfunctioning chest gadget and a big steel hook. Safety third.
 - **Grappling hook:** flings the hook at you and yanks you in ("COME HERE, SPECIMEN!").
 - **Overhead chop:** steps in with the bloody hook raised over his head (he flashes red), then hacks it straight down in front of him. Back off or dash through.
@@ -75,7 +75,7 @@ The Crystal Deep boss. A towering cyborg Santa with half his face torn down to a
 - **Reindeer drones**: launches robot reindeer that dive at you
 - **Bayonet slash:** his candy-cane cannon now has a blade bolted on the end. He flashes it, lunges and takes a big sweeping cut. Jump or back off.
 
-## Clawmando
+## Stevie Tripod
 
 The Launch Pad boss. A three-legged cyborg alley cat (the fourth leg is a capped steel stump) with a red headband pulled down over its eyes and a fish-pill launcher bolted to its back. It drops in from the sky, then cycles through:
 
@@ -94,7 +94,7 @@ The High Orbit boss (formerly Sir Shields-a-Lot). A hulking gunmetal war-mech bu
 - **Lightning volley**: a fan of purple plasma orbs
 
 ## Laser dots
-Every laser in the game (the Peeper's eye, Clawmando's headband, Santa's candy cane and Major Glare's eye) now fires as a rapid stream of glowing dots racing along the line instead of a solid beam. Santa's dots alternate red and white.
+Every laser in the game (the Peeper's eye, Stevie Tripod's headband, Santa's candy cane and Major Glare's eye) now fires as a rapid stream of glowing dots racing along the line instead of a solid beam. Santa's dots alternate red and white.
 
 ## Purple Peeper
 The hovering purple orb no longer carries anything. Instead it locks on with a blinking red aim line, then fires a stream of red laser dots from its eye ("PEW PEW!"). Move off the line before it fires.

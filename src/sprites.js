@@ -1070,7 +1070,7 @@ E['fire-drake'] = (ctx, p, f, { w, h }) => {
   wing(1, false);
 };
 
-// ---------- PROFESSOR HAZZARD: wild-haired lab scientist in a yellow hazmat suit, blackout goggles, chest gadget and a steel hook ----------
+// ---------- DOC RODSWELL: wild-haired lab scientist in a yellow hazmat suit, blackout goggles, chest gadget and a steel hook ----------
 E.prof = (ctx, p, f) => {
   const b = sw(p, 0.02), step = sw(p, 0.07);
   const suit = (x0, y0, x1, y1) => lin(ctx, x0, y0, x1, y1, [[0, '#ffe45a'], [0.45, '#e8c020'], [1, '#9a7408']]);
