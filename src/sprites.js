@@ -701,6 +701,72 @@ E.cat = (ctx, p, f) => {
   ctx.strokeStyle = '#5a2a1a'; ctx.lineWidth = 0.02; ctx.beginPath(); ctx.moveTo(0.95, 1.66); ctx.lineTo(1.05, 1.52); ctx.moveTo(0.96, 1.6); ctx.lineTo(1.02, 1.62); ctx.stroke();
   ctx.restore();
 };
+// THE RUST COLOSSUS (stage 4 boss): a giant, rusted war-mech built around an orb like the hero's own,
+// one red eye, spider-claw arms on its back, a plasma cannon crackling purple and a spinning energy shield.
+E.mech = (ctx, p, f) => {
+  ctx.translate(-0.1, 0);
+  const b = sw(p, 0.025), step = sw(p, 0.05);
+  const iron = (x0, y0, x1, y1) => lin(ctx, x0, y0, x1, y1, [[0, '#6a6660'], [0.45, '#3a3632'], [1, '#141210']]);
+  const rust = (pts) => { ctx.fillStyle = 'rgba(150,70,30,0.55)'; pts.forEach(([x, y, r]) => { ell(ctx, x, y, r, r * 0.7, x * 3); ctx.fill(); }); };
+  // the energy shield on the far arm, spinning behind the body
+  ctx.save(); ctx.translate(-0.88, 1.55);
+  glow(ctx, 0, 0, 1.0, '170,60,255', 0.85);
+  ell(ctx, 0, 0, 0.72, 0.72); fillStroke(ctx, rad(ctx, 0, 0, 0.72, [[0, '#6a4a8a'], [0.6, '#3a2456'], [1, '#160a24']]));
+  ctx.rotate(p * TAU);
+  for (let r = 0.18; r < 0.7; r += 0.13) { ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 0.02; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(225,160,255,0.95)'; ctx.lineWidth = 0.045;
+  for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(0, 0, 0.4 + k * 0.09, k * 1.6, k * 1.6 + 2.2); ctx.stroke(); }
+  ell(ctx, 0, 0, 0.1, 0.1); ctx.fillStyle = '#1a1620'; ctx.fill();
+  ctx.restore();
+  // far leg
+  limb(ctx, [[-0.35, 1.2], [-0.45 - step, 0.6], [-0.4 - step * 1.4, 0.15]], 0.34, '#24201c');
+  path(ctx, [[-0.7 - step * 1.4, 0], [-0.1 - step * 1.4, 0], [-0.15 - step * 1.4, 0.2], [-0.62 - step * 1.4, 0.22]]); fillStroke(ctx, '#1a1614');
+  // spider-claw arms rising from the back
+  const claw = (x0, y0, x1, y1, x2, y2) => { limb(ctx, [[x0, y0], [x1, y1], [x2, y2]], 0.07, '#3a3632'); ctx.strokeStyle = O; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 + 0.1, y2 - 0.14); ctx.moveTo(x2, y2); ctx.lineTo(x2 - 0.1, y2 - 0.12); ctx.stroke(); };
+  claw(-0.5, 2.5, -0.9, 3.0 + b, -1.15, 2.75 + b);
+  claw(0.45, 2.6, 0.75, 3.05 + b, 1.0, 2.8 + b);
+  ctx.translate(0, b);
+  // hips + near leg (big armoured piston leg)
+  path(ctx, [[-0.5, 1.15], [0.55, 1.15], [0.45, 1.4], [-0.45, 1.4]]); fillStroke(ctx, iron(0, 1.4, 0, 1.15));
+  limb(ctx, [[0.3, 1.2], [0.38 + step, 0.62], [0.35 + step * 1.4, 0.15]], 0.38, '#3a3632');
+  ell(ctx, 0.38 + step, 0.64, 0.2, 0.18); fillStroke(ctx, iron(0.3, 0.8, 0.45, 0.5));
+  path(ctx, [[0.05 + step * 1.4, 0], [0.75 + step * 1.4, 0], [0.7 + step * 1.4, 0.24], [0.12 + step * 1.4, 0.26]]); fillStroke(ctx, iron(0.4, 0.26, 0.4, 0));
+  rust([[0.42 + step, 0.4, 0.06], [0.3 + step, 0.9, 0.05]]);
+  // the orb body
+  const cy = 2.0, R = 0.88;
+  ell(ctx, 0, cy, R, R); fillStroke(ctx, rad(ctx, -0.3, cy + 0.4, R * 1.3, [[0, '#7a766e'], [0.4, '#3e3a36'], [1, '#100e0c']]));
+  ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.025;
+  ctx.beginPath(); ctx.ellipse(0, cy, R, R * 0.25, 0, 0, TAU); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-0.2, cy + R - 0.02); ctx.lineTo(-0.25, cy + 0.25); ctx.moveTo(0.25, cy + R - 0.02); ctx.lineTo(0.3, cy + 0.25); ctx.moveTo(-0.3, cy - 0.25); ctx.lineTo(-0.3, cy - R + 0.05); ctx.moveTo(0.3, cy - 0.25); ctx.lineTo(0.3, cy - R + 0.05); ctx.stroke();
+  rust([[-0.5, cy + 0.4, 0.09], [0.55, cy + 0.55, 0.07], [-0.6, cy - 0.3, 0.08], [0.2, cy + 0.7, 0.05], [0.6, cy - 0.5, 0.06], [-0.2, cy - 0.6, 0.07]]);
+  shine(ctx, -0.35, cy + 0.5, 0.25, 0.1, 0.16, 0.5);
+  // antennae
+  limb(ctx, [[-0.3, cy + R - 0.05], [-0.34, cy + R + 0.2]], 0.03, '#2a2622'); limb(ctx, [[0.25, cy + R - 0.04], [0.28, cy + R + 0.22]], 0.03, '#2a2622');
+  // shoulder pauldron (near)
+  ell(ctx, 0.72, cy - 0.1, 0.34, 0.32); fillStroke(ctx, iron(0.6, cy + 0.2, 0.85, cy - 0.4));
+  rust([[0.78, cy - 0.05, 0.07]]);
+  // the eye: housing, red core, amber side lamps
+  const ex = 0.32, ey = cy + 0.05;
+  ell(ctx, ex, ey, 0.34, 0.33); fillStroke(ctx, '#1a1614');
+  ctx.strokeStyle = '#4a3a2a'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.ellipse(ex, ey, 0.28, 0.27, 0, 0, TAU); ctx.stroke();
+  glow(ctx, ex, ey, 0.9, '255,30,20', 0.7 + sw(p * 2, 0.15));
+  ell(ctx, ex, ey, 0.22, 0.21); ctx.fillStyle = rad(ctx, ex - 0.04, ey + 0.04, 0.22, [[0, '#ffe8d8'], [0.25, '#ff4030'], [0.75, '#c00c06'], [1, '#400000']]); ctx.fill();
+  ell(ctx, ex - 0.06, ey + 0.07, 0.05, 0.035); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fill();
+  for (const lx of [-0.15, 0.74]) { ell(ctx, lx, ey, 0.06, 0.06); fillStroke(ctx, '#ffb040', LW * 0.5); glow(ctx, lx, ey, 0.16, '255,170,60', 0.8); }
+  // the plasma cannon, held low and pointing forward-down
+  ctx.save(); ctx.translate(0.55, 1.45); ctx.rotate(-0.32);
+  path(ctx, [[-0.3, -0.2], [1.05, -0.2], [1.05, 0.2], [-0.3, 0.2]]); fillStroke(ctx, iron(0, 0.2, 0, -0.2));
+  for (let i = 0; i < 4; i++) { const x = -0.15 + i * 0.27; path(ctx, [[x, -0.16], [x + 0.18, -0.16], [x + 0.18, 0.16], [x, 0.16]]); ctx.fillStyle = 'rgba(80,140,255,0.85)'; ctx.fill(); glow(ctx, x + 0.09, 0, 0.2, '100,150,255', 0.4); }
+  ctx.strokeStyle = 'rgba(210,140,255,0.9)'; ctx.lineWidth = 0.018;
+  ctx.beginPath(); for (let i = 0; i <= 10; i++) { const x = -0.25 + i * 0.13, y = ((i * 37 + f * 13) % 7 - 3) * 0.04; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  path(ctx, [[1.05, -0.24], [1.25, -0.24], [1.25, 0.24], [1.05, 0.24]]); fillStroke(ctx, iron(1.1, 0.24, 1.2, -0.24), LW * 0.6);
+  glow(ctx, 1.3, 0, 0.42, '190,80,255', 0.8 + sw(p * 2, 0.15));
+  ell(ctx, 1.27, 0, 0.06, 0.14); ctx.fillStyle = '#f0d0ff'; ctx.fill();
+  ctx.restore();
+  // near arm gripping the cannon
+  limb(ctx, [[0.72, cy - 0.25], [0.95, 1.45], [0.75, 1.35]], 0.2, '#2e2a26');
+  ell(ctx, 0.78, 1.35, 0.14, 0.13); fillStroke(ctx, iron(0.7, 1.45, 0.85, 1.25));
+};
 // Reindeer drone: a robot reindeer head on a rotor, red nose lamp
 E.drone = (ctx, p) => {
   const b = sw(p, 0.03); ctx.translate(0, b);
@@ -793,7 +859,7 @@ export function buildSprites(KINDS) {
     const sc = k.w / auth.w, pad = 1.06;
     const W = auth.w * sc * pad, H = auth.h * sc * pad;
     dims[key] = { w: W, h: H };
-    mobs[key] = sprite(W, H, key === 'fire-drake' || key === 'santa' || key === 'cat' ? 90 : 130, (ctx, p, f, d) => {
+    mobs[key] = sprite(W, H, key === 'fire-drake' || key === 'santa' || key === 'cat' || key === 'mech' ? 90 : 130, (ctx, p, f, d) => {
       ctx.translate(0, auth.h * sc * (pad - 1) / 2);
       ctx.scale(sc, sc);
       fn(ctx, p, f, d);
@@ -818,5 +884,5 @@ const AUTHOR = {
   insectoid: { w: 1.2, h: 1.9 }, slime: { w: 1.3, h: 0.95 }, demon: { w: 0.95, h: 1.45 }, plant: { w: 1.45, h: 1.7 },
   serpents: { w: 1.5, h: 1.8 }, horror: { w: 2.35, h: 1.6 }, 'green-drake': { w: 2.1, h: 1.4 }, 'pink-drake': { w: 1.8, h: 1.35 },
   lizard: { w: 1.6, h: 0.5 }, crab: { w: 1.3, h: 0.9 }, 'fire-drake': { w: 4.9, h: 3.9 },
-  santa: { w: 2.6, h: 2.95 }, cat: { w: 3.4, h: 2.3 }, drone: { w: 1.1, h: 1.08 },
+  santa: { w: 2.6, h: 2.95 }, cat: { w: 3.4, h: 2.3 }, mech: { w: 3.8, h: 3.35 }, drone: { w: 1.1, h: 1.08 },
 };

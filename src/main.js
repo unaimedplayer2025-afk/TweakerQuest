@@ -113,10 +113,11 @@ const KINDS = {
   'pink-drake':   { w: 1.8,  hp: 42, dmg: 13, spd: 2.1, valor: 7,  gold: 24, name: 'Kite Wyrmling', fly: true },
   lizard:         { w: 1.7,  hp: 28, dmg: 11, spd: 2.2, valor: 4,  gold: 13, name: 'Spark Lizard' },
   crab:           { w: 1.4,  hp: 32, dmg: 11, spd: 1.5, valor: 4,  gold: 14, name: 'Dock Crab' },
-  santa:          { w: 4.6,  hp: 380,dmg: 18, spd: 1.3, valor: 30, gold: 100,name: 'Mecha-Claus' },
-  cat:            { w: 5.0,  hp: 400,dmg: 18, spd: 1.6, valor: 35, gold: 110,name: 'Sgt. Whiskers-9' },
+  santa:          { w: 4.6,  hp: 380,dmg: 18, spd: 1.3, valor: 30, gold: 100,name: 'Santa Claws 9000' },
+  cat:            { w: 5.0,  hp: 400,dmg: 18, spd: 1.6, valor: 35, gold: 110,name: 'Clawmando' },
+  mech:           { w: 5.6,  hp: 460,dmg: 20, spd: 1.1, valor: 40, gold: 130,name: 'Sir Shields-a-Lot' },
   drone:          { w: 1.05, hp: 14, dmg: 9,  spd: 3.4, valor: 1,  gold: 2,  name: 'Reindeer Drone', fly: true },
-  'fire-drake':   { w: 5.4,  hp: 220,dmg: 22, spd: 1.35,valor: 80, gold: 250,name: 'The Junk Wyrm', boss: true, fly: true },
+  'fire-drake':   { w: 5.4,  hp: 220,dmg: 22, spd: 1.35,valor: 80, gold: 250,name: 'Wyrmageddon', boss: true, fly: true },
 };
 for (const [key, k] of Object.entries(KINDS)) { k.file = 'spr:' + key; k.h = k.w; }
 
@@ -129,7 +130,7 @@ const STAGES = [
       { x: 42, y: 2.2, w: 5.2, h: 0.4 }, { x: 52, y: 4.2, w: 3.8, h: 0.35 }, { x: 62, y: 2.6, w: 4.6, h: 0.4 },
       { x: 70, y: 4.8, w: 3.2, h: 0.35 },
     ],
-    mini: { kind: 'santa', x: 71, name: 'Mecha-Claus' },
+    mini: { kind: 'spider', x: 74, scale: 2.0, hp: 200, name: 'Itsy Bitsy 3000' },
     enemies: [
       { kind: 'rat', x: 12 }, { kind: 'rat', x: 17 },
       { kind: 'mosquito', x: 20, y: 3.6 }, { kind: 'fat-rat', x: 26 },
@@ -147,7 +148,7 @@ const STAGES = [
       { x: 42, y: 2.4, w: 5.0, h: 0.4 }, { x: 52, y: 4.4, w: 3.6, h: 0.35 }, { x: 64, y: 2.2, w: 4.8, h: 0.4 },
       { x: 74, y: 4.8, w: 3.4, h: 0.35 },
     ],
-    mini: { kind: 'cat', x: 78, name: 'Sgt. Whiskers-9' },
+    mini: { kind: 'cat', x: 78, name: 'Clawmando' },
     enemies: [
       { kind: 'snake', x: 11 }, { kind: 'lizard', x: 17 },
       { kind: 'mosquito', x: 20, y: 4.0 }, { kind: 'crab', x: 24 },
@@ -165,14 +166,13 @@ const STAGES = [
       { x: 40, y: 2.6, w: 4.8, h: 0.4 }, { x: 50, y: 4.6, w: 3.6, h: 0.35 }, { x: 62, y: 2.2, w: 5.0, h: 0.4 },
       { x: 74, y: 4.4, w: 3.8, h: 0.35 },
     ],
-    mini: { kind: 'spider', x: 81, scale: 2.0, hp: 230, name: 'Broodmother' },
+    mini: { kind: 'santa', x: 80, name: 'Santa Claws 9000' },
     enemies: [
       { kind: 'spider', x: 11 }, { kind: 'insectoid', x: 18 },
       { kind: 'mosquito', x: 22, y: 4.6 }, { kind: 'plant', x: 28 },
       { kind: 'horror', x: 34, y: 5.8 }, { kind: 'demon', x: 42 },
       { kind: 'pink-drake', x: 50, y: 5.4 }, { kind: 'bug', x: 56 },
-      { kind: 'eyeball', x: 64, y: 4.8 }, { kind: 'green-drake', x: 70 },
-      { kind: 'horror', x: 78, y: 5.2 },
+      { kind: 'eyeball', x: 64, y: 4.8 }, { kind: 'green-drake', x: 68 },
     ],
   },
   {
@@ -183,14 +183,14 @@ const STAGES = [
       { x: 39, y: 3.0, w: 4.0, h: 0.4 }, { x: 48, y: 5.0, w: 3.2, h: 0.35 }, { x: 58, y: 2.6, w: 4.4, h: 0.4 },
       { x: 68, y: 4.6, w: 3.4, h: 0.35 }, { x: 76, y: 2.4, w: 3.6, h: 0.4 },
     ],
-    mini: { kind: 'horror', x: 76, y: 4.0, scale: 1.6, hp: 250, name: 'Void Mother' },
+    mini: { kind: 'mech', x: 76, name: 'Sir Shields-a-Lot' },
     enemies: [
       { kind: 'eyeball', x: 12, y: 3.5 }, { kind: 'bug', x: 17 },
       { kind: 'mosquito', x: 22, y: 5.0 }, { kind: 'insectoid', x: 27 },
       { kind: 'pink-drake', x: 33, y: 4.6 }, { kind: 'beetle', x: 39 },
       { kind: 'horror', x: 45, y: 5.8 }, { kind: 'spider', x: 51 },
       { kind: 'eyeball', x: 57, y: 4.0 }, { kind: 'demon', x: 63 },
-      { kind: 'horror', x: 70, y: 5.0 }, { kind: 'serpents', x: 76 },
+      { kind: 'horror', x: 66, y: 5.0 },
     ],
   },
   {
@@ -252,7 +252,7 @@ const G = {
   mode: 'title', stage: 0, gold: 0, valor: 0, time: 0,
   enemies: [], platforms: [], shake: 0, hitStop: 0, msgT: 0,
   camX: 3, camY: 2.8, length: 80, deadT: 0, win: false, loaded: false,
-  santaStats: {}, catStats: {}, score: 0, lives: 3, nextLife: 20000, slime: 0, cp: null, cpX: 0, cpHit: false, cpMesh: null, gateMsgT: 0,
+  santaStats: {}, catStats: {}, mechStats: {}, score: 0, lives: 3, nextLife: 20000, slime: 0, cp: null, cpX: 0, cpHit: false, cpMesh: null, gateMsgT: 0,
   hi: (() => { try { return +localStorage.getItem('tq-hi') || 0; } catch (e) { return 0; } })(),
 };
 
@@ -432,7 +432,7 @@ function spawnEnemy(spec) {
     hp, maxHp: hp, dmg: Math.round(k.dmg * (mini ? 1.4 : 1)), spd: k.spd, valor: k.valor * (mini ? 8 : 1), gold: k.gold * (mini ? 6 : 1),
     hurtT: 0, dead: false, fly, boss: !!k.boss || mini, mini, home: spec.x, homeY: y, homeY0: y, dir: Math.random() < 0.5 ? -1 : 1,
     kbT: 0, kbV: 0, atkT: 2.2, phase: '', announced: false,
-    santa: spec.kind === 'santa', cat: spec.kind === 'cat',
+    santa: spec.kind === 'santa', cat: spec.kind === 'cat', mech: spec.kind === 'mech',
   };
   G.enemies.push(e);
   return e;
@@ -828,8 +828,22 @@ function updateHazards(dt) {
       h.x += h.vx * dt; h.y += h.vy * dt;
       h.mesh.position.set(h.x, h.y, 0.35);
       const dx = hero.x - h.x, dy = (hero.y + hero.h * 0.45) - h.y;
-      if (dx * dx + dy * dy < 0.6 * 0.6 + hero.w * 0.15) { hurtHero(10, h.x); burst(h.x, h.y, 8, 4, [1, 0.6, 0.2]); done = true; }
-      if (h.y < 0.05 || h.t > 2.4) { burst(h.x, Math.max(0.1, h.y), 5, 3, [1, 0.6, 0.2]); done = true; }
+      const col = h.orb ? [0.75, 0.4, 1] : [1, 0.6, 0.2];
+      if (h.orb) h.mesh.scale.setScalar(1 + Math.sin(h.t * 30) * 0.15);
+      if (dx * dx + dy * dy < 0.6 * 0.6 + hero.w * 0.15) { hurtHero(h.orb ? 14 : 10, h.x); burst(h.x, h.y, 8, 4, col); done = true; }
+      if (h.y < 0.05 || h.t > 2.4) { burst(h.x, Math.max(0.1, h.y), 5, 3, col); done = true; }
+    } else if (h.type === 'boomer') {
+      // flies out low along the ground, then curves back high to the owner
+      const out = Math.min(1, h.t / 0.9), back = Math.max(0, (h.t - 1.0) / 0.9);
+      const reach = 11;
+      const ox = h.owner && !h.owner.dead ? h.owner.x - h.dir * 0.4 : h.ox;
+      h.x = h.ox + h.dir * reach * Math.sin(out * Math.PI / 2) * (1 - back) + (ox - h.ox) * back;
+      h.y = (h.t < 1.0 ? h.oy + (0.9 - h.oy) * out : 0.9 + (3.2 - 0.9) * Math.sin(back * Math.PI));
+      h.mesh.position.set(h.x, h.y, 0.35); h.mesh.rotation.z += dt * 18;
+      if (Math.random() < 30 * dt) burst(h.x, h.y, 1, 2, [0.75, 0.4, 1]);
+      const dx = hero.x - h.x, dy = (hero.y + hero.h * 0.45) - h.y;
+      if (dx * dx + dy * dy < 1.0 + hero.w * 0.2) hurtHero(16, h.x);
+      if (h.t > 1.9) done = true;
     } else if (h.type === 'wave') {
       h.x += h.dir * 10 * dt;
       h.mesh.position.x = h.x; h.mesh.scale.y = 1 + Math.sin(h.t * 30) * 0.15;
@@ -851,7 +865,7 @@ function updateSanta(e, dt) {
     if (Math.abs(toward) < 14 && !hero.dead) {
       e.announced = true; e.introT = 3.0; e.st = { mode: 'intro', t: 3.0, i: 0, n: 0 };
       Snd.santa();
-      showMsg('MECHA-CLAUS IS COMING TO TOWN', "He knows if you've been naughty", 3);
+      showMsg('SANTA CLAWS 9000 IS COMING TO TOWN', "He knows if you've been naughty", 3);
       const fl = document.getElementById('flash'); fl.style.background = '#ff2a2a'; fl.style.opacity = '0.45';
       setTimeout(() => { fl.style.opacity = '0'; setTimeout(() => { fl.style.background = ''; }, 200); }, 140);
       [0, 650, 1300].forEach((ms, k) => setTimeout(() => { if (!e.dead) { popText(e.x + 0.4, e.y + e.h + 0.3 + k * 0.2, 'HO.', '#ff4a3a', true); G.shake = Math.max(G.shake, 0.25); } }, ms));
@@ -986,7 +1000,7 @@ function updateCat(e, dt) {
       e.announced = true; e.mesh.visible = true;
       e.y = 9; e.vy = -4; e.st = { mode: 'intro', t: 2.6, i: 0, n: 0 };
       Snd.cat();
-      showMsg('SGT. WHISKERS-9 HAS ENTERED THE MISSION', 'Nine lives. Zero mercy.', 3);
+      showMsg('CLAWMANDO HAS ENTERED THE MISSION', 'Nine lives. Zero mercy.', 3);
     }
     e.mesh.position.set(e.x, e.y + e.h / 2, 0);
     return;
@@ -1059,6 +1073,117 @@ function updateCat(e, dt) {
     if (S.t <= 0) { S.mode = 'walk'; S.t = 1.6; e.laser.rotation.z = 0; }
   }
   if (S.mode !== 'intro') e.mesh.material.color.setRGB(1, e.hurtT > 0 ? 0.45 : 1, e.hurtT > 0 ? 0.45 : 1);
+  bossBody(e, dt);
+}
+
+// ---------- THE RUST COLOSSUS: plasma beam, shield throw, stomp, lightning volley ----------
+function plasmaOrb(x, y, ang, spd = 8) {
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0xf0d0ff }));
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(0.45, 14), new THREE.MeshBasicMaterial({ color: 0xa040ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+  g.add(halo, core); g.position.set(x, y, 0.35); stageRoot.add(g);
+  hazards.push({ type: 'pill', orb: true, mesh: g, x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, t: 0 });
+}
+function throwShield(e) {
+  const g = new THREE.Group();
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(0.75, 24), new THREE.MeshBasicMaterial({ color: 0x3a2456 }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.8, 24, 1, 0, Math.PI * 1.4), new THREE.MeshBasicMaterial({ color: 0xd8a0ff, transparent: true, opacity: 0.9, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const glowM = new THREE.Mesh(new THREE.CircleGeometry(1.15, 24), new THREE.MeshBasicMaterial({ color: 0x9a40ff, transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
+  g.add(glowM, disc, ring);
+  const x = e.x - e.dir * 0.4, y = e.y + 1.4;
+  g.position.set(x, y, 0.35); stageRoot.add(g);
+  hazards.push({ type: 'boomer', mesh: g, x, y, ox: x, oy: y, dir: e.dir, t: 0, owner: e, hit: false });
+  Snd.dash(); Snd.charge();
+}
+function updateMech(e, dt) {
+  const toward = hero.x - e.x;
+  if (!e.laser) {
+    makeLaser(e);
+    const L = e.laser.userData;
+    L.beam.material.map = null; L.beam.material.color.set(0xc070ff); L.beam.material.needsUpdate = true;
+    L.glowM.material.color.set(0x8a30ff); L.beam.scale.y = 1.4; L.glowM.scale.y = 1.6;
+  }
+  const sc = e.h / 3.35;
+  const muzzle = () => ({ x: e.x + e.dir * 1.85 * sc, y: e.y + 1.02 * sc });
+  if (!e.announced) {
+    e.vx = 0;
+    e.mesh.material.color.setRGB(0.25, 0.25, 0.3); // powered down until you get close
+    if (Math.abs(toward) < 13 && !hero.dead) {
+      e.announced = true; e.st = { mode: 'intro', t: 3.0, i: 0, n: 0 };
+      Snd.alarm(); setTimeout(() => Snd.roar(), 600);
+      showMsg('SIR SHIELDS-A-LOT IS ONLINE', 'It was built from the robot that came before you', 3);
+      [0, 500, 1000].forEach((ms, k) => setTimeout(() => { if (!e.dead) { popText(e.x, e.y + e.h + 0.2 + k * 0.25, ['BOOTING...', 'TARGET: SMALL ORB', 'EXTERMINATE.'][k], '#c88aff', true); G.shake = Math.max(G.shake, 0.2 + k * 0.1); } }, ms));
+    }
+  } else {
+    const S = e.st;
+    const rage = e.hp < e.maxHp * 0.5 ? 1.35 : 1;
+    if (rage > 1 && !e.raged) { e.raged = true; Snd.roar(); popText(e.x, e.y + e.h + 0.4, 'OVERCLOCK', '#c88aff', true); }
+    S.t -= dt * (S.mode === 'beam' ? 1 : rage);
+    const L = e.laser.userData;
+    e.laser.visible = false;
+    if (S.mode === 'intro') {
+      e.vx = 0; e.dir = Math.sign(toward) || e.dir;
+      const k = Math.min(1, (3 - S.t) / 2.2);
+      e.mesh.material.color.setRGB(0.25 + 0.75 * k, 0.25 + 0.75 * k, 0.3 + 0.7 * k);
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 1.0; }
+    } else if (S.mode === 'walk') {
+      e.dir = Math.sign(toward) || e.dir;
+      e.vx = Math.abs(toward) < 3.8 ? -e.dir * e.spd * 0.6 : e.dir * e.spd * rage;
+      if (Math.random() < dt * 2) G.shake = Math.max(G.shake, 0.08);
+      if (S.t <= 0) {
+        S.mode = ['beam', 'shield', 'stomp', 'volley'][S.i++ % 4]; S.n = 0; S.face = e.dir;
+        S.t = { beam: 1.9, shield: 2.4, stomp: 1.7, volley: 1.5 }[S.mode];
+        G.mechStats[S.mode] = (G.mechStats[S.mode] || 0) + 1;
+      }
+    } else if (S.mode === 'beam') {
+      // charges, then sweeps a thick plasma beam from the ground up toward where you were
+      e.vx = 0; e.dir = S.face;
+      const m = muzzle();
+      if (S.n === 0) { S.n = 1; Snd.charge(); popText(m.x, m.y + 0.8, 'CHARGING', '#c88aff'); S.a0 = Math.atan2(0.2 - m.y, (hero.x - m.x) * 0.5 + e.dir * 2); S.a1 = Math.atan2(hero.y + 1.2 - m.y, hero.x - m.x); }
+      const firing = S.t < 1.0;
+      const k = firing ? Math.min(1, (1.0 - S.t) / 0.8) : 0;
+      const ang = S.a0 + (S.a1 - S.a0) * k;
+      e.laser.position.set(m.x, m.y, 0.45); e.laser.scale.x = 1; e.laser.rotation.z = ang;
+      e.laser.visible = true;
+      L.tell.visible = !firing; L.beam.visible = L.glowM.visible = firing;
+      if (!firing) { L.tell.material.opacity = 0.3 + 0.6 * Math.abs(Math.sin(G.time * 25)); if (Math.random() < 20 * dt) burst(m.x, m.y, 1, 2, [0.75, 0.4, 1]); }
+      else {
+        if (S.n === 1) { S.n = 2; Snd.roar(); G.shake = Math.max(G.shake, 0.35); }
+        L.glowM.material.opacity = 0.3 + Math.random() * 0.25;
+        const px = hero.x - m.x, py = hero.y + hero.h * 0.45 - m.y;
+        const along = px * Math.cos(ang) + py * Math.sin(ang);
+        const perp = Math.abs(-px * Math.sin(ang) + py * Math.cos(ang));
+        if (along > 0 && perp < 0.45 + hero.h * 0.35) hurtHero(20, e.x);
+      }
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 1.6; e.laser.rotation.z = 0; }
+    } else if (S.mode === 'shield') {
+      e.vx = 0; e.dir = Math.sign(toward) || e.dir;
+      if (S.n === 0 && S.t < 2.2) { S.n = 1; throwShield(e); popText(e.x, e.y + e.h, 'CATCH.', '#c88aff'); }
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 1.4; }
+    } else if (S.mode === 'stomp') {
+      e.vx = 0;
+      // three heavy stomps, each sending shockwaves along the ground
+      const marks = [1.3, 0.85, 0.4];
+      if (S.n < 3 && S.t < marks[S.n]) {
+        shockwave(e.x - 1.6, -1); shockwave(e.x + 1.6, 1);
+        G.shake = Math.max(G.shake, 0.5); Snd.roar(); burst(e.x + e.dir * 0.5, 0.2, 20, 7, [0.8, 0.6, 0.45]);
+        S.n++;
+      }
+      e.mesh.scale.y = 1 - Math.max(0, Math.sin((S.t % 0.45) / 0.45 * Math.PI)) * 0.05;
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 1.6; e.mesh.scale.y = 1; }
+    } else if (S.mode === 'volley') {
+      e.vx = 0; e.dir = Math.sign(toward) || e.dir;
+      if (S.n < 5 && S.t < 1.3 - S.n * 0.18) {
+        const m = muzzle();
+        const base = Math.atan2(hero.y + 0.7 - m.y, hero.x - m.x);
+        plasmaOrb(m.x, m.y, base + (S.n - 2) * 0.16, 8 + S.n * 0.6);
+        Snd.tone(220 + S.n * 40, 0.12, 'sawtooth', 0.05, 900); burst(m.x, m.y, 4, 3, [0.75, 0.4, 1]);
+        S.n++;
+      }
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 1.6; }
+    }
+    if (S.mode !== 'intro') e.mesh.material.color.setRGB(1, e.hurtT > 0 ? 0.45 : 1, e.hurtT > 0 ? 0.45 : 1);
+  }
   bossBody(e, dt);
 }
 
@@ -1252,6 +1377,11 @@ function killEnemy(e) {
   G.hitStop = Math.max(G.hitStop, e.boss ? 0.18 : 0.06);
   G.shake = Math.max(G.shake, e.boss ? 0.6 : 0.22);
   Snd.pop(); Snd.pickup();
+  if (e.mech) {
+    clearHazards(); if (e.laser) e.laser.visible = false;
+    for (let i = 0; i < 8; i++) setTimeout(() => { burst(e.x + (Math.random() - 0.5) * 4, e.y + 0.5 + Math.random() * 4, 26, 10, i % 2 ? [0.75, 0.35, 1] : [1, 0.6, 0.25]); G.shake = Math.max(G.shake, 0.6); Snd.hit(); }, i * 130);
+    popText(e.x, e.y + e.h, 'SYSTEM... FAILURE', '#c88aff', true);
+  }
   if (e.cat) {
     clearHazards(); if (e.laser) e.laser.visible = false;
     for (let i = 0; i < 6; i++) setTimeout(() => { burst(e.x + (Math.random() - 0.5) * 3.5, e.y + 0.5 + Math.random() * 2.5, 24, 9, i % 2 ? [1, 0.55, 0.2] : [1, 0.9, 0.6]); G.shake = Math.max(G.shake, 0.5); Snd.hit(); }, i * 140);
@@ -1426,6 +1556,7 @@ function updateEnemies(dt) {
     }
     if (e.santa) { updateSanta(e, dt); continue; }
     if (e.cat) { updateCat(e, dt); continue; }
+    if (e.mech) { updateMech(e, dt); continue; }
     const toward = hero.x - e.x;
     const aggro = Math.abs(toward) < (e.boss ? 18 : 11);
     let spdMul = 1;
@@ -1494,7 +1625,7 @@ function checkAdvance() {
       G.mode = 'end'; G.win = true; Snd.win();
       document.getElementById('end').style.display = 'flex';
       document.getElementById('endTitle').textContent = 'TWEAKER SUPREME';
-      document.getElementById('endText').textContent = 'The Junk Wyrm is officially scrap.   Score ' + G.score + '   \u00B7   Best ' + G.hi;
+      document.getElementById('endText').textContent = 'Wyrmageddon is officially scrap.   Score ' + G.score + '   \u00B7   Best ' + G.hi;
     }
   }
 }

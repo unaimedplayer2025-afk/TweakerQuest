@@ -286,18 +286,6 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   if (died.dead && died.lives === lives0 - 1 && back && Math.abs(rs.x - cpX) < 1 && rs.mounted) pass('lose a life, respawn at checkpoint', 'lives=' + rs.lives + ' x=' + rs.x.toFixed(1));
   else fail('lose a life, respawn at checkpoint', JSON.stringify({ dead: died.dead, lives: died.lives, back, x: rs.x, mounted: rs.mounted }));
 
-  // Mecha-Claus: intro, then every attack in turn (hero made invulnerable for the watch)
-  await dbg('tp', 58);
-  await page.evaluate(() => { window.__dbg.hero.invT = 60; });
-  const sawIntro = await waitFor(() => /MECHA-CLAUS/.test(document.getElementById('msg').textContent), 4000);
-  await page.waitForTimeout(1200);
-  await snap(page, '15a-santa-intro');
-  const allMoves = await waitFor(() => { const s = window.__dbg.G.santaStats; return s.bombs && s.laser && s.slam && s.drones; }, 22000);
-  const ss = await page.evaluate(() => window.__dbg.G.santaStats);
-  if (sawIntro && allMoves) pass('Mecha-Claus intro + all 4 attacks', JSON.stringify(ss));
-  else fail('Mecha-Claus intro + all 4 attacks', JSON.stringify({ sawIntro, ss }));
-  await page.evaluate(() => { window.__dbg.hero.invT = 0; });
-
   // mini-boss gates the stage exit
   const mb = await st(page);
   await dbg('tp', mb.length - 1.5);
@@ -311,19 +299,6 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   const sc = await st(page);
   if (adv && sc.score > 0) pass('beat mini-boss, advance, score counts', 'stage=' + sc.stageName + ' score=' + sc.score);
   else fail('beat mini-boss, advance, score counts', JSON.stringify({ stage: sc.stage, score: sc.score }));
-
-  // Sgt. Whiskers-9 on Launch Pad: drop-in intro, then every attack
-  await page.waitForTimeout(300);
-  await dbg('tp', 68);
-  await page.evaluate(() => { window.__dbg.hero.invT = 60; });
-  const catIntro = await waitFor(() => /WHISKERS/.test(document.getElementById('msg').textContent), 4000);
-  await page.waitForTimeout(1500);
-  await snap(page, '15b-cat-intro');
-  const catMoves = await waitFor(() => { const s = window.__dbg.G.catStats; return s.pills && s.pounce && s.hairball && s.laser; }, 22000);
-  const cs = await page.evaluate(() => window.__dbg.G.catStats);
-  if (catIntro && catMoves) pass('Sgt. Whiskers-9 intro + all 4 attacks', JSON.stringify(cs));
-  else fail('Sgt. Whiskers-9 intro + all 4 attacks', JSON.stringify({ catIntro, cs }));
-  await page.evaluate(() => { window.__dbg.hero.invT = 0; });
 
   // game over when the last life is lost
   await page.waitForTimeout(500);
@@ -372,6 +347,33 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   const pj = await ph.evaluate(() => window.__dbg.snapshot());
   if (pj.vy > 2 || pj.y > 0.3) pass('phone: JUMP button'); else fail('phone: JUMP button', JSON.stringify({ y: pj.y, vy: pj.vy }));
   await ctx.close();
+
+  // ---------- every custom boss: intro + all four attacks (hero invulnerable while watching) ----------
+  const bp = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  bp.on('pageerror', e => errs.push('boss: ' + e.message));
+  await bp.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await bp.waitForFunction(() => window.__ready && window.__dbg, null, { timeout: 30000 });
+  await bp.keyboard.press('Space'); await bp.waitForTimeout(300); await bp.keyboard.press('Space');
+  await bp.waitForFunction(() => window.__dbg.snapshot().mode === 'play', null, { timeout: 8000 });
+  const lineup = [
+    { stage: 0, name: 'Itsy Bitsy 3000' },
+    { stage: 1, name: 'Clawmando', stats: 'catStats', moves: ['pills', 'pounce', 'hairball', 'laser'], intro: /CLAWMANDO/ },
+    { stage: 2, name: 'Santa Claws 9000', stats: 'santaStats', moves: ['bombs', 'laser', 'slam', 'drones'], intro: /SANTA CLAWS/ },
+    { stage: 3, name: 'Sir Shields-a-Lot', stats: 'mechStats', moves: ['beam', 'shield', 'stomp', 'volley'], intro: /SHIELDS-A-LOT/ },
+    { stage: 4, name: 'Wyrmageddon' },
+  ];
+  for (const L of lineup) {
+    const info = await bp.evaluate((i) => { const d = window.__dbg; d.loadStage(i); const b = d.G.enemies.find(e => e.boss); d.hero.invT = 99; d.tp(Math.max(3, b.x - 9)); return { name: b.name }; }, L.stage);
+    if (info.name !== L.name) { fail('level ' + (L.stage + 1) + ' boss', info.name + ' != ' + L.name); continue; }
+    if (!L.stats) { pass('level ' + (L.stage + 1) + ' boss', info.name); continue; }
+    const intro = await bp.waitForFunction((re) => new RegExp(re).test(document.getElementById('msg').textContent), L.intro.source, { timeout: 4000 }).then(() => true).catch(() => false);
+    const all = await bp.waitForFunction(([k, m]) => { const s = window.__dbg.G[k]; return m.every(x => s[x]); }, [L.stats, L.moves], { timeout: 26000 }).then(() => true).catch(() => false);
+    await bp.screenshot({ path: PATH.join(SHOT, 'boss-' + (L.stage + 1) + '.png') });
+    const st2 = await bp.evaluate((k) => window.__dbg.G[k], L.stats);
+    if (intro && all) pass('level ' + (L.stage + 1) + ' boss ' + L.name + ': intro + 4 attacks', JSON.stringify(st2));
+    else fail('level ' + (L.stage + 1) + ' boss ' + L.name, JSON.stringify({ intro, st2 }));
+  }
+  await bp.close();
 
   const real = errs.filter(e => !/The play\(\) request was interrupted|AbortError/.test(e));
   if (real.length) fail('page errors', real.slice(0, 4).join(' | '));

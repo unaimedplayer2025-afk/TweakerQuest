@@ -2,7 +2,7 @@
 
 **Nothing works. Fix it with violence.**
 
-A side-scrolling action platformer in the browser (Three.js). You play a one-eyed orb robot riding **Brine**, a chained walrus that drips toxic slime. You hurl a bladed shield on a chain, gore enemies with tusk combos, blast slime, and fight your way from a storm-wrecked harbor up to the Junk Wyrm's nest in orbit.
+A side-scrolling action platformer in the browser (Three.js). You play a one-eyed orb robot riding **Brine**, a chained walrus that drips toxic slime. You hurl a bladed shield on a chain, gore enemies with tusk combos, blast slime, and fight your way from a storm-wrecked harbor up to the Wyrmageddon's nest in orbit.
 
 ## Controls
 
@@ -19,7 +19,12 @@ A side-scrolling action platformer in the browser (Three.js). You play a one-eye
 
 - **Brine** soaks up part of every hit, but after 4 hits in a row it bucks you off and runs. Defeat 4 enemies to call it back. Its grit regrows one point every 8 seconds
 - The **slime meter** fills as you land hits and defeat enemies
-- Each stage has a **checkpoint lantern** halfway, and a **mini-boss** guarding the exit: **Mecha-Claus** (a towering cyborg Santa), **Sgt. Whiskers-9** (a commando cyborg cat), Broodmother and Void Mother, then the Junk Wyrm
+- Each stage has a **checkpoint lantern** halfway, and a **boss** guarding the exit:
+  1. Storm Harbor: **Itsy Bitsy 3000**, a giant black spider
+  2. Launch Pad: **Clawmando**, a commando cyborg cat
+  3. The Crystal Deep: **Santa Claws 9000**, a towering cyborg Santa
+  4. High Orbit: **Sir Shields-a-Lot**, a giant rusted orb mech
+  5. The Drifting Wreck: **Wyrmageddon**, the final boss
 - You start with **3 lives** and get an extra one every 20,000 points. Your best score is saved in the browser
 
 ## Stages
@@ -28,7 +33,7 @@ A side-scrolling action platformer in the browser (Three.js). You play a one-eye
 2. **Launch Pad #1**: a rusted rocket graveyard at sunset. Liftoff is still tomorrow
 3. **The Crystal Deep**: a glowing cavern city with waterfalls, crystals and giant mushrooms
 4. **High Orbit**: floating rock above the planet, with an asteroid belt drifting past
-5. **The Drifting Wreck**: a shipwreck island in deep space, home of **the Junk Wyrm** (boss)
+5. **The Drifting Wreck**: a shipwreck island in deep space, home of **Wyrmageddon** (final boss)
 
 ## How the art works
 
@@ -50,16 +55,16 @@ Tests: `npm i playwright-core && node tools/play-tests.js` (needs Chrome at `/us
 
 Gameplay music: "The Basement Ritual" (cropped) by groaudet. It loops during stages, starts on your first key press or click, and M or the speaker button mutes it.
 
-## Mecha-Claus
+## Santa Claws 9000
 
-The first boss, at the end of Storm Harbor. A towering cyborg Santa with half his face torn down to a steel skull. He cycles through four attacks, faster once he's below half health:
+The Crystal Deep boss. A towering cyborg Santa with half his face torn down to a steel skull. He cycles through four attacks, faster once he's below half health:
 
 - **Present bombs**: lobs three gift-wrapped bombs that burst on landing
 - **Candy-cane laser**: a red line warns you, then a striped beam sweeps along the ground. Jump or fly over it
 - **Sack slam**: leaps and lands with shockwaves running both ways along the ground. Be in the air when they reach you
 - **Reindeer drones**: launches robot reindeer that dive at you
 
-## Sgt. Whiskers-9
+## Clawmando
 
 The Launch Pad boss. A cyborg alley cat with a red headband pulled down over its eyes and a fish-pill launcher bolted to its back. It drops in from the sky, then cycles through:
 
@@ -67,3 +72,12 @@ The Launch Pad boss. A cyborg alley cat with a red headband pulled down over its
 - **Pounce**: crouches, leaps at you, and lands with ground shockwaves
 - **Hairball grenades**: two lobbed hairballs with a big blast
 - **Headband laser**: locks on to where you're standing, then fires a beam through the headband. Move after the red line appears
+
+## Sir Shields-a-Lot
+
+The High Orbit boss. A giant rusted war-mech built around an orb like yours, with one red eye, claw arms on its back, a crackling plasma cannon and a spinning purple energy shield. It powers up when you arrive, then cycles through:
+
+- **Plasma beam**: charges, then sweeps a thick beam from the ground up toward you
+- **Shield throw**: hurls its spinning shield low along the ground. It arcs back high, so jump it on the way out and duck under on the way back
+- **Triple stomp**: three stomps, each sending shockwaves along the ground
+- **Lightning volley**: a fan of purple plasma orbs
