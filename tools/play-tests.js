@@ -297,7 +297,10 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   if (mb.minis === 1 && gated.stage === mb.stage) pass('mini-boss blocks the exit', gated.bosses.join(','));
   else fail('mini-boss blocks the exit', JSON.stringify({ minis: mb.minis, stage: gated.stage }));
   await snap(page, '15-miniboss');
+  const musicOn = gated.bossMusic;
   await dbg('killBosses');
+  const musicOff = await waitFor(() => !window.__dbg.snapshot().bossMusic, 1500);
+  if (musicOn && musicOff) pass('boss music on near the boss, off after it dies'); else fail('boss music switch', JSON.stringify({ musicOn, musicOff }));
   const adv = await waitFor(() => window.__dbg.snapshot().stage === 1, 2000);
   const sc = await st(page);
   if (adv && sc.score > 0) pass('beat mini-boss, advance, score counts', 'stage=' + sc.stageName + ' score=' + sc.score);

@@ -2151,7 +2151,7 @@ function bindInput() {
 
 function snapshot() {
   return {
-    mode: G.mode, hp: hero.hp, sta: hero.sta, x: hero.x, y: hero.y, vx: hero.vx, vy: hero.vy,
+    mode: G.mode, bossMusic: Snd.boss, hp: hero.hp, sta: hero.sta, x: hero.x, y: hero.y, vx: hero.vx, vy: hero.vy,
     onGround: hero.onGround, facing: hero.facing, flying: hero.flying,
     disc: disc.state, discX: disc.x, discY: disc.y, discVX: disc.vx, discVY: disc.vy,
     charged: disc.charged, charging: disc.charging, charge: disc.charge, pierce: disc.pierce, caught: disc.caught,
@@ -2410,6 +2410,9 @@ function step(dt) {
   if (G.msgT > 0) { G.msgT -= dt; if (G.msgT <= 0) { document.getElementById('msg').textContent = ''; document.getElementById('sub').textContent = ''; } }
   Snd.update(dt);
   updateBubbles(dt);
+  // boss music: on while a boss (or mini-boss) is alive and the fight has started or it's close; off once it's dead
+  if (G.mode === 'play' || G.mode === 'dead') Snd.setBoss(G.enemies.some(e => e.boss && !e.dead && (e.announced || Math.abs(e.x - hero.x) < 15)));
+  else if (G.mode !== 'intro') Snd.setBoss(false);
   if (G.mode === 'play') {
     updateHero(dt);
     updateAttack(dt);

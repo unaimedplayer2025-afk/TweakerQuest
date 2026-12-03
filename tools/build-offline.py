@@ -13,6 +13,8 @@ open(p, 'w').write(s)
 p = os.path.join(work, 'src/audio.js'); s = open(p).read()
 mp3 = 'data:audio/mpeg;base64,' + base64.b64encode(open(os.path.join(work, 'audio/gameplay.mp3'), 'rb').read()).decode()
 s = s.replace("game: 'audio/gameplay'", "game: '" + mp3 + "'")
+boss = 'data:audio/mpeg;base64,' + base64.b64encode(open(os.path.join(work, 'audio/boss.mp3'), 'rb').read()).decode()
+s = s.replace("boss: 'audio/boss'", "boss: '" + boss + "'")
 open(p, 'w').write(s)
 subprocess.run(['/tmp/pw/node_modules/.bin/esbuild', os.path.join(work, 'src/main.js'), '--bundle', '--format=iife', '--minify',
   '--alias:three=' + os.path.join(work, 'vendor/three/three.module.min.js'), '--outfile=' + os.path.join(work, 'bundle.js'), '--log-level=warning'], check=True)

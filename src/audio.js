@@ -8,10 +8,11 @@
 const MUSIC = {
   title: null, // e.g. 'audio/title-theme'
   game: 'audio/gameplay', // "The Basement Ritual" (cropped), loops during stages
+  boss: 'audio/boss', // JMS's boss-fight track, crossfades in when a boss shows up
 };
 const Snd = {
   ctx: null, muted: false, ready: false, unlocked: false,
-  titleAud: null, gameAud: null, musicMode: 'title', _tracksReady: false,
+  titleAud: null, gameAud: null, bossAud: null, boss: false, musicMode: 'title', _tracksReady: false,
   start() {
     if (this.ctx) {
       if (this.ctx.state === 'suspended') this.ctx.resume();
@@ -44,13 +45,21 @@ const Snd = {
     };
     this.titleAud = make(MUSIC.title);
     this.gameAud = make(MUSIC.game);
+    this.bossAud = make(MUSIC.boss);
+  },
+  // boss fight music on/off: the update loop crossfades between the stage and boss tracks
+  setBoss(on) {
+    on = !!on;
+    if (on === this.boss) return;
+    this.boss = on;
+    if (on && this.bossAud && this.bossAud.paused) { try { this.bossAud.currentTime = 0; } catch (e) { /* not loaded yet */ } }
   },
   setScene(mode) {
     this.musicMode = (mode === 'title' || mode === 'end') ? 'title' : 'game';
   },
   _kickMusic() {
     if (!this.unlocked || this.muted) return;
-    const a = this.musicMode === 'title' ? this.titleAud : this.gameAud;
+    const a = this.musicMode === 'title' ? this.titleAud : (this.boss && this.bossAud && !this.bossAud._dead ? this.bossAud : this.gameAud);
     if (a && !a._dead && a.paused) {
       const p = a.play();
       if (p && p.catch) p.catch(() => {});
@@ -60,7 +69,8 @@ const Snd = {
     const fade = 1.4;
     const tracks = [
       [this.titleAud, this.musicMode === 'title' ? 0.46 : 0],
-      [this.gameAud, this.musicMode === 'game' ? 0.42 : 0],
+      [this.gameAud, this.musicMode === 'game' && !(this.boss && this.bossAud && !this.bossAud._dead) ? 0.42 : 0],
+      [this.bossAud, this.musicMode === 'game' && this.boss ? 0.36 : 0],
     ];
     for (const [a, vol] of tracks) {
       if (!a || a._dead) continue;
@@ -79,6 +89,7 @@ const Snd = {
     if (m) {
       if (this.titleAud) this.titleAud.pause();
       if (this.gameAud) this.gameAud.pause();
+      if (this.bossAud) this.bossAud.pause();
     } else {
       if (!this.unlocked) this.start();
       else this._kickMusic();
