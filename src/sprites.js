@@ -55,123 +55,188 @@ function shine(ctx, x, y, rx, ry, a = 0.35, rot = 0) { ell(ctx, x, y, rx, ry, ro
 function shadowFoot(ctx, w) { ell(ctx, 0, 0.03, w, 0.05); ctx.fillStyle = 'rgba(0,0,0,0.0)'; ctx.fill(); }
 const sw = (p, a = 1) => Math.sin(p * TAU) * a;
 
-// ---------- the hero: "the Tweaker" ----------
-function drawRider(ctx) {
-  // seated tinkerer: goggles, patched coat, long scarf, tool belt; arm thrust forward to throw
-  ctx.translate(0, 0.02);
-  // scarf trailing behind
-  path(ctx, [[-0.02, 0.86], [-0.2, 0.9, -0.26, 0.72], [-0.3, 0.62, -0.22, 0.56], [-0.12, 0.7, -0.02, 0.76]]); fillStroke(ctx, '#d2482e');
-  path(ctx, [[-0.2, 0.62], [-0.27, 0.48], [-0.17, 0.55]]); fillStroke(ctx, '#b23a24');
-  // leg (thigh across the saddle, boot hanging)
-  limb(ctx, [[-0.02, 0.36], [0.1, 0.3], [0.08, 0.06]], 0.12, '#4a3a30');
-  path(ctx, [[0.02, 0.0], [0.17, 0.0], [0.18, 0.08], [0.04, 0.12]]); fillStroke(ctx, '#2a1e18');
-  // torso / coat
-  path(ctx, [[-0.14, 0.32], [-0.16, 0.66], [-0.08, 0.84], [0.1, 0.84], [0.16, 0.62], [0.13, 0.32]]);
-  fillStroke(ctx, lin(ctx, -0.15, 0.8, 0.15, 0.3, [[0, '#7a8a5a'], [0.6, '#56643e'], [1, '#3a4428']]));
-  ctx.fillStyle = '#8a6a3a'; ctx.fillRect(-0.15, 0.38, 0.29, 0.06); // belt
-  ctx.fillStyle = '#c9a050'; ctx.fillRect(0.0, 0.37, 0.05, 0.08);
-  path(ctx, [[-0.12, 0.5], [-0.04, 0.5], [-0.04, 0.6], [-0.12, 0.6]]); fillStroke(ctx, '#9a7a4a', LW * 0.6); // patch
-  ctx.strokeStyle = '#3a2a20'; ctx.lineWidth = 0.012; ctx.setLineDash([0.02, 0.015]); ctx.strokeRect(-0.115, 0.505, 0.07, 0.09); ctx.setLineDash([]);
-  // pauldron (brass)
-  ell(ctx, 0.06, 0.78, 0.09, 0.06, -0.2); fillStroke(ctx, lin(ctx, 0, 0.84, 0.1, 0.72, [[0, '#f0d080'], [1, '#9a7030']]));
-  // throwing arm, reaching forward
-  limb(ctx, [[0.06, 0.76], [0.2, 0.68], [0.3, 0.6]], 0.085, '#56643e');
-  ell(ctx, 0.31, 0.59, 0.05, 0.05); fillStroke(ctx, '#3a2a20'); // glove
-  // head
-  ell(ctx, 0.02, 0.98, 0.12, 0.13); fillStroke(ctx, lin(ctx, -0.08, 1.1, 0.1, 0.86, [[0, '#f0c8a0'], [1, '#c08a68']]));
-  // hair tufts
-  path(ctx, [[-0.12, 1.0], [-0.14, 1.12], [-0.06, 1.08], [-0.04, 1.16], [0.03, 1.1], [0.08, 1.16], [0.12, 1.06], [0.1, 1.0], [-0.02, 1.06]]); fillStroke(ctx, '#e0d6c8');
-  // goggles
-  ctx.strokeStyle = '#3a2a20'; ctx.lineWidth = 0.035; ctx.beginPath(); ctx.moveTo(-0.11, 1.0); ctx.lineTo(0.13, 1.0); ctx.stroke();
-  ell(ctx, 0.08, 0.995, 0.05, 0.045); fillStroke(ctx, '#c9a050', LW * 0.7);
-  ell(ctx, 0.08, 0.995, 0.033, 0.03); ctx.fillStyle = rad(ctx, 0.07, 1.005, 0.04, [[0, '#d8ffff'], [1, '#38b0c8']]); ctx.fill();
-  glow(ctx, 0.08, 0.995, 0.1, '120,240,255', 0.5);
-  // grin
-  ctx.strokeStyle = O; ctx.lineWidth = 0.014; ctx.beginPath(); ctx.moveTo(0.05, 0.92); ctx.quadraticCurveTo(0.09, 0.9, 0.12, 0.93); ctx.stroke();
-}
-
-// ---------- the mount: "Sprocket", a plated clockwork dragon ----------
-function drawMount(ctx, p, f, legsTucked) {
-  const step = legsTucked ? 0 : p;
-  const plate = (x0, y0, x1, y1) => lin(ctx, x0, y0, x1, y1, [[0, '#4a4e62'], [0.5, '#2c2e3c'], [1, '#17171f']]);
-  // tail (segmented, ends in a gear)
-  const tailY = (t) => 0.62 + Math.sin(t * 3 + step * TAU) * 0.06;
-  for (let i = 5; i >= 0; i--) { const t = i / 5; const x = -0.42 - t * 0.66; ell(ctx, x, tailY(t) - t * 0.08, 0.13 - t * 0.06, 0.1 - t * 0.04); fillStroke(ctx, plate(x, 0.8, x, 0.4)); }
-  // tail gear
-  ctx.save(); ctx.translate(-1.1, tailY(1) - 0.1); ctx.rotate(step * TAU / 6);
-  ctx.beginPath(); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU, r = i % 2 ? 0.09 : 0.12; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); fillStroke(ctx, '#c9a050');
-  ell(ctx, 0, 0, 0.035, 0.035); ctx.fillStyle = O; ctx.fill(); ctx.restore();
-  // far legs (darker)
-  const legSwing = (ph) => legsTucked ? 0 : Math.sin((step + ph) * TAU) * 0.13;
-  const leg = (hx, hy, ph, col, tuck) => {
-    if (legsTucked) { limb(ctx, [[hx, hy], [hx - 0.12, hy - 0.12], [hx - 0.24, hy - 0.08]], 0.11, col); return; }
-    const s = legSwing(ph), lift = Math.max(0, Math.sin((step + ph) * TAU + 1.6)) * 0.08;
-    limb(ctx, [[hx, hy], [hx + s * 0.6 + 0.04, hy - 0.22], [hx + s, 0.06 + lift]], 0.12, col);
-    path(ctx, [[hx + s - 0.07, lift], [hx + s + 0.12, lift], [hx + s + 0.15, 0.04 + lift], [hx + s - 0.04, 0.1 + lift]]); fillStroke(ctx, '#c9a050', LW * 0.7);
-  };
-  leg(-0.3, 0.52, 0.5, '#1d1e28'); leg(0.38, 0.52, 0.0, '#1d1e28');
-  // body
-  path(ctx, [[-0.55, 0.58], [-0.6, 0.86, -0.3, 0.98], [0.15, 1.04, 0.5, 0.96], [0.72, 0.86, 0.66, 0.6], [0.5, 0.36, 0.05, 0.36], [-0.4, 0.36, -0.55, 0.58]]);
-  fillStroke(ctx, plate(-0.3, 1.0, 0.3, 0.36));
-  // belly plates (brass)
-  for (let i = 0; i < 6; i++) { const x = -0.36 + i * 0.16; path(ctx, [[x - 0.07, 0.46], [x + 0.07, 0.46], [x + 0.06, 0.38], [x - 0.06, 0.38]]); fillStroke(ctx, lin(ctx, x, 0.47, x, 0.37, [[0, '#e8c070'], [1, '#8a6028']]), LW * 0.5); }
-  // back plates / spines
-  for (let i = 0; i < 6; i++) { const x = -0.48 + i * 0.2; const y = 0.9 + Math.sin((i / 5) * Math.PI) * 0.12; path(ctx, [[x - 0.06, y], [x + 0.02, y + 0.14], [x + 0.08, y]]); fillStroke(ctx, '#3a3c4e', LW * 0.6); }
-  // saddle
-  path(ctx, [[-0.02, 0.98], [0.04, 1.08], [0.32, 1.08], [0.36, 0.98], [0.3, 0.9], [0.0, 0.9]]); fillStroke(ctx, lin(ctx, 0, 1.08, 0, 0.9, [[0, '#9a5a30'], [1, '#5a3018']]));
-  rivets(ctx, [[0.04, 0.97], [0.3, 0.97]]);
-  // seam lines + rivets on the hull
-  ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.moveTo(-0.5, 0.7); ctx.quadraticCurveTo(0.1, 0.62, 0.62, 0.72); ctx.stroke();
-  rivets(ctx, [[-0.4, 0.68], [-0.2, 0.655], [0.0, 0.645], [0.2, 0.65], [0.4, 0.67]], 0.018, '#8a90a8');
-  shine(ctx, -0.1, 0.88, 0.32, 0.05, 0.12, 0.05);
+// ---------- the hero: a small black alien with glowing pink eyes ----------
+// pose: 0 idle (arms up, cheering), 1 idle breathe, 2 throw (arm thrust forward), 3 hit (recoil)
+function drawRider(ctx, pose = 0) {
+  const skin = (x0, y0, x1, y1) => lin(ctx, x0, y0, x1, y1, [[0, '#3a3550'], [0.45, '#17141f'], [1, '#07060b']]);
+  const breathe = pose === 1 ? 0.012 : 0;
+  const hit = pose === 3;
+  ctx.save();
+  if (hit) { ctx.translate(-0.02, 0); ctx.rotate(0.08); }
+  // legs straddling the saddle (near leg)
+  limb(ctx, [[-0.02, 0.3], [0.1, 0.22], [0.08, 0.04]], 0.075, '#0e0c14');
+  ell(ctx, 0.11, 0.03, 0.06, 0.03); fillStroke(ctx, '#0e0c14', LW * 0.6);
+  // arms (far arm drawn behind the body)
+  const armL = hit ? [[-0.05, 0.5], [-0.2, 0.64], [-0.27, 0.8]] : pose === 2 ? [[-0.05, 0.5], [-0.17, 0.42], [-0.24, 0.36]] : [[-0.05, 0.5], [-0.18, 0.66], [-0.26, 0.86 + breathe]];
+  limb(ctx, armL, 0.05, '#0c0a12');
+  const hL = armL[2]; ell(ctx, hL[0], hL[1], 0.035, 0.035); fillStroke(ctx, '#0c0a12', LW * 0.5);
+  // torso: small, rounded, glossy
+  path(ctx, [[-0.1, 0.26], [-0.13, 0.44 + breathe, -0.07, 0.56 + breathe], [0.06, 0.58 + breathe], [0.13, 0.44 + breathe, 0.1, 0.26], [0, 0.22]]);
+  fillStroke(ctx, skin(-0.1, 0.58, 0.1, 0.22));
+  shine(ctx, -0.04, 0.46, 0.03, 0.06, 0.18, 0.2);
+  // near arm
+  const armR = hit ? [[0.06, 0.5], [0.2, 0.62], [0.26, 0.78]] : pose === 2 ? [[0.06, 0.5], [0.18, 0.5], [0.28, 0.5]] : [[0.06, 0.5], [0.18, 0.66], [0.26, 0.86 + breathe]];
+  limb(ctx, armR, 0.055, '#1a1724');
+  const hR = armR[2];
+  // three-fingered hand
+  ell(ctx, hR[0], hR[1], 0.038, 0.038); fillStroke(ctx, '#1a1724', LW * 0.5);
+  const fa = pose === 2 ? 0 : Math.PI / 2;
+  for (let i = -1; i <= 1; i++) { const a = fa + i * 0.55; limb(ctx, [[hR[0], hR[1]], [hR[0] + Math.cos(a) * 0.07, hR[1] + Math.sin(a) * 0.07]], 0.02, '#1a1724'); }
   // neck
-  path(ctx, [[0.5, 0.92], [0.72, 1.18, 0.86, 1.22], [0.98, 1.1, 0.86, 0.98], [0.76, 0.78, 0.62, 0.62]]); fillStroke(ctx, plate(0.6, 1.2, 0.9, 0.6));
-  for (let i = 0; i < 3; i++) { ell(ctx, 0.66 + i * 0.07, 0.8 + i * 0.12, 0.05, 0.03, 0.8); ctx.fillStyle = '#c9a050'; ctx.fill(); }
-  // head
-  path(ctx, [[0.78, 1.18], [0.92, 1.32, 1.08, 1.24], [1.18, 1.16], [1.17, 1.06], [1.02, 1.02], [0.92, 0.98, 0.8, 1.04]]); fillStroke(ctx, plate(0.8, 1.3, 1.1, 1.0));
-  // jaw
-  path(ctx, [[0.86, 1.02], [1.14, 1.0], [1.12, 0.94], [0.92, 0.94]]); fillStroke(ctx, '#23242f');
-  ctx.fillStyle = '#e8e0d0'; for (let i = 0; i < 4; i++) { const x = 0.95 + i * 0.05; path(ctx, [[x, 1.0], [x + 0.015, 0.97], [x + 0.03, 1.0]]); ctx.fill(); }
-  // horns
-  path(ctx, [[0.86, 1.25], [0.72, 1.42, 0.66, 1.44], [0.8, 1.36, 0.92, 1.28]]); fillStroke(ctx, '#c9a050', LW * 0.7);
-  path(ctx, [[0.94, 1.28], [0.88, 1.4, 0.84, 1.44], [0.96, 1.36, 1.0, 1.28]]); fillStroke(ctx, '#a88038', LW * 0.7);
-  // eye (glowing amber lens)
-  ell(ctx, 1.0, 1.16, 0.045, 0.035); fillStroke(ctx, '#ffb020', LW * 0.6);
-  glow(ctx, 1.0, 1.16, 0.18, '255,180,40', 0.85);
-  // nostril steam vent
-  ell(ctx, 1.15, 1.12, 0.015, 0.012); ctx.fillStyle = O; ctx.fill();
-  // near legs
-  leg(-0.22, 0.48, 0.0, '#2c2e3c'); leg(0.46, 0.48, 0.5, '#2c2e3c');
+  ctx.fillStyle = '#0c0a12'; ctx.fillRect(-0.03, 0.55, 0.07, 0.06);
+  // head: big round dome
+  const hy = 0.8 + breathe;
+  ell(ctx, 0.02, hy, 0.2, 0.19); fillStroke(ctx, rad(ctx, -0.04, hy + 0.08, 0.26, [[0, '#4a4466'], [0.35, '#1c1828'], [1, '#050408']]));
+  shine(ctx, -0.06, hy + 0.11, 0.06, 0.03, 0.28, 0.4);
+  // eyes: large glowing pink almonds (near eye bigger, facing right)
+  const eyes = [[0.11, hy + 0.0, 0.062, 0.05, -0.35], [-0.03, hy + 0.0, 0.05, 0.045, 0.35]];
+  for (const [x, y, rx, ry, rot] of eyes) {
+    glow(ctx, x, y, 0.14, '255,60,170', hit ? 0.35 : 0.75);
+    if (hit) { // squeezed shut
+      ctx.strokeStyle = '#ff5ab4'; ctx.lineWidth = 0.02; ctx.beginPath(); ctx.moveTo(x - rx, y + 0.01); ctx.lineTo(x + rx, y - 0.01); ctx.stroke();
+      continue;
+    }
+    ell(ctx, x, y, rx, ry, rot); ctx.fillStyle = '#0a0006'; ctx.fill();
+    ell(ctx, x, y, rx * 0.82, ry * 0.8, rot); ctx.fillStyle = rad(ctx, x - rx * 0.2, y + ry * 0.2, rx, [[0, '#ffd2ef'], [0.45, '#ff4fb0'], [1, '#c0106a']]); ctx.fill();
+    ell(ctx, x + rx * 0.1, y - ry * 0.05, rx * 0.28, ry * 0.32); ctx.fillStyle = '#2a0016'; ctx.fill();
+    ell(ctx, x - rx * 0.3, y + ry * 0.35, rx * 0.18, ry * 0.18); ctx.fillStyle = 'rgba(255,255,255,0.85)'; ctx.fill();
+  }
+  // angry brow ridge
+  ctx.strokeStyle = '#000'; ctx.lineWidth = 0.022;
+  ctx.beginPath(); ctx.moveTo(-0.08, hy + 0.06); ctx.lineTo(0.03, hy + 0.035); ctx.lineTo(0.18, hy + 0.07); ctx.stroke();
+  // mouth: small grimace (open on hit)
+  if (hit) { ell(ctx, 0.08, hy - 0.11, 0.035, 0.03); ctx.fillStyle = '#3a0a1c'; ctx.fill(); }
+  else { ctx.strokeStyle = '#ff6ab8'; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.moveTo(0.03, hy - 0.11); ctx.quadraticCurveTo(0.08, hy - 0.125, 0.13, hy - 0.1); ctx.stroke(); }
+  ctx.restore();
 }
 
-function drawWing(ctx, w, h) {
-  // Shoulder sits near the RIGHT edge (the game pivots the flap there). Bat-style: an arm strut runs
-  // up-left to a wrist, finger struts fan out, and a scalloped canvas membrane hangs between them.
-  const S = [w / 2 - 0.1, -0.08];
-  const wrist = [-0.05, 0.42];
-  const tips = [[-w / 2 + 0.06, 0.56], [-w / 2 + 0.04, 0.12], [-w / 2 + 0.22, -0.3], [-0.12, -0.46]];
-  ctx.beginPath(); ctx.moveTo(S[0], S[1] + 0.06); ctx.lineTo(wrist[0], wrist[1]); ctx.lineTo(tips[0][0], tips[0][1]);
-  for (let i = 1; i < tips.length; i++) {
-    const a = tips[i - 1], b = tips[i];
-    const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
-    ctx.quadraticCurveTo(mx + (wrist[0] - mx) * 0.32, my + (wrist[1] - my) * 0.32, b[0], b[1]);
+// ---------- the mount: "Brine", a chained walrus that drips toxic slime ----------
+// mode: 'walk' (p = gait phase), 'air' (front flippers swept back), 'hurt'
+const SLIME = '#5dff3a';
+function chainLinks(ctx, pts, size = 0.035) {
+  // links along a polyline of quadratic points [[x,y],[cx,cy,x,y],...]
+  const samples = [];
+  let prev = pts[0];
+  for (let i = 1; i < pts.length; i++) {
+    const q = pts[i];
+    const [cx, cy, x, y] = q.length === 4 ? q : [(prev[0] + q[0]) / 2, (prev[1] + q[1]) / 2, q[0], q[1]];
+    for (let t = 0; t < 1; t += 0.02) {
+      const a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
+      samples.push([a * prev[0] + b * cx + c * x, a * prev[1] + b * cy + c * y]);
+    }
+    prev = [x, y];
   }
-  const last = tips[tips.length - 1];
-  ctx.quadraticCurveTo((last[0] + S[0]) / 2, (last[1] + S[1]) / 2 + 0.12, S[0], S[1] - 0.04);
-  ctx.closePath();
-  fillStroke(ctx, lin(ctx, S[0], 0.4, -w / 2, -0.4, [[0, 'rgba(150,72,52,0.97)'], [0.55, 'rgba(98,40,38,0.97)'], [1, 'rgba(52,20,28,0.97)']]));
-  // membrane folds
-  ctx.save(); ctx.clip();
-  ctx.strokeStyle = 'rgba(30,8,10,0.35)'; ctx.lineWidth = 0.018;
-  tips.forEach(t => { ctx.beginPath(); ctx.moveTo(wrist[0], wrist[1]); ctx.quadraticCurveTo((wrist[0] + t[0]) / 2 + 0.05, (wrist[1] + t[1]) / 2 - 0.05, t[0], t[1]); ctx.stroke(); });
-  ctx.fillStyle = 'rgba(190,140,90,0.45)'; ctx.fillRect(-0.35, 0.0, 0.16, 0.12); ctx.fillRect(0.12, 0.05, 0.1, 0.09);
-  ctx.strokeStyle = 'rgba(40,20,10,0.6)'; ctx.lineWidth = 0.01; ctx.setLineDash([0.02, 0.015]); ctx.strokeRect(-0.35, 0.0, 0.16, 0.12); ctx.setLineDash([]);
+  let acc = 0, k = 0;
+  for (let i = 1; i < samples.length; i++) {
+    const [x0, y0] = samples[i - 1], [x1, y1] = samples[i];
+    acc += Math.hypot(x1 - x0, y1 - y0);
+    if (acc >= size * 1.5) {
+      acc = 0; k++;
+      const ang = Math.atan2(y1 - y0, x1 - x0);
+      ell(ctx, x1, y1, size, size * (k % 2 ? 0.55 : 0.25), ang);
+      ctx.strokeStyle = '#0a0a0c'; ctx.lineWidth = 0.032; ctx.stroke();
+      ctx.strokeStyle = k % 2 ? '#8a8f94' : '#5a5f66'; ctx.lineWidth = 0.016; ctx.stroke();
+    }
+  }
+}
+function drip(ctx, x, y, len, w = 0.022) {
+  ctx.beginPath(); ctx.moveTo(x - w, y); ctx.quadraticCurveTo(x - w * 0.4, y - len * 0.6, x, y - len);
+  ctx.quadraticCurveTo(x + w * 0.4, y - len * 0.6, x + w, y); ctx.closePath();
+  ctx.fillStyle = 'rgba(93,255,58,0.9)'; ctx.fill();
+  ell(ctx, x, y - len - w * 0.6, w * 1.1, w * 1.3); ctx.fill();
+  ell(ctx, x - w * 0.3, y - len * 0.4, w * 0.25, len * 0.18); ctx.fillStyle = 'rgba(230,255,200,0.7)'; ctx.fill();
+}
+function drawMount(ctx, p, f, mode = 'walk') {
+  const air = mode === 'air', hurt = mode === 'hurt';
+  const g = air || hurt ? 0 : Math.sin(p * TAU);           // gait wave
+  const lift = air ? 0.08 : Math.max(0, g) * 0.05;
+  const hide = (x0, y0, x1, y1) => lin(ctx, x0, y0, x1, y1, [[0, '#55503a'], [0.4, '#2e2c1e'], [0.85, '#14140b'], [1, '#1f4416']]);
+  ctx.save();
+  if (hurt) { ctx.translate(-0.05, 0); }
+  // slime puddle glow underfoot
+  if (!air) { ell(ctx, 0.2, 0.03, 0.9, 0.05); ctx.fillStyle = 'rgba(93,255,58,0.18)'; ctx.fill(); }
+  // hind flippers (fanned, trailing)
+  ctx.save(); ctx.translate(-0.98, 0.16 + lift * 0.5); ctx.rotate(air ? 0.35 : -0.1 + g * 0.12);
+  path(ctx, [[0.1, 0.06], [-0.18, 0.12, -0.32, 0.02], [-0.3, -0.04], [-0.36, -0.1], [-0.1, -0.12, 0.1, -0.04]]); fillStroke(ctx, '#17180f');
+  ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.012; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(0.05, 0); ctx.lineTo(-0.28, 0.06 - i * 0.07); ctx.stroke(); }
   ctx.restore();
-  // struts
-  limb(ctx, [S, wrist], 0.075, '#c9a050');
-  tips.forEach((t, i) => limb(ctx, [wrist, t], i === 0 ? 0.045 : 0.03, '#a88038'));
-  path(ctx, [[wrist[0] - 0.02, wrist[1] + 0.02], [wrist[0] + 0.06, wrist[1] + 0.16], [wrist[0] + 0.08, wrist[1] + 0.02]]); fillStroke(ctx, '#e8d8b0', LW * 0.6); // claw
-  rivets(ctx, [S, wrist], 0.035, '#f0d890');
+  // far front flipper
+  if (!air) {
+    const s = -g * 0.12;
+    path(ctx, [[0.32, 0.5], [0.3 + s, 0.25], [0.24 + s, 0.04 + Math.max(0, -g) * 0.05], [0.52 + s, 0.0 + Math.max(0, -g) * 0.05], [0.5 + s, 0.1], [0.46, 0.5]]); fillStroke(ctx, '#0f100a');
+  }
+  // body
+  ctx.save(); ctx.translate(0, lift); ctx.scale(1, hurt ? 0.94 : 1 + g * 0.02);
+  path(ctx, [[-1.0, 0.12], [-0.9, 0.36, -0.62, 0.62], [-0.3, 0.9, 0.1, 0.97], [0.42, 1.04, 0.62, 1.04], [0.9, 0.9, 0.86, 0.5], [0.8, 0.16, 0.5, 0.1], [-0.3, 0.04, -1.0, 0.12]]);
+  fillStroke(ctx, hide(-0.2, 1.0, 0.0, 0.08));
+  // blubber folds / wrinkles
+  ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 0.016;
+  [[-0.55, 0.78, -0.62, 0.3], [-0.28, 0.92, -0.34, 0.18], [0.0, 0.96, -0.04, 0.14], [0.3, 0.96, 0.28, 0.18]].forEach(([x0, y0, x1, y1]) => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2 - 0.06, (y0 + y1) / 2, x1, y1); ctx.stroke(); });
+  ctx.strokeStyle = 'rgba(120,130,90,0.25)'; ctx.lineWidth = 0.01;
+  for (let i = 0; i < 18; i++) { const x = -0.8 + (i * 0.37) % 1.5, y = 0.3 + ((i * 0.23) % 0.6); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 0.05, y + 0.012); ctx.stroke(); }
+  shine(ctx, -0.15, 0.9, 0.42, 0.05, 0.1, 0.04);
+  // toxic rim light along the belly
+  ctx.save(); path(ctx, [[-1.0, 0.12], [-0.9, 0.36, -0.62, 0.62], [-0.3, 0.9, 0.1, 0.97], [0.42, 1.04, 0.62, 1.04], [0.9, 0.9, 0.86, 0.5], [0.8, 0.16, 0.5, 0.1], [-0.3, 0.04, -1.0, 0.12]]); ctx.clip();
+  ell(ctx, -0.1, 0.06, 0.95, 0.14); ctx.fillStyle = 'rgba(93,255,58,0.22)'; ctx.fill(); ctx.restore();
+  // chains wrapped around the body
+  chainLinks(ctx, [[-0.4, 0.82], [-0.3, 0.4, -0.1, 0.07]], 0.045);
+  chainLinks(ctx, [[0.55, 1.03], [0.3, 0.62, 0.0, 0.58], [-0.45, 0.52, -0.9, 0.3]], 0.045);
+  // saddle strapped on the back
+  path(ctx, [[-0.02, 0.98], [0.02, 1.07], [0.3, 1.07], [0.34, 0.98], [0.28, 0.92], [0.02, 0.92]]); fillStroke(ctx, lin(ctx, 0, 1.07, 0, 0.92, [[0, '#4a3a2a'], [1, '#22180f']]));
+  rivets(ctx, [[0.04, 0.98], [0.3, 0.98]], 0.02, '#9aa0a8');
+  // slime oozing from under the chains
+  drip(ctx, -0.25, 0.14, 0.06 + (f % 2) * 0.03); drip(ctx, 0.18, 0.13, 0.08 + ((f + 1) % 2) * 0.03, 0.018);
+  // head
+  ctx.save(); ctx.translate(hurt ? -0.04 : 0, (air ? 0.04 : g * 0.015)); if (hurt) ctx.rotate(0.12);
+  ell(ctx, 0.76, 0.9, 0.34, 0.31); fillStroke(ctx, hide(0.7, 1.12, 0.8, 0.6));
+  // leather harness across the head with an iron ring
+  ctx.strokeStyle = O; ctx.lineWidth = 0.075; ctx.beginPath(); ctx.moveTo(0.58, 1.04); ctx.quadraticCurveTo(0.72, 0.9, 0.7, 0.62); ctx.stroke();
+  ctx.strokeStyle = '#3a2a1c'; ctx.lineWidth = 0.05; ctx.stroke();
+  ell(ctx, 0.68, 0.78, 0.045, 0.045); ctx.strokeStyle = '#0a0a0c'; ctx.lineWidth = 0.03; ctx.stroke(); ctx.strokeStyle = '#8a8f94'; ctx.lineWidth = 0.014; ctx.stroke();
+  // eye: small, orange, wary
+  ell(ctx, 0.84, 1.02, 0.04, hurt ? 0.008 : 0.03); fillStroke(ctx, '#ff9a1a', LW * 0.5);
+  if (!hurt) { ell(ctx, 0.85, 1.02, 0.014, 0.022); ctx.fillStyle = '#000'; ctx.fill(); }
+  ctx.strokeStyle = O; ctx.lineWidth = 0.02; ctx.beginPath(); ctx.moveTo(0.78, 1.07); ctx.lineTo(0.9, 1.05); ctx.stroke();
+  // tusks: long ivory, angled down and slightly forward
+  const tusk = (x, y, ex, ey, wd, c0, c1) => { path(ctx, [[x - wd, y], [x - wd * 0.6 + (ex - x) * 0.4, y + (ey - y) * 0.55, ex, ey], [x + wd * 0.6 + (ex - x) * 0.5, y + (ey - y) * 0.5, x + wd, y]]); fillStroke(ctx, lin(ctx, x, y, ex, ey, [[0, c0], [1, c1]]), LW * 0.7); };
+  tusk(0.88, 0.64, 0.92, 0.04, 0.042, '#bdb59a', '#e8e0c8');
+  // muzzle: big bristly whisker pad
+  ell(ctx, 1.02, 0.74, 0.21, 0.17); fillStroke(ctx, hide(1.0, 0.88, 1.0, 0.6));
+  ell(ctx, 1.13, 0.8, 0.04, 0.03); ctx.fillStyle = '#050505'; ctx.fill(); // nose
+  ctx.fillStyle = '#0a0a06'; for (let i = 0; i < 16; i++) { const a = -1.2 + i * 0.15; ell(ctx, 1.0 + Math.cos(a) * 0.11, 0.72 + Math.sin(a) * 0.08, 0.01, 0.01); ctx.fill(); }
+  ctx.strokeStyle = '#ddd8c8'; ctx.lineWidth = 0.008;
+  for (let i = 0; i < 9; i++) { const y = 0.66 + i * 0.016; ctx.beginPath(); ctx.moveTo(1.08, y + 0.02); ctx.lineTo(1.26 + (i % 3) * 0.02, y - 0.03 + (i % 2) * 0.02); ctx.stroke(); }
+  // mouth gash with slime pouring out
+  ctx.strokeStyle = O; ctx.lineWidth = 0.02; ctx.beginPath(); ctx.moveTo(0.9, 0.62); ctx.quadraticCurveTo(1.0, 0.6, 1.1, 0.63); ctx.stroke();
+  glow(ctx, 0.98, 0.58, 0.22, '93,255,58', 0.55);
+  // near tusk
+  tusk(1.0, 0.62, 1.06, -0.0, 0.05, '#d6ceb2', '#fff8e4');
+  drip(ctx, 0.99, 0.6, 0.22 + (f % 4) * 0.05, 0.02);
+  drip(ctx, 1.06, 0.62, 0.1 + ((f + 2) % 4) * 0.04, 0.016);
+  ctx.restore();
+  ctx.restore(); // body
+  // near front flipper
+  if (!air) {
+    const s = g * 0.14, up = Math.max(0, g) * 0.06;
+    path(ctx, [[0.42, 0.62], [0.44 + s, 0.3], [0.36 + s, 0.04 + up], [0.66 + s, 0.0 + up], [0.64 + s, 0.12 + up], [0.62, 0.6]]); fillStroke(ctx, hide(0.5, 0.6, 0.5, 0.0));
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.012; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(0.5 + s, 0.2); ctx.lineTo(0.42 + s + i * 0.09, 0.03 + up); ctx.stroke(); }
+    drip(ctx, 0.62 + s, 0.1 + up, 0.05, 0.014);
+  }
+  if (hurt) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(255,60,60,0.35)'; ctx.fillRect(-1.3, 0, 2.6, 1.8); }
+  ctx.restore();
+}
+
+// Big fore-flipper, flapped like a wing when the walrus takes to the air.
+// Shoulder sits near the RIGHT edge (the game pivots the flap there).
+function drawWing(ctx, w, h) {
+  const S = [w / 2 - 0.1, -0.02];
+  path(ctx, [[S[0], S[1] + 0.12], [S[0] - 0.4, 0.26, -0.2, 0.3], [-w / 2 + 0.05, 0.34], [-w / 2 + 0.02, 0.2], [-w / 2 + 0.1, 0.06], [-w / 2 + 0.06, -0.06], [-0.3, -0.16, S[0], S[1] - 0.1]]);
+  fillStroke(ctx, lin(ctx, S[0], 0.2, -w / 2, -0.1, [[0, '#2c2c1e'], [0.6, '#17180f'], [1, '#0c0d07']]));
+  ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 0.016;
+  [0.26, 0.14, 0.0].forEach(y => { ctx.beginPath(); ctx.moveTo(S[0] - 0.1, 0.02); ctx.quadraticCurveTo(-0.1, y + 0.06, -w / 2 + 0.1, y); ctx.stroke(); });
+  ell(ctx, -0.05, 0.2, 0.4, 0.04); ctx.fillStyle = 'rgba(120,140,90,0.18)'; ctx.fill();
+  drip(ctx, -0.25, -0.1, 0.12, 0.018); drip(ctx, -w / 2 + 0.12, 0.04, 0.08, 0.015);
+  ctx.save(); ctx.globalCompositeOperation = 'source-atop'; ell(ctx, 0, -0.1, w / 2, 0.08); ctx.fillStyle = 'rgba(93,255,58,0.25)'; ctx.fill(); ctx.restore();
 }
 
 // ---------- enemies ----------
@@ -508,12 +573,15 @@ export function buildSprites(KINDS) {
       fn(ctx, p, f, d);
     }, 4);
   }
-  const rider = sprite(0.52, 1.16, 260, (ctx) => { ctx.translate(-0.03, 0); drawRider(ctx); });
+  // rider frames: idle, idle-breathe, throw, hit
+  const rider = [0, 1, 2, 3].map(pose => sprite(0.8, 1.16, 260, (ctx) => { ctx.translate(-0.03, 0); drawRider(ctx, pose); })[0]);
+  // mount frames: 4 walk, air, hurt
   const mount = [];
-  for (let i = 0; i < 4; i++) mount.push(sprite(2.36, 1.76, 150, (ctx) => { ctx.translate(-0.02, 0); drawMount(ctx, i / 4, i, false); })[0]);
-  mount.push(sprite(2.36, 1.76, 150, (ctx) => { ctx.translate(-0.02, 0); drawMount(ctx, 0, 0, true); })[0]);
-  const wing = sprite(1.55, 1.22, 160, (ctx, p, f, d) => { ctx.translate(0, d.h / 2); drawWing(ctx, d.w, d.h); })[0];
-  return { mobs, dims, rider: rider[0], mount, wing };
+  for (let i = 0; i < 4; i++) mount.push(sprite(2.6, 1.76, 150, (ctx) => { ctx.translate(-0.02, 0); drawMount(ctx, i / 4, i, 'walk'); })[0]);
+  mount.push(sprite(2.6, 1.76, 150, (ctx) => { ctx.translate(-0.02, 0); drawMount(ctx, 0, 0, 'air'); })[0]);
+  mount.push(sprite(2.6, 1.76, 150, (ctx) => { ctx.translate(-0.02, 0); drawMount(ctx, 0, 1, 'hurt'); })[0]);
+  const wing = sprite(1.3, 0.8, 160, (ctx, p, f, d) => { ctx.translate(0, d.h / 2); drawWing(ctx, d.w, d.h); })[0];
+  return { mobs, dims, rider: rider[0], riderFrames: rider, mount, wing };
 }
 // Authoring box (units) each enemy drawing was designed in.
 const AUTHOR = {

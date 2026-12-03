@@ -199,16 +199,16 @@ const hero = {
   landSquash: 0, bob: 0, lean: 0, stretch: 1,
   w: 1.35, h: 1.6,
 };
-// Sprocket, the clockwork dragon. The Tweaker rides on its back. Hurtbox is the body+rider, not the full wings/tail.
+// Brine, the chained slime walrus. The alien rides on its back. Hurtbox is the body+rider.
 const MOUNT = {
-  dw: 2.36, dh: 1.76, kw: 0.52, kh: 1.16,
-  knightX: 0.14, knightY: 1.02, wingX: -0.10, wingY: 1.04,
+  dw: 2.6, dh: 1.76, kw: 0.8, kh: 1.16,
+  knightX: 0.14, knightY: 1.0, wingX: 0.42, wingY: 0.6,
 };
 const intro = {
   t: 0, phase: '', ratX: 0, ratY: 0, lunge: 0, gulp: 0, ratScale: 1,
   chomped: false, gulped: false, ratVisible: false, facing: 1,
 };
-function handX() { return hero.x + hero.facing * 0.62; }
+function handX() { return hero.x + hero.facing * 0.82; }
 function handY() { return hero.y + 1.42; }
 const disc = {
   state: 'held', x: 0, y: 0, vx: 0, vy: 0, hits: new Set(), t: 0,
@@ -981,7 +981,7 @@ function snapshot() {
 
 function makeWings() {
   const tex = TEX['spr:wing'];
-  const ww = 1.55, hh = 1.22;
+  const ww = 1.3, hh = 0.8;
   function one(scaleX, scaleY, z) {
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide, depthWrite: false });
     const geo = new THREE.PlaneGeometry(ww, hh);
@@ -1030,10 +1030,18 @@ function presentHero(dt) {
     const mf = FRAMES.mount;
     if (mf) {
       let idx = 0;
-      if (hero.flying || (!hero.onGround && G.mode === 'play')) idx = 4;
+      if (hero.hurtT > 0.45 && mf[5]) idx = 5;
+      else if (hero.flying || (!hero.onGround && G.mode === 'play')) idx = 4;
       else if (hero.onGround && spd > 0.4) idx = Math.floor(hero.bob / (Math.PI / 2)) % 4;
       dragonMesh.material.map = mf[idx];
     }
+  }
+  const rf = FRAMES.rider;
+  if (rf) {
+    let ri = Math.floor(G.time * 2.2) % 2;
+    if (hero.hurtT > 0.4 || hero.dead) ri = 3;
+    else if (disc.charging || (disc.state === 'fly' && disc.t < 0.25)) ri = 2;
+    heroMesh.material.map = rf[ri];
   }
 
   const flapSpd = hero.flying ? 14 : (hero.onGround && spd > 0.5 ? 9 : 3.2);
@@ -1043,7 +1051,8 @@ function presentHero(dt) {
   const rest = hero.flying ? 0.22 : 0.08;
   wingL.rotation.z = rest + flap + swoop;
   wingR.rotation.z = rest * 0.6 + flap * 0.85 + swoop;
-  wingL.visible = wingR.visible = true;
+  // the walrus only spreads its big fore-flippers like wings when airborne
+  wingL.visible = wingR.visible = (hero.flying || (!hero.onGround && G.mode === 'play'));
   const wscale = hero.flying ? 1 + Math.sin(G.time * flapSpd) * 0.04 : 1;
   wingL.scale.set(wscale, 1, 1);
   wingR.scale.set(0.92 * wscale, -0.88, 1);
@@ -1108,7 +1117,7 @@ async function boot() {
     const k = KINDS[key]; k.w = art.dims[key].w; k.h = art.dims[key].h;
     TEX[k.file] = frames[0]; FRAMES[k.file] = frames;
   }
-  TEX['spr:rider'] = art.rider;
+  TEX['spr:rider'] = art.rider; FRAMES.rider = art.riderFrames;
   TEX['spr:mount'] = art.mount[0]; FRAMES.mount = art.mount;
   TEX['spr:wing'] = art.wing;
   await Promise.all([...urls].map(async (u) => {
