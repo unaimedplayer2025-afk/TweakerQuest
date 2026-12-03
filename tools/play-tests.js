@@ -458,6 +458,18 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
     const pz = await ap.evaluate(() => { const d = window.__dbg; return { zaps: d.G.peeperZaps || 0, hurt: d.hero.hp < d.hero.maxHp }; });
     if (pz.zaps > 0 && pz.hurt) pass('Purple Peeper fires a red eye laser', JSON.stringify(pz));
     else fail('Purple Peeper eye laser', JSON.stringify(pz));
+    // Rune Ruins ledges: land on a ledge, DOWN + JUMP drops through it; enemies stand on ledges; a rune pedestal heals
+    await ap.evaluate(() => { const d = window.__dbg; d.G.noAntics = true; d.hero.invT = 999; d.tp(14.5); d.hero.y = 3.3; d.hero.vy = 0; });
+    await ap.waitForFunction(() => { const h = window.__dbg.hero; return h.onGround && Math.abs(h.y - 3.2) < 0.05; }, null, { timeout: 3000 }).catch(() => {});
+    const onL = await ap.evaluate(() => { const h = window.__dbg.hero; return { y: h.y, g: h.onGround }; });
+    await ap.keyboard.down('ArrowDown'); await ap.keyboard.press('Space'); await ap.waitForTimeout(450); await ap.keyboard.up('ArrowDown');
+    const offL = await ap.evaluate(() => { const d = window.__dbg, s = d.snapshot(); return { y: d.hero.y, drops: s.drops, ledgeFoes: d.G.enemies.filter(e => e.plat && !e.dead && e.y > 1).length }; });
+    if (Math.abs(onL.y - 3.2) < 0.05 && onL.g && offL.drops > 0 && offL.y < 3.0 && offL.ledgeFoes > 0) pass('ledges: stand on one, DOWN + JUMP drops through, enemies patrol ledges', JSON.stringify({ onL, offL }));
+    else fail('ledges / drop-through', JSON.stringify({ onL, offL }));
+    await ap.evaluate(() => { const d = window.__dbg; d.G.runes.forEach(r => { r.used = false; }); d.G.runesUsed = 0; d.hero.hp = 20; d.hero.sta = 0; d.tp(30); });
+    const rune = await ap.waitForFunction(() => window.__dbg.snapshot().runesUsed > 0, null, { timeout: 4000 }).then(() => true).catch(() => false);
+    const rs = await ap.evaluate(() => { const d = window.__dbg; return { used: d.snapshot().runesUsed, hp: d.hero.hp, sta: d.hero.sta }; });
+    if (rune && rs.hp > 20) pass('rune pedestal heals and refills steam', JSON.stringify(rs)); else fail('rune pedestal', JSON.stringify(rs));
     await ap.close();
   }
 

@@ -205,6 +205,30 @@ for (const [key, k] of Object.entries(KINDS)) { k.file = 'spr:' + key; k.h = k.w
 
 const STAGES = [
   {
+    // level 1: JMS's ruined rune map. Mossy stone ledges at every height, rune pedestals that heal you.
+    id: 'ruins', theme: 'ruins', name: 'RUNE RUINS', sub: 'MIND THE GAPS. AND THE VOLCANO.',
+    length: 80,
+    platforms: [
+      { x: 8, y: 1.6, w: 4.0, h: 0.5 }, { x: 14.5, y: 3.2, w: 5.2, h: 0.55 }, { x: 12.5, y: 5.6, w: 4.2, h: 0.5 },
+      { x: 21, y: 4.4, w: 3.4, h: 0.6 }, { x: 27, y: 2.0, w: 3.0, h: 0.45 }, { x: 33, y: 3.6, w: 5.6, h: 0.55 },
+      { x: 40, y: 5.8, w: 3.6, h: 0.6 }, { x: 44.5, y: 2.4, w: 3.0, h: 0.45 }, { x: 50.5, y: 4.0, w: 4.6, h: 0.55 },
+      { x: 56.5, y: 1.8, w: 3.2, h: 0.45 }, { x: 61.5, y: 3.4, w: 4.2, h: 0.55 }, { x: 64.5, y: 5.6, w: 3.2, h: 0.6 },
+      { x: 69, y: 2.2, w: 3.6, h: 0.45 },
+    ],
+    runes: [{ x: 8, y: 1.6 }, { x: 21, y: 4.4 }, { x: 30, y: 0 }, { x: 40, y: 5.8 }, { x: 64.5, y: 5.6 }],
+    mini: { kind: 'prof', x: 74, name: 'Doc Rodswell' },
+    enemies: [
+      { kind: 'rat', x: 11 }, { kind: 'rat', x: 15, y: 3.2, plat: true },
+      { kind: 'mosquito', x: 19, y: 6.0 }, { kind: 'fat-rat', x: 25 },
+      { kind: 'eyeball', x: 30, y: 5.0 }, { kind: 'snake', x: 34, y: 3.6, plat: true },
+      { kind: 'mosquito', x: 42, y: 4.4 }, { kind: 'slime', x: 47 },
+      { kind: 'fat-rat', x: 51, y: 4.0, plat: true }, { kind: 'bug', x: 58 },
+      { kind: 'eyeball', x: 60, y: 6.2 }, { kind: 'slime', x: 62, y: 3.4, plat: true },
+    ],
+  },
+  // Storm Harbor is benched for now (kept for later):
+  /*
+  {
     id: 'harbor', theme: 'harbor', name: 'STORM HARBOR', sub: 'THE RAIDERS ARE TWEAKING',
     length: 80,
     platforms: [
@@ -223,6 +247,7 @@ const STAGES = [
       { kind: 'eyeball', x: 58, y: 3.8 },
     ],
   },
+  */
   {
     id: 'launch', theme: 'wasteland', name: 'LAUNCH PAD #1', sub: 'LIFTOFF: STILL TOMORROW',
     length: 86,
@@ -328,7 +353,7 @@ const atk = { combo: 0, window: 0, cool: 0, active: 0, buffer: 0, hits: new Set(
 const slimes = [];
 // the shield rides in the rear hand, so it no longer hides Garf's head
 function handX() { return hero.x - hero.facing * (mounted() ? 0.42 : 0.38); }
-function handY() { return hero.y + (mounted() ? 1.62 : 0.78); }
+function handY() { return hero.y + (mounted() ? 1.62 : 0.66); }
 const SHIELD_S = 0.72; // visual size of the ROLEZ shield
 const disc = {
   state: 'held', x: 0, y: 0, vx: 0, vy: 0, hits: new Set(), t: 0,
@@ -336,7 +361,7 @@ const disc = {
 };
 const G = {
   mode: 'title', stage: 0, gold: 0, valor: 0, time: 0,
-  enemies: [], platforms: [], shake: 0, hitStop: 0, msgT: 0,
+  enemies: [], platforms: [], runes: [], shake: 0, hitStop: 0, msgT: 0,
   camX: 3, camY: 2.8, length: 80, deadT: 0, win: false, loaded: false,
   warpT: 0, warpCd: 0, warpOn: true, warps: 0, warpTick: 0, golemStats: {}, profStats: {}, santaStats: {}, catStats: {}, mechStats: {}, score: 0, lives: 3, nextLife: 20000, slime: 0, cp: null, cpX: 0, cpHit: false, cpMesh: null, gateMsgT: 0,
   hi: (() => { try { return +localStorage.getItem('tq-hi') || 0; } catch (e) { return 0; } })(),
@@ -484,7 +509,7 @@ function clearStage() {
     });
   }
   stageRoot = new THREE.Group(); scene.add(stageRoot);
-  G.enemies = []; G.platforms = [];
+  G.enemies = []; G.platforms = []; G.runes = [];
   hazards.length = 0; dying.length = 0; clearBubbles();
 }
 
@@ -503,13 +528,49 @@ function addPlatform(p) {
   G.platforms.push(p);
 }
 
+// rune pedestals: glowing blue runes on carved stone. Touch one for +25 HP and a full steam tank (once each).
+let runeTex = null;
+function makeRuneTex() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 192; const x = c.getContext('2d');
+  // pedestal
+  const g = x.createLinearGradient(0, 110, 0, 192); g.addColorStop(0, '#5a5c56'); g.addColorStop(1, '#1c1e1a');
+  x.fillStyle = g; x.strokeStyle = '#0a0a0a'; x.lineWidth = 4;
+  x.beginPath(); x.moveTo(24, 192); x.lineTo(30, 150); x.lineTo(22, 140); x.lineTo(106, 140); x.lineTo(98, 150); x.lineTo(104, 192); x.closePath(); x.fill(); x.stroke();
+  x.fillRect(18, 128, 92, 14); x.strokeRect(18, 128, 92, 14);
+  x.fillStyle = 'rgba(40,80,30,0.8)'; for (let i = 0; i < 9; i++) { x.beginPath(); x.ellipse(24 + i * 10, 130 + (i % 3) * 3, 8, 3, 0, 0, 7); x.fill(); }
+  // the floating rune
+  x.save(); x.translate(64, 64); x.shadowColor = '#5ac8ff'; x.shadowBlur = 18; x.strokeStyle = '#bfe8ff'; x.lineWidth = 7; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(0, -38); x.lineTo(0, 38); x.moveTo(-24, 6); x.lineTo(0, 28); x.lineTo(24, 6); x.moveTo(-20, -16); x.lineTo(20, -16); x.moveTo(-14, -30); x.lineTo(0, -40); x.lineTo(14, -30); x.stroke();
+  x.strokeStyle = '#5ac8ff'; x.lineWidth = 3; x.stroke(); x.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function addRune(r) {
+  if (!runeTex) runeTex = makeRuneTex();
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.5), new THREE.MeshBasicMaterial({ map: runeTex, transparent: true, depthWrite: false }));
+  m.position.set(r.x, r.y + 0.75, -0.2); stageRoot.add(m);
+  const glow = new THREE.Mesh(new THREE.CircleGeometry(0.9, 24), new THREE.MeshBasicMaterial({ color: 0x5ac8ff, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+  glow.position.set(r.x, r.y + 1.1, -0.25); stageRoot.add(glow);
+  G.runes.push({ x: r.x, y: r.y, mesh: m, glow, used: false, ph: Math.random() * 6 });
+}
+function updateRunes(dt) {
+  for (const r of G.runes) {
+    r.glow.material.opacity = r.used ? 0.06 : 0.28 + Math.sin(G.time * 2.4 + r.ph) * 0.12;
+    r.glow.scale.setScalar(1 + Math.sin(G.time * 2.4 + r.ph) * 0.08);
+    if (!r.used && !hero.dead && Math.abs(hero.x - r.x) < 1.0 && hero.y > r.y - 0.4 && hero.y < r.y + 1.6) {
+      r.used = true; r.mesh.material.color.setRGB(0.45, 0.45, 0.5);
+      hero.hp = Math.min(hero.maxHp, hero.hp + 25); hero.sta = hero.maxSta; G.runesUsed = (G.runesUsed || 0) + 1;
+      popText(r.x, r.y + 2.0, 'RUNE OF MENDING +25', '#8fd8ff', true); burst(r.x, r.y + 1.1, 18, 4, [0.4, 0.8, 1]);
+      Snd.tone(660, 0.25, 'sine', 0.08, 990); setTimeout(() => Snd.tone(990, 0.3, 'sine', 0.07, 1320), 120);
+    }
+  }
+}
 function spawnEnemy(spec) {
   const k = KINDS[spec.kind]; if (!k) return;
   const tex = TEX[k.file]; if (!tex) return;
   const sc = spec.scale || 1;
   const mesh = billboard(tex, k.w * sc, k.h * sc);
-  const fly = !!(k.fly || spec.y);
-  const y = fly ? (spec.y || 2.4) : 0;
+  const fly = !!(k.fly || (spec.y && !spec.plat));
+  const y = fly ? (spec.y || 2.4) : (spec.plat ? spec.y : 0);
   mesh.position.set(spec.x, y + k.h * sc / 2, 0);
   stageRoot.add(mesh);
   const mini = !!spec.mini;
@@ -519,7 +580,7 @@ function spawnEnemy(spec) {
     x: spec.x, y, vx: (Math.random() < 0.5 ? -1 : 1) * k.spd, vy: 0,
     hp, maxHp: hp, dmg: Math.round(k.dmg * (mini ? 1.4 : 1)), spd: k.spd, valor: k.valor * (mini ? 8 : 1), gold: k.gold * (mini ? 6 : 1),
     hurtT: 0, dead: false, fly, boss: !!k.boss || mini, mini, home: spec.x, homeY: y, homeY0: y, dir: Math.random() < 0.5 ? -1 : 1,
-    kbT: 0, kbV: 0, atkT: 2.2, phase: '', announced: false,
+    kbT: 0, kbV: 0, atkT: 2.2, phase: '', announced: false, plat: !!spec.plat,
     golem: spec.kind === 'golem', prof: spec.kind === 'prof', santa: spec.kind === 'santa', cat: spec.kind === 'cat', mech: spec.kind === 'mech',
   };
   G.enemies.push(e);
@@ -554,6 +615,7 @@ function loadStage(i, resetHero = true) {
   scenery.setTheme(st.theme, st.length);
   buildGround(st.length);
   st.platforms.forEach(addPlatform);
+  (st.runes || []).forEach(addRune);
   st.enemies.forEach(spawnEnemy);
   if (st.boss) {
     const b = spawnEnemy(st.boss);
@@ -1821,7 +1883,9 @@ function collideWorld(ent, dt) {
   ent.y += ent.vy * dt;
   let grounded = false;
   if (ent.y < 0) { ent.y = 0; if (ent.vy < 0) ent.vy = 0; grounded = true; }
+  if (ent.dropT > 0) ent.dropT -= dt;
   for (const p of G.platforms) {
+    if (ent.dropT > 0) break; // dropping through a ledge
     const feet = ent.y, left = ent.x - ent.w / 2, right = ent.x + ent.w / 2;
     const pL = p.x - p.w / 2, pR = p.x + p.w / 2;
     if (right > pL && left < pR) {
@@ -2159,6 +2223,10 @@ function updateHero(dt) {
     hero.vx = Math.max(-max, Math.min(max, hero.vx));
   }
 
+  // Down + Jump on a ledge drops you through it
+  if (input.down && input.jumpPressed && hero.onGround && hero.y > 0.05 && !hero.flying) {
+    hero.dropT = 0.28; hero.onGround = false; hero.coyote = 0; hero.jumpBuf = 0; hero.vy = -2; hero.y -= 0.05; G.drops = (G.drops || 0) + 1;
+  }
   // jump (coyote + buffer)
   if (hero.onGround) hero.airJumps = 1;
   const groundJump = (hero.onGround || hero.coyote > 0) && !hero.flying;
@@ -2572,6 +2640,8 @@ function updateEnemies(dt) {
       else if (gagging) { /* busy */ }
       else if (aggro) e.dir = Math.sign(toward) || e.dir;
       else if (Math.abs(e.x - e.home) > 5) e.dir = Math.sign(e.home - e.x);
+      // ledge walkers patrol their ledge instead of strolling off it (unless they're chasing you)
+      if (e.plat && !aggro && e.onGround && e.y > 0.05) { const pl = G.platforms.find(p => Math.abs(p.y - e.y) < 0.05 && Math.abs(p.x - e.x) < p.w / 2 + 0.2); if (pl && Math.abs(e.x + e.dir * 0.6 - pl.x) > pl.w / 2 - 0.3) e.dir = -Math.sign(e.x - pl.x) || -e.dir; }
       e.vx = e.dir * e.spd * spdMul;
       e.vy -= 28 * dt;
       collideWorld(e, dt);
@@ -2857,7 +2927,7 @@ function snapshot() {
     charged: disc.charged, charging: disc.charging, charge: disc.charge, pierce: disc.pierce, caught: disc.caught,
     gold: G.gold, valor: G.valor, stage: G.stage, stageName: (STAGES[G.stage] || {}).name,
     enemies: G.enemies.filter(e => !e.dead).length, totalEnemies: G.enemies.length,
-    dead: hero.dead, win: G.win, length: G.length, dashT: hero.dashT, dashCool: hero.dashCool, slideT: hero.slideT, slides: G.slides || 0, farts: G.farts || 0, warpT: G.warpT, warpCd: G.warpCd, warpOn: G.warpOn, warps: G.warps,
+    dead: hero.dead, win: G.win, length: G.length, dashT: hero.dashT, dashCool: hero.dashCool, slideT: hero.slideT, slides: G.slides || 0, drops: G.drops || 0, runesUsed: G.runesUsed || 0, farts: G.farts || 0, warpT: G.warpT, warpCd: G.warpCd, warpOn: G.warpOn, warps: G.warps,
     aimX: hero.aimX, aimY: hero.aimY, camX: G.camX, camY: G.camY,
     introPhase: intro.phase, introT: intro.t, ratVisible: intro.ratVisible, ratScale: intro.ratScale,
     mounted: mounted(), walrus: walrus.state, grit: walrus.grit, earn: walrus.earn, walrusX: walrus.x,
@@ -3079,7 +3149,7 @@ async function boot() {
   makeChain(); makeTrail(); makeSparks();
   stageRoot = new THREE.Group(); scene.add(stageRoot);
   scenery = createScenery(scene, camera, renderer, TEX, { amb: ambLight, dir: dirLight });
-  scenery.setTheme('harbor', 80);
+  scenery.setTheme('ruins', 80);
 
   bindInput();
   G.loaded = true; window.__ready = true;
@@ -3140,6 +3210,7 @@ function step(dt) {
     updateHazards(edt); updateDotBeams(edt);
     updateDying(dt);
     updateWalrus(dt);
+    updateRunes(dt);
     checkAdvance();
   } else if (G.mode === 'intro') {
     updateIntro(dt);

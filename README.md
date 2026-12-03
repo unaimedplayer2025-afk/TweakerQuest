@@ -9,6 +9,7 @@ A side-scrolling action platformer in the browser (Three.js). You play a one-eye
 - **WASD** or **arrow keys**: move, and aim the shield in eight directions
 - **Space**: jump. On Garf, hold **Space** or **Up** to fly (drains the Steam bar). On foot you get a double jump instead
 - **Shift**: dash
+- **Down + Space**: drop down through a ledge
 - **F** or **left click**: throw the bladed shield on its chain. Hold to charge a piercing throw. Press F as it comes back to catch it
 - **J**, **X** or **right click**: 3-hit combo (tusk jabs on Garf, claw swipes on foot). Hold it to charge a slime blast, which costs 40 slime
 - **E**: hop off Garf, or climb back on when you're next to it
@@ -20,7 +21,7 @@ A side-scrolling action platformer in the browser (Three.js). You play a one-eye
 - **Garf** soaks up part of every hit, but after 4 hits in a row it bucks you off and runs. Defeat 4 enemies to call it back. Its grit regrows one point every 8 seconds
 - The **slime meter** fills as you land hits and defeat enemies
 - Each stage has a **checkpoint lantern** halfway, and a **boss** guarding the exit:
-  1. Storm Harbor: **Doc Rodswell**, a wild-haired lab scientist in a yellow hazmat suit
+  1. Rune Ruins: **Doc Rodswell**, a wild-haired lab scientist in a yellow hazmat suit
   2. Launch Pad: **Stevie Tripod**, a commando cyborg cat
   3. The Crystal Deep: **Santa Claws 9000**, a towering cyborg Santa
   4. High Orbit: **Major Glare**, a hulking gunmetal orb mech
@@ -29,7 +30,7 @@ A side-scrolling action platformer in the browser (Three.js). You play a one-eye
 
 ## Stages
 
-1. **Storm Harbor**: raiders' docks in a lightning storm, with rain, braziers and longships
+1. **Rune Ruins**: crumbling floating ruins under a red sky and a volcano, built from JMS's map. Jump up onto mossy stone ledges, drop back down with Down + Space, and touch the glowing **rune pedestals** for +25 HP and a full Steam bar (once each). Rats, slimes and snakes patrol the ledges and turn around at the edges. (Storm Harbor is benched for now and can come back later.)
 2. **Launch Pad #1**: a rusted rocket graveyard at sunset. Liftoff is still tomorrow
 3. **The Crystal Deep**: a glowing cavern city with waterfalls, crystals and giant mushrooms
 4. **High Orbit**: floating rock above the planet, with an asteroid belt drifting past
@@ -92,6 +93,9 @@ The High Orbit boss (formerly Sir Shields-a-Lot). A hulking gunmetal war-mech bu
 - **Shield throw**: hurls its spinning shield low along the ground. It arcs back high, so jump it on the way out and duck under on the way back
 - **Triple stomp**: three stomps, each sending shockwaves along the ground
 - **Lightning volley**: a fan of purple plasma orbs
+
+## Short legs
+The orb robot hero has short, stubby legs, both on foot and when riding Garf.
 
 ## ROLEZ Time Warp
 Throw the shield fully charged and the watch bends time: every enemy, boss and projectile slows to a quarter speed for about 3 seconds while you keep moving at full speed. The screen tints blue, a deep tick-tock plays and the watch hands spin backwards. It recharges in 12 seconds (the WARP line in the HUD shows READY or the countdown). Press T, or tap the WARP line on a phone, to turn it on or off.

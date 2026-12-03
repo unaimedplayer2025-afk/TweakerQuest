@@ -348,12 +348,61 @@ const SURFACES = {
       ctx.save(); ctx.translate(0, L.H * 0.35); vines(ctx, r, 0, L.W, 0.6, 'rgba(50,120,70,0.9)', ctx, '#7affb0'); ctx.restore();
       speckle(ctx, r, 0, 0, L.W, L.H, 60, 'rgba(120,60,30,0.4)', 0.04); jaggedBottom(L, r, 0.3, 0.4); },
   },
+  ruins: {
+    seed: 83, floating: true,
+    paintTop(L, r) { const ctx = L.ctx; gradFill(L, 0, L.H, '#2a2c2a', '#4a4c44');
+      // worn cobbles
+      for (let i = 0; i < 70; i++) { ctx.fillStyle = mix('#3a3c36', '#5c5e54', r()); ctx.beginPath(); ctx.ellipse(r() * L.W, L.H * (0.2 + r() * 0.6), 0.1 + r() * 0.12, 0.04 + r() * 0.03, 0, 0, 7); ctx.fill(); }
+      for (let i = 0; i < 46; i++) { ctx.fillStyle = mix('#1e3a1c', '#3e6a2a', r()); ctx.beginPath(); ctx.ellipse(r() * L.W, L.H * (0.3 + r() * 0.6), 0.1 + r() * 0.22, 0.03, 0, 0, 7); ctx.fill(); } // moss
+      speckle(ctx, r, 0, 0, L.W, L.H, 120, 'rgba(0,0,0,0.3)', 0.025); shadeTop(L, 0.5); },
+    paintFront(L, r) { const ctx = L.ctx; stoneBlocks(L, r, 0, L.H, 0.55, 0.7, 1.4, '#2c2e2c', '#121412', '#1e201e');
+      for (let i = 0; i < 6; i++) { const x = r() * L.W, y = L.H - 0.6 - r() * 3.4; ctx.save(); ctx.translate(x, y); ctx.strokeStyle = 'rgba(90,190,255,0.9)'; ctx.lineWidth = 0.035;
+        ctx.beginPath(); ctx.moveTo(0, -0.18); ctx.lineTo(0, 0.18); ctx.moveTo(-0.1, 0.05); ctx.lineTo(0, 0.15); ctx.lineTo(0.1, 0.05); ctx.moveTo(-0.08, -0.08); ctx.lineTo(0.08, -0.02); ctx.stroke(); ctx.restore(); } // glowing runes
+      ctx.save(); ctx.translate(0, L.H - 0.05); vines(ctx, r, 0, L.W, 2.4, 'rgba(30,70,30,0.9)', null); ctx.restore();
+      gradFill(L, L.H, L.H - 0.3, 'rgba(0,0,0,0.6)', 'rgba(0,0,0,0)');
+      jaggedBottom(L, r, 1.2, 1.4); },
+    paintPlatTop(L, r) { const ctx = L.ctx; gradFill(L, 0, L.H, '#30322e', '#50524a');
+      for (let i = 0; i < 26; i++) { ctx.fillStyle = mix('#203e1c', '#4a7a30', r()); ctx.beginPath(); ctx.ellipse(r() * L.W, L.H * (0.25 + r() * 0.6), 0.08 + r() * 0.18, 0.03, 0, 0, 7); ctx.fill(); }
+      speckle(ctx, r, 0, 0, L.W, L.H, 60, 'rgba(0,0,0,0.3)', 0.025); shadeTop(L, 0.45); },
+    paintPlatFront(L, r) { const ctx = L.ctx; stoneBlocks(L, r, 0.35, L.H, 0.28, 0.35, 0.7, '#34362f', '#141612', '#24261f');
+      // a carved rune in the middle of every tile
+      ctx.save(); ctx.translate(L.W * 0.5, L.H * 0.62); ctx.shadowColor = '#5ac8ff'; ctx.shadowBlur = 8; ctx.strokeStyle = 'rgba(110,200,255,0.95)'; ctx.lineWidth = 0.03;
+      ctx.beginPath(); ctx.moveTo(0, -0.14); ctx.lineTo(0, 0.14); ctx.moveTo(-0.09, 0.02); ctx.lineTo(0, 0.12); ctx.lineTo(0.09, 0.02); ctx.moveTo(-0.07, -0.06); ctx.lineTo(0.07, -0.06); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.translate(0, L.H * 0.4); vines(ctx, r, 0, L.W, 0.75, 'rgba(36,80,32,0.95)', null); ctx.restore();
+      // a rusty chain hanging off one end
+      ctx.strokeStyle = '#3a3630'; ctx.lineWidth = 0.02; for (let y = 0.4; y > 0.0; y -= 0.07) { ctx.beginPath(); ctx.ellipse(0.25, y, 0.025, 0.04, 0, 0, 7); ctx.stroke(); }
+      speckle(ctx, r, 0, 0, L.W, L.H, 50, 'rgba(0,0,0,0.35)', 0.04); jaggedBottom(L, r, 0.32, 0.38); },
+  },
 };
 
 // ---------- themes ----------
 // layer: p = horizontal parallax (0 = fixed to screen, 1 = moves with the world), H/tileW in world units,
 // baseY = world y of the layer bottom at the reference camera height.
 const THEMES = {
+  ruins: {
+    clear: 0x120c14,
+    sky: [[0, '#1a0c10'], [0.55, '#3a1418'], [1, '#2a2440']],
+    matte: { url: './assets/bg/scenes/ruins.jpg', align: 0.45, tint: 0xe8e0e8 },
+    haze: { color: '#24304a', y0: -1.5, y1: 3.5, a: 0.75 },
+    grade: 'rgba(160,40,40,0.08)',
+    layers: [
+      { name: 'mid', p: 0.4, H: 9, tileW: 40, ppu: 50, baseY: -1.4, z: -40, glow: { speed: 1.6, amt: 0.45 }, draw(L, r, G) {
+        // broken colonnades and floating ruin chunks in silhouette, with blue rune lights
+        for (let i = 0; i < 9; i++) { const x = r() * L.W, h = 2 + r() * 3.5, w = 0.35 + r() * 0.3; each(L, x, w, c => { c.translate(0, 0.9); c.fillStyle = '#141a24'; c.fillRect(-w / 2, 0, w, h); c.fillRect(-w * 0.8, h, w * 1.6, 0.2); c.fillRect(-w * 0.8, 0, w * 1.6, 0.25); });
+          G.ctx.save(); G.ctx.translate(x, 1.5 + r() * 2); glowDot(G.ctx, 0, 0, 0.35, '#5ac8ff', 0.8); G.ctx.restore(); }
+        for (let i = 0; i < 5; i++) { const x = r() * L.W, y = 3.5 + r() * 3.5, w = 1 + r() * 2; each(L, x, w, c => { c.translate(0, y); floatIsland(c, r, w, w * 0.6, '#1a202a', '#0c0e14', '#24402a'); vines(c, r, -w / 2, w, 0.9, 'rgba(30,60,36,0.85)', null); });
+          G.ctx.save(); G.ctx.translate(x, y - 0.25); glowDot(G.ctx, 0, 0, w * 0.35, '#5ac8ff', 0.6); G.ctx.restore(); }
+        fillRidge(L, 0.9, 0.4, 5, '#0e121a');
+      } },
+    ],
+    fore: { p: 1.35, H: 2.6, tileW: 30, ppu: 60, draw(L, r) {
+      // dark rubble, broken column stumps and hanging roots in the foreground
+      for (let i = 0; i < 6; i++) { const x = r() * L.W; each(L, x, 1, c => { c.fillStyle = '#07080b'; poly(c, rockPts(r, 0, 0.15, 0.5 + r() * 0.7, 0.3 + r() * 0.4, 9, 0.3)); c.fill(); }); }
+      for (let i = 0; i < 3; i++) { const x = 4 + i * 10 + r() * 3, h = 0.8 + r() * 1.2; each(L, x, 0.5, c => { c.fillStyle = '#08090c'; c.fillRect(-0.28, 0, 0.56, h); poly(c, [[-0.3, h], [-0.1, h + 0.25], [0.12, h + 0.05], [0.3, h + 0.3], [0.3, h]]); c.fill(); }); }
+    } },
+    particles: [{ type: 'ember', n: 45, color: 0xff7a30, opacity: 0.85, size: 3, vx: 0.3, vy: 0.9 }, { type: 'firefly', n: 30, color: 0x6ac8ff, opacity: 0.8, size: 4, vx: 0.15, vy: 0.2 }],
+    ground: 'ruins', lights: { amb: 0xb0a8c8, ambI: 0.75, dir: 0xffb090, dirI: 0.95 },
+  },
   harbor: {
     clear: 0x1a2228,
     sky: [[0, '#0e1418'], [0.55, '#2c3840'], [1, '#56646a']],

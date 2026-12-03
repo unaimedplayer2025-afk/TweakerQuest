@@ -85,7 +85,7 @@ const ORB_PAL = {
 // legs: 'seat' (straddling a saddle), 'stand' (stride -1..1), 'hang' (dangling while hovering)
 function drawOrbBot(ctx, { pose = 0, legs = 'stand', stride = 0, pal = ORB_PAL.green, seed = 7, R = 0.28, arms = true } = {}) {
   const hit = pose === 3, br = pose === 1 ? 0.01 : 0;
-  const cy = (legs === 'seat' ? 0.7 : 0.74) + br;
+  const cy = (legs === 'seat' ? 0.7 : legs === 'stand' ? 0.6 : 0.74) + br; // short stubby legs on the hero
   const cx = 0.02;
   const O2 = '#0a0807';
   ctx.save();
@@ -114,7 +114,7 @@ function drawOrbBot(ctx, { pose = 0, legs = 'stand', stride = 0, pal = ORB_PAL.g
   // far limbs first
   if (legs === 'stand') {
     const s = stride * 0.07;
-    leg([cx - 0.08, cy - R * 0.85], [cx - 0.12 - s, 0.25], [cx - 0.1 - s * 1.6, 0.03], pal.metalD, 0.026);
+    leg([cx - 0.08, cy - R * 0.85], [cx - 0.11 - s, 0.17], [cx - 0.1 - s * 1.3, 0.03], pal.metalD, 0.026);
   } else if (legs === 'hang') {
     const s = stride * 0.03;
     leg([cx - 0.08, cy - R * 0.85], [cx - 0.13, cy - R - 0.12 + s], [cx - 0.1, cy - R - 0.27 + s], pal.metalD, 0.022);
@@ -195,9 +195,9 @@ function drawOrbBot(ctx, { pose = 0, legs = 'stand', stride = 0, pal = ORB_PAL.g
   // near leg
   if (legs === 'stand') {
     const s = stride * 0.07;
-    leg([cx + 0.09, cy - R * 0.85], [cx + 0.13 + s, 0.25], [cx + 0.11 + s * 1.6, 0.03], pal.metal, 0.028);
+    leg([cx + 0.09, cy - R * 0.85], [cx + 0.12 + s, 0.17], [cx + 0.11 + s * 1.3, 0.03], pal.metal, 0.028);
   } else if (legs === 'seat') {
-    leg([cx + 0.08, cy - R * 0.85], [cx + 0.2, 0.28], [cx + 0.14, 0.05], pal.metal, 0.028);
+    leg([cx + 0.08, cy - R * 0.85], [cx + 0.17, 0.36], [cx + 0.13, 0.23], pal.metal, 0.028);
   } else {
     const s = stride * 0.03;
     leg([cx + 0.09, cy - R * 0.85], [cx + 0.14, cy - R - 0.12 - s], [cx + 0.12, cy - R - 0.27 - s], pal.metal, 0.024);
