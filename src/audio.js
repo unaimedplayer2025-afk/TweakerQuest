@@ -116,6 +116,11 @@ const Snd = {
     g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
     n.connect(f); f.connect(g); g.connect(c.destination); n.start();
   },
+  surge(n = 0) { // electric body surge: buzzy crackle, bigger on the third hit
+    this.tone(70 + n * 20, 0.16 + n * 0.06, 'sawtooth', 0.07 + n * 0.02, 50);
+    this.noise(0.12 + n * 0.08, 0.12 + n * 0.04, 3600, 'highpass');
+    for (let i = 0; i < 3 + n * 2; i++) setTimeout(() => this.tone(1800 + Math.random() * 2400, 0.025, 'square', 0.03), i * 28);
+  },
   zap() { this.noise(0.18, 0.14, 3200, 'highpass'); this.tone(1200, 0.15, 'sawtooth', 0.05, 200); },
   glass() { [2600, 3300, 2100].forEach((f, i) => setTimeout(() => this.tone(f, 0.08, 'triangle', 0.05, f * 0.7), i * 35)); this.noise(0.15, 0.08, 4000, 'highpass'); },
   prof() { this.tone(520, 0.12, 'square', 0.06, 900); setTimeout(() => this.tone(700, 0.12, 'square', 0.06, 1200), 120); setTimeout(() => this.tone(260, 0.4, 'sawtooth', 0.06, 80), 260); this.noise(0.3, 0.08, 3000, 'highpass'); },

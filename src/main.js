@@ -669,6 +669,43 @@ function tryRide() {
   }
 }
 
+// ---- STORM SURGE visuals: the robot's whole body crackles with lightning on every combo hit ----
+let surge = null;
+function makeAuraTex(seed) {
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+  let r0 = seed * 9301 + 49297; const R = () => (r0 = (r0 * 16807) % 2147483647) / 2147483647;
+  const g = x.createRadialGradient(128, 128, 10, 128, 128, 128); g.addColorStop(0, 'rgba(140,200,255,0.35)'); g.addColorStop(0.6, 'rgba(80,140,255,0.12)'); g.addColorStop(1, 'rgba(60,100,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  x.lineJoin = 'round'; x.shadowColor = '#6ab8ff'; x.shadowBlur = 14;
+  for (let k = 0; k < 9; k++) {
+    let a = R() * Math.PI * 2, rr = 50 + R() * 55; const len = 0.7 + R() * 1.4;
+    const pts = []; for (let t = 0; t <= 9; t++) { pts.push([128 + Math.cos(a) * rr, 128 + Math.sin(a) * rr]); a += len / 9; rr = Math.max(34, Math.min(120, rr + (R() - 0.5) * 26)); }
+    for (const [w, col] of [[7, 'rgba(110,180,255,0.7)'], [2.5, '#ffffff']]) { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); pts.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.stroke(); }
+  }
+  // a few outward spikes
+  for (let k = 0; k < 5; k++) { let a = R() * Math.PI * 2, rr = 60; x.strokeStyle = '#e8f4ff'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(128 + Math.cos(a) * rr, 128 + Math.sin(a) * rr); for (let t = 0; t < 4; t++) { rr += 12 + R() * 10; a += (R() - 0.5) * 0.5; x.lineTo(128 + Math.cos(a) * rr, 128 + Math.sin(a) * rr); } x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function buildSurge() {
+  const frames = [1, 2, 3, 4, 5, 6].map(makeAuraTex);
+  const mat = new THREE.MeshBasicMaterial({ map: frames[0], transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const aura = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+  const mat2 = mat.clone();
+  const aura2 = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat2);
+  const g = new THREE.Group(); g.add(aura, aura2); g.visible = false; scene.add(g);
+  surge = { g, aura, aura2, frames };
+}
+function zapArc(x0, y0, x1, y1, big) {
+  if (!boltTex) boltTex = makeBoltTex();
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.2) return;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(big ? 0.9 : 0.6, L), new THREE.MeshBasicMaterial({ map: boltTex, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+  m.position.set((x0 + x1) / 2, (y0 + y1) / 2, 0.5); m.rotation.z = Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2;
+  scene.add(m);
+  const t0 = performance.now();
+  const tick = () => { const k = (performance.now() - t0) / 160; if (k >= 1) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); return; } m.material.opacity = 1 - k; m.scale.x = (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.6); requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+
 // ---- melee: 3-hit combo (tusk jabs when mounted, claw swipes on foot)
 function meleeStart() {
   if (atk.cool > 0) { atk.buffer = 0.22; return; }
@@ -677,8 +714,8 @@ function meleeStart() {
   const third = atk.combo === 3;
   atk.active = third ? 0.16 : 0.11; atk.hits = new Set();
   atk.cool = third ? 0.4 : 0.19; atk.window = third ? 0 : 0.5;
-  atk.slashT = 0.18; atk.slashN = atk.combo;
-  Snd.swipe(atk.combo - 1);
+  atk.slashT = third ? 0.5 : 0.34; atk.slashN = atk.combo;
+  Snd.surge(atk.combo - 1);
   if (hero.onGround) hero.vx += hero.facing * (third ? 6 : 2.5);
 }
 
@@ -691,7 +728,8 @@ function updateAttack(dt) {
     atk.active -= dt;
     const m = mounted(), f = hero.facing, third = atk.combo === 3;
     const reach = (m ? 2.1 : 1.35) + (third ? 0.35 : 0);
-    const x0 = f > 0 ? hero.x + 0.1 : hero.x - reach, w = reach - 0.1 + 0.1;
+    const back = m ? 0.9 : 0.6; // the surge crackles all round the body
+    const x0 = f > 0 ? hero.x - back : hero.x - reach, w = reach + back;
     const y0 = hero.y, h = m ? 1.7 : 1.3;
     for (const e of G.enemies) {
       if (e.dead || atk.hits.has(e)) continue;
@@ -703,9 +741,10 @@ function updateAttack(dt) {
       Snd.smack(atk.combo - 1);
       G.hitStop = Math.max(G.hitStop, third ? 0.09 : 0.05);
       G.shake = Math.max(G.shake, third ? 0.32 : 0.16);
-      burst(e.x, e.y + e.h * 0.5, third ? 16 : 8, third ? 7 : 4.5, m ? [0.45, 1, 0.3] : [1, 0.4, 0.75]);
+      burst(e.x, e.y + e.h * 0.5, third ? 16 : 8, third ? 7 : 4.5, [0.6, 0.85, 1]);
+      zapArc(hero.x, hero.y + (m ? 0.9 : 0.6), e.x, e.y + Math.min(e.h * 0.5, 1.6), third);
       if (atk.combo > atk.best) atk.best = atk.combo;
-      if (third) popText(hero.x + f * 1.2, hero.y + 2.1, 'COMBO x3!', '#ffcf5a', true);
+      if (third) popText(hero.x + f * 1.2, hero.y + 2.1, 'OVERVOLT x3!', '#9ad8ff', true);
     }
   }
   // holding the attack button charges the slime special
@@ -2712,16 +2751,26 @@ function presentHero(dt) {
     }
     heroMesh.material.map = rf[ri];
   }
-  if (slashMesh) {
-    slashMesh.visible = atk.slashT > 0;
-    if (slashMesh.visible) {
-      const k = atk.slashT / 0.18, big = atk.slashN === 3 ? 1.35 : 1;
-      slashMesh.position.set(hero.x + hero.facing * (riding ? 1.25 : 0.7), hero.y + (riding ? 0.85 : 0.65), 0.45);
-      slashMesh.scale.set(hero.facing * big * (riding ? 1.2 : 0.8), (atk.slashN === 2 ? -1 : 1) * big * (riding ? 1.2 : 0.8), 1);
-      slashMesh.rotation.z = (1 - k) * 0.9 * hero.facing;
-      slashMesh.material.opacity = 0.85 * k;
-      slashMesh.material.color.set(riding ? 0x7dff4a : 0xff5ab4);
-    }
+  if (slashMesh) slashMesh.visible = false; // the old swipe arc, replaced by the storm surge
+  if (surge) {
+    const on = atk.slashT > 0;
+    surge.g.visible = on;
+    heroMesh.material.color.setRGB(1, 1, 1);
+    if (on) {
+      const third = atk.slashN === 3, k = Math.min(1, atk.slashT / 0.2);
+      const sz = (riding ? 3.3 : 2.1) * (third ? 1.35 : 1) * (0.92 + Math.random() * 0.16);
+      surge.g.position.set(hero.x + (riding ? hero.facing * 0.35 : 0), hero.y + (riding ? 0.95 : 0.62), 0.5);
+      const fi = Math.floor(G.time * 40);
+      surge.aura.material.map = surge.frames[fi % surge.frames.length];
+      surge.aura2.material.map = surge.frames[(fi + 3) % surge.frames.length];
+      surge.aura.scale.set(sz, sz, 1); surge.aura2.scale.set(-sz * 0.8, sz * 0.8, 1); surge.aura2.rotation.z = fi * 0.7;
+      surge.aura.material.opacity = (0.75 + Math.random() * 0.25) * k; surge.aura2.material.opacity = 0.6 * k * Math.random();
+      // the body itself flickers white-blue
+      const fl = Math.random() < 0.5 ? 1 : 0.55;
+      heroMesh.material.color.setRGB(0.75 + fl * 0.25, 0.9 + fl * 0.1, 1);
+      if (dragonMesh && riding && Math.random() < 0.5) dragonMesh.material.color.setRGB(0.8, 0.95, 1); else if (dragonMesh) dragonMesh.material.color.setRGB(1, 1, 1);
+      if (Math.random() < 0.6) burst(hero.x + (Math.random() - 0.5) * sz * 0.6, hero.y + 0.3 + Math.random() * sz * 0.5, 1, 4, [0.7, 0.9, 1]);
+    } else if (dragonMesh) dragonMesh.material.color.setRGB(1, 1, 1);
   }
 
   const flapSpd = hero.flying ? 14 : (hero.onGround && spd > 0.5 ? 9 : 3.2);
@@ -2820,6 +2869,7 @@ async function boot() {
   slashMesh = new THREE.Mesh(new THREE.RingGeometry(0.55, 1.0, 24, 1, -Math.PI * 0.45, Math.PI * 0.9),
     new THREE.MeshBasicMaterial({ color: 0x7dff4a, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
   slashMesh.visible = false; scene.add(slashMesh);
+  buildSurge();
   introRat = billboard(TEX['spr:rat'], KINDS.rat.w * 0.9, KINDS.rat.h * 0.9);
   introRat.visible = false;
   scene.add(introRat);
@@ -2843,6 +2893,8 @@ async function boot() {
     weapon: (w) => { const e = window.__dbg.nearest(); if (!e || !PROPS) return null; e.dir = Math.sign(hero.x - e.x) || 1; useWeapon(e, w); return e.kind; },
     get antics() { return { ...(G.antics || {}), bubbles: bubbles.length, dying: dying.length, hazards: hazards.map(h => h.type) }; },
     set noAntics(v) { G.noAntics = v; },
+    get surgeOn() { return !!(surge && surge.g.visible); },
+    atk,
     killBosses: () => { G.enemies.filter(e => e.boss && !e.dead).forEach(killEnemy); }, get mode() { return G.mode; }, get H() { return { root: heroRoot }; }, camera, project };
   window.__THREE = THREE;
   hud();

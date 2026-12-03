@@ -114,3 +114,6 @@ A towering iron golem of angular slab armour with a skull mask, glowing blue eye
 To get there fast, use the **level buttons (2 to 5)** under PLAY on the title screen.
 
 (Wyrmageddon the dragon is benched for now and stays in the code.)
+
+## Storm Surge (combo attack)
+Every hit of the 3-hit combo (J, X or right-click, or HIT on a phone) makes the orb robot's whole body crackle with lightning. It flickers white-blue, zaps nearby enemies with arcs, and reaches a little behind you as well as in front. The third hit is a bigger OVERVOLT burst.
