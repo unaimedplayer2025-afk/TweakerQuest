@@ -103,6 +103,7 @@ Garf got more agile:
 - **Tusk charge:** dashing on Garf is longer and faster than on foot.
 - **Gallop:** a bouncier blubber bob and a faster walk cycle when he runs.
 - **Knife:** a serrated combat knife is tucked into the chains on his flank.
+- **Idle fart:** stand still on Garf for about 4 seconds and he lets one rip, with a green puff (sometimes a big one). It repeats every 5 to 9 seconds while you stay idle.
 
 ## Laser dots
 Every laser in the game (the Peeper's eye, Stevie Tripod's headband, Santa's candy cane and Major Glare's eye) now fires as a rapid stream of glowing dots racing along the line instead of a solid beam. Santa's dots alternate red and white.
@@ -122,7 +123,7 @@ Nothing works. Fix it with violence.
 - **Dramatic deaths:** enemies get launched into the sky ("WORTH IT!"), flattened like pancakes, faint, or float away as ghosts.
 
 ## Doomslab (final boss)
-A towering iron golem of angular slab armour with a skull mask, glowing blue eyes, red crests, back spikes and a huge blade for an arm.
+A towering, hunched iron golem redrawn to match the reference picture: bevelled stone-dark armour plates, a hooded pale skull face with a metal respirator and glowing blue eyes, two huge hexagonal shoulder blocks with red crests, an exposed ribbed mechanical core, back spikes, massive thigh plates and a long slotted blade for an arm.
 - **Ground shock:** raises the crackling blade, drives it into the floor, and sends electric shock waves racing both ways. Jump them.
 - **The swarm:** his chest doors swing open and a hive of spider bots pours out and chases you. Smash them with combos, the ROLEZ shield or by dashing.
 - **Slab quake:** a huge stomp shakes iron slabs loose from above. Watch the shadows.

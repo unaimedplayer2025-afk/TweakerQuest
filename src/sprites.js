@@ -1200,103 +1200,131 @@ E.prof = (ctx, p, f) => {
 E.golem = (ctx, pp, f) => {
   const mode = f >= 4 ? f : 0, p = f < 4 ? f / 4 : 0;
   const b = sw(p, 0.03), step = sw(p, 0.06);
-  ctx.translate(-0.2, 0);
-  const iron = (x0, y0, x1, y1, lite = 0) => lin(ctx, x0, y0, x1, y1, [[0, lite ? '#7a726a' : '#5a534d'], [0.45, '#2e2a27'], [1, '#100e0d']]);
-  // a faceted slab: polygon fill + a lighter top facet + chipped edge highlights
-  const slab = (pts, g, facet) => {
-    path(ctx, pts); fillStroke(ctx, g, LW * 0.9);
-    if (facet) { path(ctx, facet); ctx.fillStyle = 'rgba(160,150,140,0.16)'; ctx.fill(); }
-    ctx.strokeStyle = 'rgba(190,180,170,0.28)'; ctx.lineWidth = 0.014; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]); ctx.stroke();
+  ctx.translate(-0.15, 0);
+  // stone-dark gunmetal, lit from the upper left
+  const iron = (x0, y0, x1, y1, lite = 0) => lin(ctx, x0, y0, x1, y1, [[0, lite ? '#8a827a' : '#6a625b'], [0.4, lite ? '#4a443f' : '#3a3531'], [1, '#121010']]);
+  const cen = (pts) => pts.reduce((a, q) => [a[0] + q[0] / pts.length, a[1] + q[1] / pts.length], [0, 0]);
+  // chunky bevelled armour plate: dark rim, lit inner facet, facet edges joining the corners
+  const plate = (pts, lite = 0, k = 0.78, seed = 0) => {
+    const [cx, cy] = cen(pts);
+    let x0 = 1e9, y0 = -1e9, x1 = -1e9, y1 = 1e9; for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.max(y0, y); y1 = Math.min(y1, y); }
+    path(ctx, pts); fillStroke(ctx, iron(x0, y0, x1, y1, 0), LW * 0.9);
+    const inn = pts.map(([x, y]) => [cx + (x - cx) * k, cy + (y - cy) * k + 0.01]);
+    path(ctx, inn); ctx.fillStyle = iron(x0, y0, x1 * 0.6 + x0 * 0.4, y1, 1); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 0.012;
+    pts.forEach((q, i) => { ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(inn[i][0], inn[i][1]); ctx.stroke(); });
+    // bright chipped edge along the top-left facets
+    ctx.strokeStyle = 'rgba(220,210,200,0.35)'; ctx.lineWidth = 0.014; ctx.beginPath(); ctx.moveTo(inn[0][0], inn[0][1]); ctx.lineTo(inn[1][0], inn[1][1]); ctx.stroke();
+    ctx.save(); path(ctx, pts); ctx.clip(); grime(ctx, cx, cy, (x1 - x0) / 2, (y0 - y1) / 2, 18, 31 + seed, ['rgba(120,60,30,0.22)', 'rgba(0,0,0,0.3)', 'rgba(170,160,150,0.12)']); scratches(ctx, cx, cy, (x1 - x0) / 2, (y0 - y1) / 2, 6, 7 + seed, 'rgba(220,215,205,0.25)'); ctx.restore();
   };
-  const sigil = (x, y, s) => { // a red flame-wing crest, painted and chipped
-    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = 'rgba(140,20,16,0.85)';
-    for (const k of [-1, 1]) { path(ctx, [[0, 0], [k * 0.08, 0.05], [k * 0.2, 0.16], [k * 0.13, 0.05], [k * 0.24, 0.06], [k * 0.12, -0.02], [k * 0.2, -0.08], [0, -0.04]]); ctx.fill(); }
-    path(ctx, [[0, 0.14], [0.05, 0.0], [0, -0.16], [-0.05, 0.0]]); ctx.fill();
-    ell(ctx, 0, 0.0, 0.035, 0.035); ctx.fillStyle = '#1a0806'; ctx.fill(); ctx.restore();
+  const sigil = (x, y, s) => { // a red flame-wing crest of our own, painted and chipped
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = 'rgba(150,22,16,0.9)';
+    for (const k of [-1, 1]) { path(ctx, [[0, 0.02], [k * 0.07, 0.07], [k * 0.18, 0.17], [k * 0.12, 0.06], [k * 0.22, 0.08], [k * 0.11, -0.01], [k * 0.19, -0.07], [k * 0.05, -0.05]]); ctx.fill(); }
+    path(ctx, [[0, 0.16], [0.045, 0.02], [0, -0.15], [-0.045, 0.02]]); ctx.fill();
+    ell(ctx, 0, -0.01, 0.04, 0.04); ctx.fillStyle = '#1a0806'; ctx.fill(); ctx.restore();
   };
-  const crack = (x, y, seed) => { const r = rng(seed); ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.moveTo(x, y); let cx = x, cy = y; for (let i = 0; i < 4; i++) { cx += (r() - 0.3) * 0.12; cy += (r() - 0.6) * 0.12; ctx.lineTo(cx, cy); } ctx.stroke(); };
-  const blade = (ox, oy, ang, len) => { // huge notched blade growing from the forearm
+  const holes = (x0, y0, x1, y1, n) => { for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; ell(ctx, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, 0.03, 0.022); ctx.fillStyle = '#0a0908'; ctx.fill(); ctx.strokeStyle = 'rgba(200,190,180,0.25)'; ctx.lineWidth = 0.006; ctx.stroke(); } };
+  // the blade arm: a long bevelled plate with slots, pointed tip
+  const blade = (ox, oy, ang, len) => {
     ctx.save(); ctx.translate(ox, oy); ctx.rotate(ang);
-    path(ctx, [[0, 0.22], [len * 0.55, 0.26], [len, 0.02], [len * 0.6, -0.16], [0, -0.14]]);
-    fillStroke(ctx, lin(ctx, 0, 0.26, 0, -0.16, [[0, '#6a625a'], [0.4, '#3a3430'], [1, '#141110']]), LW * 0.9);
-    path(ctx, [[len * 0.55, 0.26], [len, 0.02], [len * 0.5, 0.12]]); ctx.fillStyle = 'rgba(200,195,190,0.25)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(230,225,220,0.55)'; ctx.lineWidth = 0.016; ctx.beginPath(); ctx.moveTo(len * 0.1, 0.22); ctx.lineTo(len * 0.55, 0.26); ctx.lineTo(len * 0.98, 0.03); ctx.stroke();
-    ctx.fillStyle = '#0c0a09'; for (let i = 0; i < 4; i++) { const x = len * (0.18 + i * 0.13); path(ctx, [[x, -0.02], [x + 0.06, -0.02], [x + 0.07, 0.06], [x + 0.01, 0.06]]); ctx.fill(); } // grooves
-    grime(ctx, len * 0.45, 0.04, len * 0.45, 0.12, 14, 97, ['rgba(120,40,20,0.25)', 'rgba(0,0,0,0.2)']);
+    const pts = [[0, 0.32], [len * 0.62, 0.36], [len, 0.0], [len * 0.66, -0.24], [0, -0.2]];
+    plate(pts, 1, 0.72, 5);
+    ctx.strokeStyle = 'rgba(235,230,225,0.6)'; ctx.lineWidth = 0.016; ctx.beginPath(); ctx.moveTo(len * 0.1, 0.25); ctx.lineTo(len * 0.62, 0.29); ctx.lineTo(len * 0.98, 0.01); ctx.stroke();
+    ctx.fillStyle = '#0a0908';
+    for (let i = 0; i < 4; i++) { const x = len * (0.16 + i * 0.12); path(ctx, [[x, -0.05], [x + 0.05, -0.06], [x + 0.08, 0.06], [x + 0.03, 0.08]]); ctx.fill(); } // slots
     ctx.restore();
   };
-  // back spikes (behind everything)
-  ctx.save(); ctx.translate(0, b);
-  for (const [x, h, w] of [[-0.5, 3.95, 0.16], [-0.15, 4.0, 0.14], [-0.85, 3.6, 0.13]]) { path(ctx, [[x - w, 3.0], [x + 0.06, h], [x + w, 3.05]]); fillStroke(ctx, iron(x, h, x, 3.0, 1)); }
+  // the whole upper body hunches forward over the hips, like the picture
+  const hunch = () => { ctx.translate(0, 1.9); ctx.rotate(-0.13); ctx.translate(0, -1.9); };
+  // ---- back spikes ----
+  ctx.save(); ctx.translate(0, b); hunch();
+  for (const [x, h, w] of [[-0.62, 4.15, 0.15], [-0.25, 4.35, 0.16], [-0.95, 3.8, 0.12]]) { path(ctx, [[x - w, 3.15], [x + 0.08, h], [x + w, 3.2]]); fillStroke(ctx, iron(x - w, h, x + w, 3.1, 1)); ctx.strokeStyle = 'rgba(220,210,200,0.3)'; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.moveTo(x - w * 0.5, 3.2); ctx.lineTo(x + 0.08, h); ctx.stroke(); }
   ctx.restore();
-  // far leg
-  slab([[-0.75, 1.75], [-0.2, 1.7], [-0.55 - step, 0.95], [-1.0 - step, 1.0]], iron(-0.6, 1.8, -0.8, 0.9));
-  slab([[-1.0 - step, 1.0], [-0.55 - step, 0.95], [-0.7 - step * 1.3, 0.3], [-1.05 - step * 1.3, 0.32]], iron(-0.9, 1.0, -0.9, 0.3));
-  slab([[-1.3 - step * 1.3, 0.0], [-0.45 - step * 1.3, 0.0], [-0.55 - step * 1.3, 0.34], [-1.15 - step * 1.3, 0.36]], iron(-0.9, 0.36, -0.9, 0));
-  // far arm (slab forearm hanging behind)
-  ctx.save(); ctx.translate(0, b);
-  slab([[-1.05, 2.85], [-0.75, 2.85], [-0.8, 2.0], [-1.1, 2.05]], iron(-1, 2.9, -0.9, 2.0));
-  slab([[-1.12, 2.05], [-0.78, 2.0], [-0.82, 1.45], [-1.1, 1.45]], iron(-1, 2.0, -0.9, 1.4));
+  // ---- far leg: tasset, knee, shin kicked back, blocky foot ----
+  plate([[-0.55, 1.85], [0.0, 1.8], [-0.12 - step, 1.0], [-0.62 - step, 1.04]], 0, 0.78, 1);
+  plate([[-0.62 - step, 1.05], [-0.15 - step, 1.0], [-0.55 - step * 1.3, 0.38], [-1.1 - step * 1.3, 0.48]], 0, 0.76, 2);
+  plate([[-1.35 - step * 1.3, 0.0], [-0.45 - step * 1.3, 0.0], [-0.55 - step * 1.3, 0.3], [-1.2 - step * 1.3, 0.36]], 0, 0.75, 3);
+  // ---- far arm hanging behind ----
+  ctx.save(); ctx.translate(0, b); hunch();
+  plate([[-1.25, 2.8], [-0.72, 2.78], [-0.78, 2.0], [-1.22, 2.04]], 0, 0.75, 4);
+  plate([[-1.28, 2.05], [-0.74, 2.0], [-0.84, 1.5], [-1.2, 1.52]], 0, 0.75, 5);
+  // far pauldron: a huge hexagonal block with the crest
+  plate([[-1.5, 3.32], [-1.1, 3.6], [-0.45, 3.55], [-0.36, 3.05], [-0.68, 2.7], [-1.42, 2.76]], 0, 0.8, 6);
+  sigil(-0.9, 3.15, 1.15);
   ctx.restore();
-  // near leg: massive thigh slab, knee block, shin, foot
-  slab([[0.0, 1.8], [0.6, 1.75], [0.72 + step, 1.0], [0.15 + step, 0.95]], iron(0.2, 1.8, 0.5, 0.95, 1), [[0.0, 1.8], [0.6, 1.75], [0.55, 1.55], [0.05, 1.6]]);
-  slab([[0.12 + step, 1.05], [0.78 + step, 1.08], [0.8 + step * 1.3, 0.32], [0.3 + step * 1.3, 0.3]], iron(0.4, 1.05, 0.6, 0.3, 1));
-  ell(ctx, 0.47 + step, 1.02, 0.14, 0.12); fillStroke(ctx, iron(0.4, 1.12, 0.55, 0.9, 1), LW * 0.7);
-  slab([[0.1 + step * 1.3, 0.0], [1.1 + step * 1.3, 0.0], [0.95 + step * 1.3, 0.36], [0.25 + step * 1.3, 0.38]], iron(0.6, 0.38, 0.6, 0), [[0.25 + step * 1.3, 0.38], [0.95 + step * 1.3, 0.36], [0.9 + step * 1.3, 0.26], [0.3 + step * 1.3, 0.28]]);
-  for (const hx of [0.35, 0.5, 0.65]) { ell(ctx, hx + step * 1.3, 0.16, 0.035, 0.035); ctx.fillStyle = '#0a0908'; ctx.fill(); }
-  ctx.save(); ctx.translate(0, b);
-  // pelvis + ribbed core
-  slab([[-0.6, 1.95], [0.55, 1.95], [0.45, 1.6], [-0.5, 1.6]], iron(0, 1.95, 0, 1.6));
-  path(ctx, [[-0.42, 2.45], [0.36, 2.45], [0.3, 1.92], [-0.36, 1.92]]); fillStroke(ctx, '#151210', LW * 0.7);
-  for (let i = 0; i < 5; i++) { const y = 1.98 + i * 0.1; path(ctx, [[-0.34 + i * 0.01, y], [0.3 - i * 0.01, y], [0.26, y + 0.07], [-0.3, y + 0.07]]); ctx.fillStyle = i % 2 ? '#3a3430' : '#4a433d'; ctx.fill(); }
-  // torso: broad faceted slab chest
+  // ---- near leg: the huge faceted thigh tasset, knee block, shin back, foot with a spiked toe ----
+  plate([[-0.15, 1.95], [0.85, 1.92], [0.92 + step, 1.02], [0.55 + step, 0.86], [0.02 + step, 0.98]], 1, 0.8, 7);
+  plate([[0.3 + step, 1.0], [0.9 + step, 1.0], [0.82 + step * 1.3, 0.4], [0.15 + step * 1.3, 0.46]], 1, 0.75, 8);
+  holes(0.3 + step * 1.15, 0.78, 0.75 + step * 1.15, 0.66, 3);
+  plate([[0.0 + step * 1.3, 0.0], [1.0 + step * 1.3, 0.0], [1.22 + step * 1.3, 0.12], [0.9 + step * 1.3, 0.34], [0.1 + step * 1.3, 0.38]], 1, 0.74, 9);
+  holes(0.2 + step * 1.3, 0.18, 0.75 + step * 1.3, 0.18, 3);
+  ctx.save(); ctx.translate(0, b); hunch();
+  // ---- exposed mechanical core: glossy black ribs and cables between hips and chest ----
+  path(ctx, [[-0.52, 2.62], [0.46, 2.62], [0.38, 1.82], [-0.44, 1.82]]); fillStroke(ctx, '#0e0c0c', LW * 0.7);
+  for (let i = 0; i < 6; i++) {
+    const y = 1.88 + i * 0.12;
+    path(ctx, [[-0.4 + i * 0.01, y], [0.34 - i * 0.01, y], [0.3, y + 0.085], [-0.36, y + 0.085]]); ctx.fillStyle = lin(ctx, 0, y + 0.085, 0, y, [[0, '#4a4440'], [0.5, '#24201e'], [1, '#0a0909']]); ctx.fill();
+    ctx.strokeStyle = 'rgba(210,200,190,0.3)'; ctx.lineWidth = 0.008; ctx.beginPath(); ctx.moveTo(-0.34, y + 0.075); ctx.lineTo(0.28, y + 0.075); ctx.stroke();
+  }
+  for (const cx of [-0.48, 0.42]) { ctx.strokeStyle = '#1e1a18'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(cx, 2.6); ctx.quadraticCurveTo(cx * 1.2, 2.2, cx * 0.9, 1.85); ctx.stroke(); ctx.strokeStyle = 'rgba(200,190,180,0.25)'; ctx.lineWidth = 0.01; ctx.stroke(); }
+  // hip plate
+  plate([[-0.62, 2.0], [0.6, 1.98], [0.5, 1.72], [-0.52, 1.74]], 0, 0.7, 10);
+  // ---- chest ----
   const chestOpen = mode === 4;
   if (chestOpen) {
-    // the hive: a glowing cavity crawling with spider bots
-    path(ctx, [[-0.55, 3.05], [0.5, 3.05], [0.42, 2.35], [-0.5, 2.35]]); ctx.fillStyle = '#1a0604'; ctx.fill();
-    glow(ctx, 0, 2.7, 0.9, '255,70,30', 0.9);
+    path(ctx, [[-0.62, 3.25], [0.6, 3.25], [0.5, 2.5], [-0.55, 2.5]]); ctx.fillStyle = '#1a0604'; ctx.fill();
+    glow(ctx, 0, 2.85, 0.95, '255,70,30', 0.9);
     const r = rng(23);
-    for (let i = 0; i < 46; i++) { const x = -0.45 + r() * 0.85, y = 2.42 + r() * 0.56; ell(ctx, x, y, 0.035, 0.025); ctx.fillStyle = '#0c0a0a'; ctx.fill(); ctx.strokeStyle = '#0c0a0a'; ctx.lineWidth = 0.008; for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + s * 0.05, y + 0.02); ctx.lineTo(x + s * 0.06, y - 0.02); ctx.stroke(); } ell(ctx, x + 0.015, y + 0.005, 0.008, 0.008); ctx.fillStyle = '#ff3a1a'; ctx.fill(); }
-    // chest doors swung open
-    slab([[-1.05, 3.15], [-0.55, 3.08], [-0.52, 2.3], [-1.0, 2.25]], iron(-0.8, 3.1, -0.8, 2.3));
-    slab([[0.5, 3.08], [1.05, 3.2], [1.0, 2.25], [0.45, 2.3]], iron(0.8, 3.1, 0.8, 2.3, 1));
-    sigil(0.75, 2.75, 1.2);
+    for (let i = 0; i < 50; i++) { const x = -0.5 + r() * 0.95, y = 2.56 + r() * 0.62; ell(ctx, x, y, 0.035, 0.025); ctx.fillStyle = '#0c0a0a'; ctx.fill(); ctx.strokeStyle = '#0c0a0a'; ctx.lineWidth = 0.008; for (const sgn of [-1, 1]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + sgn * 0.05, y + 0.02); ctx.lineTo(x + sgn * 0.06, y - 0.02); ctx.stroke(); } ell(ctx, x + 0.015, y + 0.005, 0.008, 0.008); ctx.fillStyle = '#ff3a1a'; ctx.fill(); }
+    plate([[-1.15, 3.3], [-0.62, 3.25], [-0.58, 2.45], [-1.1, 2.4]], 0, 0.75, 11);
+    plate([[0.58, 3.25], [1.12, 3.35], [1.06, 2.4], [0.52, 2.46]], 1, 0.75, 12);
   } else {
-    slab([[-0.8, 3.12], [0.65, 3.15], [0.7, 2.6], [0.42, 2.3], [-0.5, 2.3], [-0.82, 2.55]], iron(-0.2, 3.15, 0.2, 2.3, 1), [[-0.8, 3.12], [0.65, 3.15], [0.6, 2.95], [-0.72, 2.92]]);
-    ctx.strokeStyle = 'rgba(0,0,0,0.65)'; ctx.lineWidth = 0.02; ctx.beginPath(); ctx.moveTo(-0.05, 3.12); ctx.lineTo(-0.06, 2.32); ctx.stroke(); // chest seam (the hive door)
-    sigil(-0.42, 2.78, 1.0);
-    // carved glyphs on the far pec
-    ctx.strokeStyle = '#0c0a09'; ctx.lineWidth = 0.03; for (let i = 0; i < 3; i++) { ctx.strokeRect(-0.75 + i * 0.1, 2.5, 0.07, 0.1); }
-    crack(0.3, 2.9, 5); crack(-0.6, 2.45, 9);
+    plate([[-0.85, 3.3], [0.75, 3.32], [0.82, 2.78], [0.5, 2.46], [-0.55, 2.46], [-0.88, 2.72]], 1, 0.82, 13);
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 0.022; ctx.beginPath(); ctx.moveTo(-0.04, 3.3); ctx.lineTo(-0.05, 2.48); ctx.stroke(); // hive door seam
+    // carved block-glyph panel on the far pec
+    ctx.strokeStyle = '#0a0908'; ctx.lineWidth = 0.035;
+    ctx.beginPath(); ctx.moveTo(-0.78, 2.98); ctx.lineTo(-0.5, 2.98); ctx.lineTo(-0.5, 2.82); ctx.lineTo(-0.66, 2.82); ctx.lineTo(-0.66, 2.68); ctx.lineTo(-0.42, 2.68); ctx.moveTo(-0.78, 2.9); ctx.lineTo(-0.78, 2.62); ctx.lineTo(-0.56, 2.62); ctx.stroke();
+    ctx.strokeStyle = 'rgba(210,200,190,0.25)'; ctx.lineWidth = 0.008; ctx.beginPath(); ctx.moveTo(-0.78, 2.995); ctx.lineTo(-0.5, 2.995); ctx.stroke();
+    sigil(0.2, 2.92, 0.7);
   }
-  ctx.save(); ell(ctx, 0, 2.7, 1.0, 0.6); ctx.clip(); grime(ctx, 0, 2.7, 0.9, 0.5, 90, 31, ['rgba(120,40,20,0.3)', 'rgba(0,0,0,0.35)', 'rgba(150,140,130,0.15)']); ctx.restore();
-  // head: hooded skull mask, blue eyes, grille jaw
-  slab([[-0.08, 3.1], [0.4, 3.1], [0.42, 3.4], [0.3, 3.62], [0.0, 3.62], [-0.12, 3.4]], iron(0.1, 3.62, 0.2, 3.1, 1));
-  path(ctx, [[0.06, 3.44], [0.4, 3.44], [0.4, 3.18], [0.3, 3.12], [0.12, 3.12], [0.05, 3.2]]); fillStroke(ctx, lin(ctx, 0.2, 3.44, 0.2, 3.12, [[0, '#6a625a'], [1, '#221e1b']]), LW * 0.6);
-  ell(ctx, 0.22, 3.31, 0.05, 0.03); ctx.fillStyle = '#0a0808'; ctx.fill(); // nasal pit
-  ctx.fillStyle = '#0a0808'; for (let i = 0; i < 5; i++) ctx.fillRect(0.12 + i * 0.05, 3.15, 0.022, 0.1); // grille
-  for (const [ex, er] of [[0.17, 0.028], [0.33, 0.024]]) { ell(ctx, ex, 3.37, er * 1.6, er * 1.3); ctx.fillStyle = '#060608'; ctx.fill(); glow(ctx, ex, 3.37, 0.22, '60,110,255', 0.9); ell(ctx, ex, 3.37, er, er * 0.8); ctx.fillStyle = '#9ab8ff'; ctx.fill(); }
-  // shoulders: huge cubes, near one with the red crest
-  slab([[-1.15, 3.25], [-0.6, 3.3], [-0.55, 2.8], [-1.1, 2.75]], iron(-0.9, 3.3, -0.8, 2.75));
+  // ---- head: pushed forward and low between the shoulders, pale skull mask, blue eyes, metal respirator ----
+  plate([[-0.05, 3.2], [0.55, 3.18], [0.6, 3.45], [-0.02, 3.5]], 0, 0.7, 14); // neck collar
+  const hx = 0.3, hy = 3.66;
+  ctx.save(); ctx.translate(hx, hy); ctx.scale(1.3, 1.3); ctx.translate(-hx, -hy);
+  // dark cowl behind the skull
+  path(ctx, [[hx - 0.36, hy - 0.3], [hx - 0.38, hy + 0.12], [hx - 0.2, hy + 0.36], [hx + 0.1, hy + 0.36], [hx + 0.05, hy - 0.3]]); fillStroke(ctx, iron(hx - 0.3, hy + 0.36, hx, hy - 0.3, 0), LW * 0.8);
+  path(ctx, [[hx - 0.24, hy - 0.18], [hx - 0.27, hy + 0.08], [hx - 0.16, hy + 0.27], [hx + 0.08, hy + 0.3], [hx + 0.24, hy + 0.17], [hx + 0.27, hy - 0.05], [hx + 0.2, hy - 0.24], [hx - 0.1, hy - 0.26]]);
+  fillStroke(ctx, lin(ctx, hx - 0.2, hy + 0.3, hx + 0.25, hy - 0.25, [[0, '#d8d2c8'], [0.45, '#9a948a'], [1, '#3a3632']]));
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.moveTo(hx - 0.2, hy + 0.15); ctx.quadraticCurveTo(hx, hy + 0.24, hx + 0.2, hy + 0.12); ctx.stroke();
+  // sunken eye sockets with blue glow
+  for (const [ex, er] of [[hx - 0.06, 0.05], [hx + 0.13, 0.042]]) { ell(ctx, ex, hy + 0.04, er * 1.3, er); ctx.fillStyle = '#0a0a10'; ctx.fill(); glow(ctx, ex, hy + 0.04, 0.2, '60,90,255', 0.95); ell(ctx, ex, hy + 0.04, er * 0.55, er * 0.5); ctx.fillStyle = '#7a8cff'; ctx.fill(); }
+  // respirator mask over mouth and jaw
+  path(ctx, [[hx - 0.2, hy - 0.06], [hx + 0.24, hy - 0.06], [hx + 0.22, hy - 0.24], [hx + 0.08, hy - 0.32], [hx - 0.12, hy - 0.3], [hx - 0.22, hy - 0.2]]);
+  fillStroke(ctx, lin(ctx, hx, hy - 0.06, hx, hy - 0.32, [[0, '#b0a898'], [0.5, '#6a645a'], [1, '#2a2622']]), LW * 0.7);
+  ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.012; for (let i = 0; i < 4; i++) { const y = hy - 0.11 - i * 0.045; ctx.beginPath(); ctx.moveTo(hx - 0.16 + i * 0.01, y); ctx.lineTo(hx + 0.2 - i * 0.015, y); ctx.stroke(); }
+  rivets(ctx, [[hx - 0.17, hy - 0.1], [hx + 0.21, hy - 0.1]], 0.014, '#d8d0c0');
   ctx.restore();
-  // near arm + the blade
-  ctx.save(); ctx.translate(0, b);
+  ctx.restore();
+  // ---- near arm, the blade and the giant near pauldron ----
+  ctx.save(); ctx.translate(0, b); hunch();
   const raise = mode === 6, stab = mode === 5;
   if (raise) {
-    slab([[0.55, 2.9], [0.85, 2.95], [0.95, 3.6], [0.7, 3.65]], iron(0.7, 3.6, 0.8, 2.9, 1));
-    blade(0.8, 3.4, 0.95, 0.95);
+    plate([[0.6, 2.95], [0.92, 3.0], [1.02, 3.65], [0.74, 3.7]], 1, 0.75, 15);
+    blade(0.85, 3.45, 1.15, 0.8);
     glow(ctx, 1.4, 4.2, 0.5, '120,180,255', 0.6);
     ctx.strokeStyle = '#cfe6ff'; ctx.lineWidth = 0.02; for (let k = 0; k < 3; k++) { ctx.beginPath(); let x = 0.95 + k * 0.1, y = 3.6; ctx.moveTo(x, y); for (let j = 0; j < 4; j++) { x += 0.1 + (j % 2 ? 0.06 : -0.06); y += (j % 2 ? 0.14 : 0.02); ctx.lineTo(x, y); } ctx.stroke(); }
   } else if (stab) {
-    slab([[0.6, 2.85], [0.95, 2.8], [1.15, 2.1], [0.85, 2.0]], iron(0.8, 2.8, 1.0, 2.0, 1));
-    blade(1.0, 2.1, -1.45, 2.05);
+    plate([[0.62, 2.9], [0.98, 2.85], [1.18, 2.1], [0.86, 2.02]], 1, 0.75, 15);
+    blade(1.02, 2.12, -1.45, 2.05);
     glow(ctx, 1.2, 0.05, 0.7, '120,180,255', 0.8);
   } else {
-    slab([[0.55, 2.9], [0.9, 2.85], [1.05, 2.15], [0.75, 2.1]], iron(0.7, 2.9, 0.9, 2.1, 1));
-    blade(0.92, 2.2, -0.55 + sw(p, 0.05), 1.45);
+    plate([[0.6, 2.95], [0.95, 2.9], [1.1, 2.15], [0.78, 2.1]], 1, 0.75, 15);
+    blade(0.95, 2.22, -0.55 + sw(p, 0.05), 1.45);
   }
-  slab([[0.4, 3.3], [1.0, 3.35], [1.02, 2.8], [0.45, 2.75]], iron(0.6, 3.35, 0.8, 2.75, 1), [[0.4, 3.3], [1.0, 3.35], [0.95, 3.2], [0.45, 3.17]]);
-  sigil(0.72, 3.03, 0.95);
+  ctx.save(); ctx.translate(0.98, 2.88); ctx.scale(1.15, 1.15); ctx.translate(-0.82, -3.15);
+  plate([[0.32, 3.38], [0.72, 3.62], [1.25, 3.5], [1.3, 3.0], [1.0, 2.72], [0.4, 2.8]], 1, 0.8, 16);
+  sigil(0.84, 3.16, 1.05);
+  ctx.restore();
   ctx.restore();
 };
 

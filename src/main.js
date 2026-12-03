@@ -306,7 +306,7 @@ const hero = {
   hurtT: 0, invT: 0, dead: false, flying: false, airJumps: 1,
   coyote: 0, jumpBuf: 0, jumpTime: 0, jumpHeld: false,
   dashT: 0, dashCool: 0, dashI: 0, jumpCut: false,
-  landSquash: 0, bob: 0, lean: 0, stretch: 1, slideT: 0, slideHit: null, downWas: false, skidT: 0,
+  landSquash: 0, bob: 0, lean: 0, stretch: 1, slideT: 0, slideHit: null, downWas: false, skidT: 0, idleT: 0, fartT: 4,
   w: 1.35, h: 1.6,
 };
 // Garf, the chained slime walrus. The orb robot rides on its back. Hurtbox is the body+rider.
@@ -2233,6 +2233,20 @@ function updateHero(dt) {
     const c = disc.charge; disc.charging = false;
     throwDisc(c); disc.charge = 0;
   }
+  // sit still on Garf for a few seconds and he lets one rip
+  const idle = riding && hero.onGround && move === 0 && Math.abs(hero.vx) < 0.3 && !input.jump && !input.throw && !input.attack && !disc.charging && atk.active <= 0;
+  if (idle) {
+    hero.idleT += dt; hero.fartT -= dt;
+    if (hero.fartT <= 0) {
+      const big = Math.random() < 0.3;
+      hero.fartT = 5 + Math.random() * 4; G.farts = (G.farts || 0) + 1;
+      Snd.fart(big); hero.landSquash = big ? 0.3 : 0.18;
+      const bx = hero.x - hero.facing * 1.15;
+      burst(bx, 0.35, big ? 18 : 10, big ? 3.2 : 2.2, [0.55, 0.85, 0.25]);
+      burst(bx, 0.3, big ? 8 : 4, 1.2, [0.35, 0.6, 0.15]);
+      popText(bx, 1.2, big ? '*BRRRAAAPP*' : pick(['*pfffrt*', '*toot*', '*prrrp*', 'oops.']), '#9fe25a', big);
+    }
+  } else { hero.idleT = 0; hero.fartT = 4; }
   updateCheckpoint();
 }
 
@@ -2843,7 +2857,7 @@ function snapshot() {
     charged: disc.charged, charging: disc.charging, charge: disc.charge, pierce: disc.pierce, caught: disc.caught,
     gold: G.gold, valor: G.valor, stage: G.stage, stageName: (STAGES[G.stage] || {}).name,
     enemies: G.enemies.filter(e => !e.dead).length, totalEnemies: G.enemies.length,
-    dead: hero.dead, win: G.win, length: G.length, dashT: hero.dashT, dashCool: hero.dashCool, slideT: hero.slideT, slides: G.slides || 0, warpT: G.warpT, warpCd: G.warpCd, warpOn: G.warpOn, warps: G.warps,
+    dead: hero.dead, win: G.win, length: G.length, dashT: hero.dashT, dashCool: hero.dashCool, slideT: hero.slideT, slides: G.slides || 0, farts: G.farts || 0, warpT: G.warpT, warpCd: G.warpCd, warpOn: G.warpOn, warps: G.warps,
     aimX: hero.aimX, aimY: hero.aimY, camX: G.camX, camY: G.camY,
     introPhase: intro.phase, introT: intro.t, ratVisible: intro.ratVisible, ratScale: intro.ratScale,
     mounted: mounted(), walrus: walrus.state, grit: walrus.grit, earn: walrus.earn, walrusX: walrus.x,

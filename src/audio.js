@@ -126,6 +126,19 @@ const Snd = {
   prof() { this.tone(520, 0.12, 'square', 0.06, 900); setTimeout(() => this.tone(700, 0.12, 'square', 0.06, 1200), 120); setTimeout(() => this.tone(260, 0.4, 'sawtooth', 0.06, 80), 260); this.noise(0.3, 0.08, 3000, 'highpass'); },
   squeak() { this.tone(1400, 0.09, 'square', 0.05, 2200); setTimeout(() => this.tone(1900, 0.14, 'square', 0.05, 1100), 90); },
   boing() { this.tone(160, 0.35, 'sine', 0.12, 520); this.tone(320, 0.2, 'triangle', 0.05, 900); },
+  // Garf's idle fart: a wobbling low buzz with a breathy tail
+  fart(big) {
+    const c = this._out(); if (!c) return;
+    const t = c.currentTime, d = big ? 0.75 : 0.45;
+    const o = c.createOscillator(), g = c.createGain(), lfo = c.createOscillator(), lg = c.createGain(), f = c.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(big ? 95 : 120, t); o.frequency.exponentialRampToValueAtTime(big ? 55 : 70, t + d);
+    lfo.frequency.value = big ? 23 : 31; lg.gain.value = big ? 30 : 22; lfo.connect(lg); lg.connect(o.frequency);
+    f.type = 'lowpass'; f.frequency.value = 700;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(big ? 0.22 : 0.16, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(f); f.connect(g); g.connect(c.destination);
+    o.start(t); lfo.start(t); o.stop(t + d + 0.05); lfo.stop(t + d + 0.05);
+    this.noise(0.12, 0.05, 500, 'lowpass');
+  },
   // time warp: a falling pitch sweep, then a deep tick-tock while it lasts
   warp() { this.tone(900, 0.5, 'sine', 0.09, 120); this.tone(450, 0.6, 'triangle', 0.05, 60); },
   tick(hi) { this.tone(hi ? 1400 : 1000, 0.04, 'square', 0.035, hi ? 1300 : 900); },

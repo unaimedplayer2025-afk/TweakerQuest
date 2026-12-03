@@ -447,7 +447,10 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
     if (w1.warps === 1 && w1.warpT > 2 && w1.warpCd > 10 && w1.fx && !w2.warpOn && w2.warpT === 0) pass('ROLEZ Time Warp on charged throw, T toggles', JSON.stringify(w1));
     else fail('ROLEZ Time Warp', JSON.stringify({ w1, w2 }));
     await ap.evaluate(() => { const d = window.__dbg; d.G.warpCd = 0; d.G.warpT = 0; });
-    await ap.waitForTimeout(1500);
+    // idle on Garf: he farts after about 4 seconds of standing still
+    await ap.evaluate(() => { const d = window.__dbg; if (!d.snapshot().mounted) d.ride(); d.hero.invT = 999; d.hero.vx = 0; });
+    const farted = await ap.waitForFunction(() => window.__dbg.snapshot().farts > 0, null, { timeout: 9000 }).then(() => true).catch(() => false);
+    if (farted) pass('Garf farts when idle', 'farts=' + (await ap.evaluate(() => window.__dbg.snapshot().farts))); else fail('Garf idle fart', JSON.stringify(await ap.evaluate(() => { const s = window.__dbg.snapshot(); return { mounted: s.mounted, vx: s.vx, onGround: s.onGround }; })));
     // Purple Peeper: no hand weapon, fires a red eye laser that hurts
     await ap.evaluate(() => { const d = window.__dbg; d.G.noAntics = true; d.hero.invT = 0; d.hero.hp = d.hero.maxHp; d.tp(26); });
     const zapped = await ap.waitForFunction(() => (window.__dbg.G.peeperZaps || 0) > 0, null, { timeout: 20000 }).then(() => true).catch(() => false);
