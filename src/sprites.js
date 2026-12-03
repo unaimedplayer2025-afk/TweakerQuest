@@ -298,6 +298,16 @@ function drawMount(ctx, p, f, mode = 'walk') {
   // toxic rim light along the belly
   ctx.save(); blob(); ctx.clip();
   ell(ctx, -0.1, 0.06, 0.95, 0.14); ctx.fillStyle = 'rgba(93,255,58,0.22)'; ctx.fill(); ctx.restore();
+  // a combat knife tucked under the body chains, handle up, blade down along the flank
+  ctx.save(); ctx.translate(-0.22, 0.6); ctx.rotate(-0.42);
+  path(ctx, [[-0.035, 0.0], [0.035, 0.0], [0.03, -0.3], [0.0, -0.4], [-0.03, -0.3]]); fillStroke(ctx, lin(ctx, -0.03, 0, 0.03, -0.3, [[0, '#f0f4f8'], [0.5, '#9aa2ac'], [1, '#4a5058']]), LW * 0.6);
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 0.008; ctx.beginPath(); ctx.moveTo(-0.012, -0.02); ctx.lineTo(-0.008, -0.32); ctx.stroke();
+  ctx.strokeStyle = 'rgba(30,34,40,0.6)'; ctx.lineWidth = 0.006; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(0.03, -0.03 - i * 0.04); ctx.lineTo(0.015, -0.05 - i * 0.04); ctx.stroke(); } // serrated spine
+  path(ctx, [[-0.075, 0.0], [0.075, 0.0], [0.07, 0.03], [-0.07, 0.03]]); fillStroke(ctx, '#3a3e44', LW * 0.5); // guard
+  path(ctx, [[-0.03, 0.03], [0.03, 0.03], [0.032, 0.2], [-0.032, 0.2]]); fillStroke(ctx, lin(ctx, -0.03, 0.2, 0.03, 0.03, [[0, '#6a4424'], [1, '#2e1c0e']]), LW * 0.5);
+  ctx.strokeStyle = '#1a1008'; ctx.lineWidth = 0.008; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(-0.03, 0.05 + i * 0.03); ctx.lineTo(0.03, 0.065 + i * 0.03); ctx.stroke(); } // grip wrap
+  ell(ctx, 0, 0.215, 0.04, 0.025); fillStroke(ctx, '#8a9098', LW * 0.5); // pommel
+  ctx.restore();
   // chains wrapped around the body
   chainLinks(ctx, [[-0.4, 0.82], [-0.3, 0.4, -0.1, 0.07]], 0.045);
   chainLinks(ctx, [[0.55, 1.03], [0.3, 0.62, 0.0, 0.58], [-0.45, 0.52, -0.9, 0.3]], 0.045);

@@ -154,6 +154,7 @@ function buildDisc(scale = 1) {
   let whirl = 0;
   g.userData.tick = (dt, fast = 0) => {
     whirl += dt * fast * 6;
+    if (typeof G !== 'undefined' && G.warpT > 0) whirl -= dt * 9; // hands spin backwards while time is warped
     const now = new Date(), s = now.getSeconds(), mi = now.getMinutes() + s / 60, h = (now.getHours() % 12) + mi / 60;
     secH.rotation.z = -(s / 60) * Math.PI * 2 - whirl * 4;
     minH.rotation.z = -(mi / 60) * Math.PI * 2 - whirl;
@@ -337,7 +338,7 @@ const G = {
   mode: 'title', stage: 0, gold: 0, valor: 0, time: 0,
   enemies: [], platforms: [], shake: 0, hitStop: 0, msgT: 0,
   camX: 3, camY: 2.8, length: 80, deadT: 0, win: false, loaded: false,
-  golemStats: {}, profStats: {}, santaStats: {}, catStats: {}, mechStats: {}, score: 0, lives: 3, nextLife: 20000, slime: 0, cp: null, cpX: 0, cpHit: false, cpMesh: null, gateMsgT: 0,
+  warpT: 0, warpCd: 0, warpOn: true, warps: 0, warpTick: 0, golemStats: {}, profStats: {}, santaStats: {}, catStats: {}, mechStats: {}, score: 0, lives: 3, nextLife: 20000, slime: 0, cp: null, cpX: 0, cpHit: false, cpMesh: null, gateMsgT: 0,
   hi: (() => { try { return +localStorage.getItem('tq-hi') || 0; } catch (e) { return 0; } })(),
 };
 
@@ -471,6 +472,7 @@ function hud() {
 
 function clearStage() {
   dotBeams.length = 0;
+  G.warpT = 0; G.warpCd = 0; const wf = document.getElementById('warpFx'); if (wf) wf.classList.remove('on');
   if (stageRoot) {
     scene.remove(stageRoot);
     stageRoot.traverse(o => {
@@ -1843,6 +1845,29 @@ function aimDir() {
   return { x: hero.aimX, y: hero.aimY };
 }
 
+// ROLEZ TIME WARP: a charged shield throw slows every enemy and hazard to a crawl for a few seconds
+const WARP_TIME = 3.2, WARP_CD = 12, WARP_K = 0.25;
+function startWarp() {
+  if (!G.warpOn || G.warpCd > 0 || G.warpT > 0) return;
+  G.warpT = WARP_TIME; G.warpCd = WARP_CD; G.warps++; G.warpTick = 0;
+  Snd.warp(); popText(hero.x, hero.y + 2.3, 'TIME WARP!', '#8fd0ff', true);
+  document.getElementById('warpFx').classList.add('on');
+}
+function updateWarp(dt) {
+  if (G.warpT > 0) {
+    G.warpT = Math.max(0, G.warpT - dt);
+    G.warpTick -= dt; if (G.warpTick <= 0) { G.warpTick = 0.5; Snd.tick((G.warps + Math.floor(G.warpT * 2)) % 2 === 0); }
+    if (G.warpT <= 0) { document.getElementById('warpFx').classList.remove('on'); popText(hero.x, hero.y + 2.3, 'TIME RESUMES', '#8fd0ff'); }
+  } else G.warpCd = Math.max(0, G.warpCd - dt);
+  const el = document.getElementById('warp');
+  const txt = !G.warpOn ? 'OFF (T)' : G.warpT > 0 ? 'ACTIVE' : G.warpCd > 0 ? Math.ceil(G.warpCd) + 's' : 'READY';
+  if (el.textContent !== txt) { el.textContent = txt; el.className = !G.warpOn ? 'off' : (G.warpCd > 0 && G.warpT <= 0) ? 'cool' : ''; }
+}
+function toggleWarp() {
+  G.warpOn = !G.warpOn;
+  if (!G.warpOn && G.warpT > 0) { G.warpT = 0; document.getElementById('warpFx').classList.remove('on'); }
+  popText(hero.x, hero.y + 2.3, G.warpOn ? 'TIME WARP ON' : 'TIME WARP OFF', '#8fd0ff');
+}
 function throwDisc(charge) {
   if (disc.state !== 'held' || hero.dead || G.mode !== 'play') return false;
   const cost = charge >= 0.35 ? 12 : 6;
@@ -1853,6 +1878,7 @@ function throwDisc(charge) {
   const speed = charged ? 26 : 22;
   disc.state = 'fly'; disc.t = 0; disc.hits = new Set();
   disc.charged = charged; disc.pierce = charged; disc.caught = false;
+  if (charged) startWarp();
   disc.x = handX() + dir.x * 0.35; disc.y = handY() + dir.y * 0.25;
   disc.vx = dir.x * speed; disc.vy = dir.y * speed;
   trailPos.length = 0;
@@ -2711,6 +2737,7 @@ function bindInput() {
   };
   addEventListener('keydown', (e) => {
     Snd.start();
+    if (e.code === 'KeyT' && G.mode === 'play') { toggleWarp(); e.preventDefault(); return; }
     if (e.code === 'KeyM') {
       const muted = Snd.toggleMute();
       document.getElementById('mute').textContent = muted ? '🔇' : '🔊';
@@ -2744,6 +2771,7 @@ function bindInput() {
     if (Date.now() - lastTouch < 900) return; // ignore the mouse event a phone fires after a tap
     Snd.start();
     if (G.mode !== 'play') { if (e.button === 0 && !(e.target.closest && (e.target.closest('#levels') || e.target.closest('#cutscene')))) retryOrAdvance(); return; }
+    if (e.target.closest && e.target.closest('#warpRow')) return;
     if (e.button === 0) { input.throwPressed = true; input.throw = true; }
     if (e.button === 2) { input.attackPressed = true; input.attack = true; }
   });
@@ -2759,6 +2787,8 @@ function bindInput() {
     if (G.mode !== 'play' && !(t.closest && (t.closest('#touch') || t.closest('#mute') || t.closest('#playBtn') || t.closest('#levels') || t.closest('#cutscene')))) retryOrAdvance();
   }, { passive: true });
   document.getElementById('playBtn').addEventListener('click', (e) => { e.stopPropagation(); Snd.start(); startGame(); });
+  // tap or click the WARP row to turn Time Warp on/off (phones have no T key)
+  document.getElementById('warpRow').addEventListener('click', (e) => { e.stopPropagation(); if (G.mode === 'play') toggleWarp(); });
   document.querySelectorAll('#levels button').forEach((b) => {
     const go = (e) => { e.preventDefault(); e.stopPropagation(); Snd.start(); startGame(+b.dataset.l); };
     b.addEventListener('click', go); b.addEventListener('touchend', go);
@@ -2813,7 +2843,7 @@ function snapshot() {
     charged: disc.charged, charging: disc.charging, charge: disc.charge, pierce: disc.pierce, caught: disc.caught,
     gold: G.gold, valor: G.valor, stage: G.stage, stageName: (STAGES[G.stage] || {}).name,
     enemies: G.enemies.filter(e => !e.dead).length, totalEnemies: G.enemies.length,
-    dead: hero.dead, win: G.win, length: G.length, dashT: hero.dashT, dashCool: hero.dashCool, slideT: hero.slideT, slides: G.slides || 0,
+    dead: hero.dead, win: G.win, length: G.length, dashT: hero.dashT, dashCool: hero.dashCool, slideT: hero.slideT, slides: G.slides || 0, warpT: G.warpT, warpCd: G.warpCd, warpOn: G.warpOn, warps: G.warps,
     aimX: hero.aimX, aimY: hero.aimY, camX: G.camX, camY: G.camY,
     introPhase: intro.phase, introT: intro.t, ratVisible: intro.ratVisible, ratScale: intro.ratScale,
     mounted: mounted(), walrus: walrus.state, grit: walrus.grit, earn: walrus.earn, walrusX: walrus.x,
@@ -3089,9 +3119,11 @@ function step(dt) {
     updateHero(dt);
     updateAttack(dt);
     updateDisc(dt);
-    updateEnemies(dt);
+    updateWarp(dt);
+    const edt = G.warpT > 0 ? dt * WARP_K : dt; // enemy time
+    updateEnemies(edt);
     updateSlimes(dt);
-    updateHazards(dt); updateDotBeams(dt);
+    updateHazards(edt); updateDotBeams(edt);
     updateDying(dt);
     updateWalrus(dt);
     checkAdvance();

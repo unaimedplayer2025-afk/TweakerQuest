@@ -93,12 +93,16 @@ The High Orbit boss (formerly Sir Shields-a-Lot). A hulking gunmetal war-mech bu
 - **Triple stomp**: three stomps, each sending shockwaves along the ground
 - **Lightning volley**: a fan of purple plasma orbs
 
+## ROLEZ Time Warp
+Throw the shield fully charged and the watch bends time: every enemy, boss and projectile slows to a quarter speed for about 3 seconds while you keep moving at full speed. The screen tints blue, a deep tick-tock plays and the watch hands spin backwards. It recharges in 12 seconds (the WARP line in the HUD shows READY or the countdown). Press T, or tap the WARP line on a phone, to turn it on or off.
+
 ## Riding Garf
 Garf got more agile:
 - **Faster and snappier:** higher top speed, quicker acceleration, and turning around bites hard with a little skid of dust instead of a slow drift.
 - **Belly slide:** while running, tap Down to whoosh along on his slimy belly. It plows through enemies (26 damage, bosses take 14), you're briefly untouchable, and it costs a bit of steam. Jump out of a slide to keep the speed (SLIDE JUMP!).
 - **Tusk charge:** dashing on Garf is longer and faster than on foot.
 - **Gallop:** a bouncier blubber bob and a faster walk cycle when he runs.
+- **Knife:** a serrated combat knife is tucked into the chains on his flank.
 
 ## Laser dots
 Every laser in the game (the Peeper's eye, Stevie Tripod's headband, Santa's candy cane and Major Glare's eye) now fires as a rapid stream of glowing dots racing along the line instead of a solid beam. Santa's dots alternate red and white.

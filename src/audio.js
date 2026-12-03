@@ -68,9 +68,9 @@ const Snd = {
   update(dt) {
     const fade = 1.4;
     const tracks = [
-      [this.titleAud, this.musicMode === 'title' ? 0.46 : 0],
-      [this.gameAud, this.musicMode === 'game' && !(this.boss && this.bossAud && !this.bossAud._dead) ? 0.42 : 0],
-      [this.bossAud, this.musicMode === 'game' && this.boss ? 0.36 : 0],
+      [this.titleAud, this.musicMode === 'title' ? 0.35 : 0],
+      [this.gameAud, this.musicMode === 'game' && !(this.boss && this.bossAud && !this.bossAud._dead) ? 0.32 : 0],
+      [this.bossAud, this.musicMode === 'game' && this.boss ? 0.27 : 0],
     ];
     for (const [a, vol] of tracks) {
       if (!a || a._dead) continue;
@@ -126,6 +126,9 @@ const Snd = {
   prof() { this.tone(520, 0.12, 'square', 0.06, 900); setTimeout(() => this.tone(700, 0.12, 'square', 0.06, 1200), 120); setTimeout(() => this.tone(260, 0.4, 'sawtooth', 0.06, 80), 260); this.noise(0.3, 0.08, 3000, 'highpass'); },
   squeak() { this.tone(1400, 0.09, 'square', 0.05, 2200); setTimeout(() => this.tone(1900, 0.14, 'square', 0.05, 1100), 90); },
   boing() { this.tone(160, 0.35, 'sine', 0.12, 520); this.tone(320, 0.2, 'triangle', 0.05, 900); },
+  // time warp: a falling pitch sweep, then a deep tick-tock while it lasts
+  warp() { this.tone(900, 0.5, 'sine', 0.09, 120); this.tone(450, 0.6, 'triangle', 0.05, 60); },
+  tick(hi) { this.tone(hi ? 1400 : 1000, 0.04, 'square', 0.035, hi ? 1300 : 900); },
   thwoop() { this.tone(500, 0.18, 'sine', 0.1, 120); this.noise(0.08, 0.08, 900, 'lowpass'); },
   yawn() { this.tone(330, 0.6, 'sine', 0.05, 200); },
   bonk() { this.tone(900, 0.06, 'square', 0.05, 300); this.noise(0.05, 0.08, 2000, 'bandpass'); },

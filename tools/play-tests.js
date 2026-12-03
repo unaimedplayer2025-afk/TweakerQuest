@@ -437,6 +437,17 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
     const after = await ap.evaluate(() => window.__dbg.antics);
     if (gag > 0 && okW && died === 1 && after.dying === 0) pass('enemy gags, joke weapons, comedic death', kinds.join(','));
     else fail('enemy antics', JSON.stringify({ gag, kinds, died, after }));
+    // ROLEZ Time Warp: a charged throw slows enemies; cooldown blocks a second warp; T toggles it off
+    await ap.evaluate(() => { const d = window.__dbg; d.G.warpCd = 0; d.G.warpT = 0; d.G.warpOn = true; d.hero.sta = 100; });
+    await ap.keyboard.down('KeyF'); await ap.waitForTimeout(600); await ap.keyboard.up('KeyF'); await ap.waitForTimeout(120);
+    const w1 = await ap.evaluate(() => { const s = window.__dbg.snapshot(); return { warps: s.warps, warpT: s.warpT, warpCd: s.warpCd, fx: document.getElementById('warpFx').classList.contains('on'), hud: document.getElementById('warp').textContent }; });
+    await ap.keyboard.press('KeyT');
+    const w2 = await ap.evaluate(() => { const s = window.__dbg.snapshot(); return { warpOn: s.warpOn, warpT: s.warpT, hud: document.getElementById('warp').textContent }; });
+    await ap.keyboard.press('KeyT');
+    if (w1.warps === 1 && w1.warpT > 2 && w1.warpCd > 10 && w1.fx && !w2.warpOn && w2.warpT === 0) pass('ROLEZ Time Warp on charged throw, T toggles', JSON.stringify(w1));
+    else fail('ROLEZ Time Warp', JSON.stringify({ w1, w2 }));
+    await ap.evaluate(() => { const d = window.__dbg; d.G.warpCd = 0; d.G.warpT = 0; });
+    await ap.waitForTimeout(1500);
     // Purple Peeper: no hand weapon, fires a red eye laser that hurts
     await ap.evaluate(() => { const d = window.__dbg; d.G.noAntics = true; d.hero.invT = 0; d.hero.hp = d.hero.maxHp; d.tp(26); });
     const zapped = await ap.waitForFunction(() => (window.__dbg.G.peeperZaps || 0) > 0, null, { timeout: 20000 }).then(() => true).catch(() => false);
