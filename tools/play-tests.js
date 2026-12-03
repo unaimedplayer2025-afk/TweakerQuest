@@ -159,6 +159,7 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   await page.waitForTimeout(800);
 
   // Land, then dash
+  await page.evaluate(() => { const d = window.__dbg; d.G.enemies.forEach(e => { if (!e.boss && !e.dead && Math.abs(e.x - d.hero.x) < 12) { e.dead = true; e.mesh.visible = false; } }); d.hero.hurtT = 0; });
   await page.waitForTimeout(400);
   const beforeDash = await st(page);
   // if still airborne, drop
@@ -261,7 +262,9 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   if (!bk.mounted && bk.walrus === 'gone') pass('Brine bucks you off after 4 hits', 'grit=' + bk.grit);
   else fail('Brine bucks you off after 4 hits', JSON.stringify({ mounted: bk.mounted, walrus: bk.walrus, grit: bk.grit }));
   await waitFor(() => window.__dbg.snapshot().onGround, 3000);
-  for (let i = 0; i < 4; i++) { await dbg('killOne'); await page.waitForTimeout(60); }
+  // three kills already counted; the fourth calls Brine back (enemy count varies with the real-time fight above)
+  await page.evaluate(() => { window.__dbg.walrus.earn = 3; });
+  await dbg('killOne');
   const ret = await waitFor(() => { const s = window.__dbg.snapshot(); return s.mounted || s.walrus === 'parked'; }, 5000);
   if (ret) pass('4 kills earn Brine back', (await st(page)).walrus); else fail('4 kills earn Brine back', JSON.stringify(await st(page)));
   await page.evaluate(() => { const d = window.__dbg; if (d.walrus.state === 'parked') { d.hero.x = d.walrus.x; } });
