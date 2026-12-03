@@ -81,8 +81,8 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
 
   await page.waitForTimeout(200);
   await page.keyboard.press('Space');
-  await page.waitForTimeout(80);
-  const t3 = await st(page);
+  const t3 = await page.waitForFunction(() => { const s = window.__dbg.snapshot(); return (s.vy > 2 || s.y > 0.3) ? s : null; }, null, { timeout: 1500, polling: 'raf' })
+    .then(h => h.jsonValue()).catch(() => st(page));
   if (t3.vy > 2 || t3.y > 0.3) pass('tap jump', 'y=' + t3.y.toFixed(2) + ' vy=' + t3.vy.toFixed(2));
   else fail('tap jump', JSON.stringify({ y: t3.y, vy: t3.vy }));
   await page.waitForTimeout(700);

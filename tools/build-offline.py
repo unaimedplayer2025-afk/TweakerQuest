@@ -1,0 +1,20 @@
+import base64, re, subprocess, sys, os, shutil
+src = sys.argv[1]; out = sys.argv[2]
+work = '/tmp/offline-work'
+shutil.rmtree(work, ignore_errors=True); shutil.copytree(src, work, ignore=shutil.ignore_patterns('*.zip','preview*'))
+def datauri(rel):
+    b = open(os.path.join(work, rel.lstrip('./')), 'rb').read()
+    return 'data:image/jpeg;base64,' + base64.b64encode(b).decode()
+# inline scene images into scenery.js
+p = os.path.join(work, 'src/scenery.js'); s = open(p).read()
+s = re.sub(r"'(\./assets/bg/scenes/[a-z]+\.jpg)'", lambda m: "'" + datauri(m.group(1)) + "'", s)
+open(p, 'w').write(s)
+subprocess.run(['/tmp/pw/node_modules/.bin/esbuild', os.path.join(work, 'src/main.js'), '--bundle', '--format=iife', '--minify',
+  '--alias:three=' + os.path.join(work, 'vendor/three/three.module.min.js'), '--outfile=' + os.path.join(work, 'bundle.js'), '--log-level=warning'], check=True)
+js = open(os.path.join(work, 'bundle.js')).read().replace('</script', '<\\/script')
+h = open(os.path.join(work, 'index.html')).read()
+h = h.replace("url('./assets/bg/scenes/title.jpg')", "url('" + datauri('./assets/bg/scenes/title.jpg') + "')")
+h = re.sub(r'<script type="importmap">.*?</script>\n?', '', h, flags=re.S)
+h = h.replace('<script type="module" src="./src/main.js"></script>', '<script>\n' + js + '\n</script>')
+open(out, 'w').write(h)
+print(out, round(len(h)/1e6, 2), 'MB')
