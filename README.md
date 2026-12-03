@@ -2,7 +2,7 @@
 
 **Nothing works. Fix it with violence.**
 
-A side-scrolling action platformer in the browser (Three.js). You play a one-eyed orb robot riding **Brine**, a chained walrus that drips toxic slime. You hurl a bladed shield on a chain, gore enemies with tusk combos, blast slime, and fight your way from a storm-wrecked harbor up to the Wyrmageddon's nest in orbit.
+A side-scrolling action platformer in the browser (Three.js). You play a one-eyed orb robot riding **Brine**, a chained walrus that drips toxic slime. You hurl a bladed shield on a chain, gore enemies with tusk combos, blast slime, and fight your way from a storm-wrecked harbor up to Doomslab, the iron giant waiting in orbit.
 
 ## Controls
 
@@ -24,7 +24,7 @@ A side-scrolling action platformer in the browser (Three.js). You play a one-eye
   2. Launch Pad: **Clawmando**, a commando cyborg cat
   3. The Crystal Deep: **Santa Claws 9000**, a towering cyborg Santa
   4. High Orbit: **Sir Shields-a-Lot**, a giant rusted orb mech
-  5. The Drifting Wreck: **Wyrmageddon**, the final boss
+  5. The Drifting Wreck: **Doomslab**, the final boss
 - You start with **3 lives** and get an extra one every 20,000 points. Your best score is saved in the browser
 
 ## Stages
@@ -33,7 +33,7 @@ A side-scrolling action platformer in the browser (Three.js). You play a one-eye
 2. **Launch Pad #1**: a rusted rocket graveyard at sunset. Liftoff is still tomorrow
 3. **The Crystal Deep**: a glowing cavern city with waterfalls, crystals and giant mushrooms
 4. **High Orbit**: floating rock above the planet, with an asteroid belt drifting past
-5. **The Drifting Wreck**: a shipwreck island in deep space, home of **Wyrmageddon** (final boss)
+5. **The Drifting Wreck**: a shipwreck island in deep space, home of **Doomslab** (final boss)
 
 ## How the art works
 
@@ -101,3 +101,14 @@ Nothing works. Fix it with violence.
 - **Trash talk:** speech bubbles with taunts while they fight you.
 - **Joke weapons:** rats and crabs throw wrench boomerangs, snakes and slimes fire plungers that stick to your face (THWOOP), beetles and bugs lob exploding fruitcakes that bounce once, and spiders, mantises and lizards swing Gerald the rubber chicken.
 - **Dramatic deaths:** enemies get launched into the sky ("WORTH IT!"), flattened like pancakes, faint, or float away as ghosts.
+
+## Doomslab (final boss)
+A towering iron golem of angular slab armour with a skull mask, glowing blue eyes, red crests, back spikes and a huge blade for an arm.
+- **Ground shock:** raises the crackling blade, drives it into the floor, and sends electric shock waves racing both ways. Jump them.
+- **The swarm:** his chest doors swing open and a hive of spider bots pours out and chases you. Smash them with combos, the ROLEZ shield or by dashing.
+- **Slab quake:** a huge stomp shakes iron slabs loose from above. Watch the shadows.
+- **Ankle sweep:** a low blade sweep across the floor. Jump it.
+- **Finale:** he falls apart in a chain of explosions and a white flash.
+- **Cutscene:** the first time you walk up to him in a run, a full-screen video plays (`video/boss-cutscene.mp4`). Press any key or tap to skip.
+
+(Wyrmageddon the dragon is benched for now and stays in the code.)

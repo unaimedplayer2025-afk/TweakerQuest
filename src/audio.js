@@ -74,7 +74,7 @@ const Snd = {
     ];
     for (const [a, vol] of tracks) {
       if (!a || a._dead) continue;
-      const target = (!this.muted && this.unlocked) ? vol : 0;
+      const target = (!this.muted && this.unlocked && !this.quiet) ? vol : 0;
       if (a.volume < target) a.volume = Math.min(target, a.volume + dt * fade * Math.max(target, 0.4));
       else if (a.volume > target) a.volume = Math.max(target, a.volume - dt * fade * 0.5);
       if (target > 0.01 && a.paused && this.unlocked && !this.muted) {

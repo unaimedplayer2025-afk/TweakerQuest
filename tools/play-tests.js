@@ -366,12 +366,22 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
     { stage: 1, name: 'Clawmando', stats: 'catStats', moves: ['pills', 'pounce', 'hairball', 'laser'], intro: /CLAWMANDO/ },
     { stage: 2, name: 'Santa Claws 9000', stats: 'santaStats', moves: ['bombs', 'laser', 'slash', 'slam', 'drones'], intro: /SANTA CLAWS/ },
     { stage: 3, name: 'Sir Shields-a-Lot', stats: 'mechStats', moves: ['beam', 'shield', 'stomp', 'volley'], intro: /SHIELDS-A-LOT/ },
-    { stage: 4, name: 'Wyrmageddon' },
+    { stage: 4, name: 'Doomslab', stats: 'golemStats', moves: ['stab', 'swarm', 'quake', 'sweep'], intro: /DOOMSLAB/, cutscene: true },
   ];
   for (const L of lineup) {
     const info = await bp.evaluate((i) => { const d = window.__dbg; d.loadStage(i); const b = d.G.enemies.find(e => e.boss); d.hero.invT = 99; d.tp(Math.max(3, b.x - 9)); return { name: b.name }; }, L.stage);
     if (info.name !== L.name) { fail('level ' + (L.stage + 1) + ' boss', info.name + ' != ' + L.name); continue; }
     if (!L.stats) { pass('level ' + (L.stage + 1) + ' boss', info.name); continue; }
+    if (L.cutscene) {
+      const shown = await bp.waitForFunction(() => document.getElementById('cutscene').classList.contains('on') && window.__dbg.snapshot().mode === 'cutscene', null, { timeout: 4000 }).then(() => true).catch(() => false);
+      await bp.waitForTimeout(1200);
+      const playing = await bp.evaluate(() => { const v = document.getElementById('cutVid'); return { t: v.currentTime, err: v.error && v.error.code }; });
+      await bp.screenshot({ path: PATH.join(SHOT, 'cutscene.png') });
+      await bp.keyboard.press('KeyJ');
+      const back = await bp.waitForFunction(() => !document.getElementById('cutscene').classList.contains('on') && window.__dbg.snapshot().mode === 'play', null, { timeout: 2000 }).then(() => true).catch(() => false);
+      if (shown && back && playing.t > 0.3) pass('final boss cutscene plays and skips', 'video t=' + playing.t.toFixed(2));
+      else fail('final boss cutscene', JSON.stringify({ shown, back, playing }));
+    }
     const intro = await bp.waitForFunction((re) => new RegExp(re).test(document.getElementById('msg').textContent), L.intro.source, { timeout: 4000 }).then(() => true).catch(() => false);
     const all = await bp.waitForFunction(([k, m]) => { const s = window.__dbg.G[k]; return m.every(x => s[x]); }, [L.stats, L.moves], { timeout: 26000 }).then(() => true).catch(() => false);
     await bp.screenshot({ path: PATH.join(SHOT, 'boss-' + (L.stage + 1) + '.png') });

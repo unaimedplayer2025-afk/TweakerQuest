@@ -177,6 +177,7 @@ const KINDS = {
   cat:            { w: 5.0,  hp: 400,dmg: 18, spd: 1.6, valor: 35, gold: 110,name: 'Clawmando' },
   mech:           { w: 5.6,  hp: 460,dmg: 20, spd: 1.1, valor: 40, gold: 130,name: 'Sir Shields-a-Lot' },
   drone:          { w: 1.05, hp: 14, dmg: 9,  spd: 3.4, valor: 1,  gold: 2,  name: 'Reindeer Drone', fly: true },
+  golem:          { w: 6.2,  hp: 560,dmg: 22, spd: 1.2, valor: 90, gold: 280,name: 'Doomslab', boss: true },
   'fire-drake':   { w: 5.4,  hp: 220,dmg: 22, spd: 1.35,valor: 80, gold: 250,name: 'Wyrmageddon', boss: true, fly: true },
 };
 for (const [key, k] of Object.entries(KINDS)) { k.file = 'spr:' + key; k.h = k.w; }
@@ -255,7 +256,7 @@ const STAGES = [
     ],
   },
   {
-    id: 'wreck', theme: 'wreck', name: 'THE DRIFTING WRECK', sub: 'SOMETHING BIG IS NESTING',
+    id: 'wreck', theme: 'wreck', name: 'THE DRIFTING WRECK', sub: 'SOMETHING BIG IS WAKING UP',
     length: 54,
     platforms: [
       { x: 10, y: 2.0, w: 3.6, h: 0.4 }, { x: 18, y: 3.8, w: 3.2, h: 0.35 },
@@ -265,7 +266,8 @@ const STAGES = [
       { kind: 'lizard', x: 10 }, { kind: 'demon', x: 16 },
       { kind: 'pink-drake', x: 22, y: 4.8 },
     ],
-    boss: { kind: 'fire-drake', x: 38, y: 1.6 },
+    // Wyrmageddon is benched for now: boss: { kind: 'fire-drake', x: 38, y: 1.6 },
+    boss: { kind: 'golem', x: 40 },
   },
 ];
 
@@ -313,7 +315,7 @@ const G = {
   mode: 'title', stage: 0, gold: 0, valor: 0, time: 0,
   enemies: [], platforms: [], shake: 0, hitStop: 0, msgT: 0,
   camX: 3, camY: 2.8, length: 80, deadT: 0, win: false, loaded: false,
-  profStats: {}, santaStats: {}, catStats: {}, mechStats: {}, score: 0, lives: 3, nextLife: 20000, slime: 0, cp: null, cpX: 0, cpHit: false, cpMesh: null, gateMsgT: 0,
+  golemStats: {}, profStats: {}, santaStats: {}, catStats: {}, mechStats: {}, score: 0, lives: 3, nextLife: 20000, slime: 0, cp: null, cpX: 0, cpHit: false, cpMesh: null, gateMsgT: 0,
   hi: (() => { try { return +localStorage.getItem('tq-hi') || 0; } catch (e) { return 0; } })(),
 };
 
@@ -493,7 +495,7 @@ function spawnEnemy(spec) {
     hp, maxHp: hp, dmg: Math.round(k.dmg * (mini ? 1.4 : 1)), spd: k.spd, valor: k.valor * (mini ? 8 : 1), gold: k.gold * (mini ? 6 : 1),
     hurtT: 0, dead: false, fly, boss: !!k.boss || mini, mini, home: spec.x, homeY: y, homeY0: y, dir: Math.random() < 0.5 ? -1 : 1,
     kbT: 0, kbV: 0, atkT: 2.2, phase: '', announced: false,
-    prof: spec.kind === 'prof', santa: spec.kind === 'santa', cat: spec.kind === 'cat', mech: spec.kind === 'mech',
+    golem: spec.kind === 'golem', prof: spec.kind === 'prof', santa: spec.kind === 'santa', cat: spec.kind === 'cat', mech: spec.kind === 'mech',
   };
   G.enemies.push(e);
   return e;
@@ -911,6 +913,8 @@ function updateHazards(dt) {
       const dx = hero.x - h.x, dy = (hero.y + hero.h * 0.45) - h.y;
       if (dx * dx + dy * dy < (h.r2 || 1.0) + hero.w * 0.2) { if (h.dmg && hero.hurtT <= 0 && hero.invT <= 0 && hero.dashI <= 0 && !hero.dead && G.mode === 'play') { Snd.bonk(); popText(hero.x, hero.y + hero.h + 0.5, 'BONK!', '#d8dce2', true); } hurtHero(h.dmg || 16, h.x); }
       if (h.t > 1.9) done = true;
+    } else if (h.type === 'swarm' || h.type === 'ewave' || h.type === 'slab') {
+      done = updateGolemHazard(h, dt);
     } else if (h.type === 'fx') {
       if (h.owner && !h.owner.dead) h.mesh.position.x = h.owner.x + h.owner.dir * h.off;
       h.mesh.material.opacity = Math.max(0, 0.85 * (1 - h.t / h.life)); h.mesh.rotation.z += dt * 6 * (h.mesh.scale.x < 0 ? 1 : -1);
@@ -1177,6 +1181,254 @@ function updateProf(e, dt) {
     if (S.mode !== 'intro') e.mesh.material.color.setRGB(1, e.hurtT > 0 ? 0.45 : 1, e.hurtT > 0 ? 0.45 : 1);
   }
   bossBody(e, dt);
+}
+
+// ---------- DOOMSLAB (final boss): blade-stab ground shock, spider-bot swarm, falling slabs, low blade sweep ----------
+const GOLEM_MOVES = ['stab', 'swarm', 'quake', 'sweep'];
+function golemU(e) { return e.h / (4.45 * 1.06); }
+let boltTex = null;
+function makeBoltTex() {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 192; const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 150, 4, 64, 150, 90); g.addColorStop(0, 'rgba(160,210,255,0.8)'); g.addColorStop(1, 'rgba(60,120,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 192);
+  for (let k = 0; k < 4; k++) {
+    x.strokeStyle = k ? 'rgba(170,220,255,0.9)' : '#ffffff'; x.lineWidth = k ? 3 : 6; x.shadowColor = '#7ab8ff'; x.shadowBlur = 12;
+    x.beginPath(); let px = 64 + (k - 1.5) * 18, py = 192; x.moveTo(px, py);
+    while (py > 10) { py -= 14 + Math.random() * 18; px += (Math.random() - 0.5) * 34; x.lineTo(px, py); } x.stroke();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function electricWave(x, dir) {
+  if (!boltTex) boltTex = makeBoltTex();
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 1.9), new THREE.MeshBasicMaterial({ map: boltTex, color: 0xffffff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+  m.position.set(x, 0.95, 0.35); stageRoot.add(m);
+  hazards.push({ type: 'ewave', mesh: m, x, dir, t: 0 });
+}
+function fallingSlab(x) {
+  const g = new THREE.Group();
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.4, depthWrite: false }));
+  shadow.position.y = 0.08;
+  const rock = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.75, 0.5), new THREE.MeshStandardMaterial({ color: 0x3a3430, roughness: 0.9, metalness: 0.3 }));
+  rock.position.y = 11; rock.rotation.set(0.3, 0.4, Math.random());
+  g.add(shadow, rock); g.position.set(x, 0, 0.3); stageRoot.add(g);
+  hazards.push({ type: 'slab', mesh: g, x, t: 0, rock, shadow, vy: 0 });
+}
+function spawnSwarm(e, n) {
+  const P = PROPS.bot, N = 150;
+  const mat = new THREE.MeshBasicMaterial({ map: P.frames[0], transparent: true, alphaTest: 0.1, side: THREE.DoubleSide, depthWrite: false });
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(P.w, P.h), mat, N);
+  mesh.frustumCulled = false; stageRoot.add(mesh);
+  const bots = [];
+  const h = { type: 'swarm', mesh, bots, t: 0, owner: e, toSpawn: n, N, mat, dummy: new THREE.Object3D(), popped: 0 };
+  hazards.push(h); G.golemStats.bots = (G.golemStats.bots || 0) + n;
+  return h;
+}
+function updateSwarm(h, dt) {
+  const e = h.owner, u = golemU(e);
+  // the hive keeps spitting bots while the chest is open
+  if (h.toSpawn > 0 && e && !e.dead && e.chestOpen) {
+    const k = Math.min(h.toSpawn, Math.ceil(dt * 70));
+    for (let i = 0; i < k && h.bots.length < h.N; i++) {
+      h.bots.push({ x: e.x + e.dir * 0.2 * u + (Math.random() - 0.5) * 0.8 * u, y: e.y + 2.65 * u + (Math.random() - 0.5) * 0.4 * u, vx: e.dir * (2 + Math.random() * 7) + (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 7, t: 0, spd: 2.6 + Math.random() * 3.2, s: 0.7 + Math.random() * 0.6, alive: true, hop: Math.random() * 2 });
+      h.toSpawn--;
+    }
+  }
+  h.mat.map = PROPS.bot.frames[Math.floor(h.t * 14) % 2];
+  const D = h.dummy; let alive = 0;
+  const hitX = hero.x + hero.facing * (mounted() ? 1.3 : 0.8);
+  for (let i = 0; i < h.N; i++) {
+    const b = h.bots[i];
+    if (!b || !b.alive) { D.position.set(0, -50, 0); D.scale.set(0, 0, 0); D.updateMatrix(); h.mesh.setMatrixAt(i, D.matrix); continue; }
+    b.t += dt; alive++;
+    b.vy -= 22 * dt; b.y += b.vy * dt; b.x += b.vx * dt;
+    if (b.y <= 0) {
+      b.y = 0; b.vy = 0;
+      const want = Math.sign(hero.x - b.x) * b.spd * (Math.abs(hero.x - b.x) < 0.3 ? 0.2 : 1);
+      b.vx += (want + Math.sin(b.t * 9 + i) * 1.4 - b.vx) * Math.min(1, 6 * dt);
+      b.hop -= dt; if (b.hop <= 0) { b.hop = 0.6 + Math.random() * 1.6; b.vy = 3 + Math.random() * 5; }
+    }
+    b.x = Math.max(0.5, Math.min(G.length - 0.5, b.x));
+    // hero contact
+    const dx = hero.x - b.x, dy = (hero.y + 0.4) - b.y;
+    if (Math.abs(dx) < hero.w * 0.5 + 0.15 && Math.abs(dy) < 0.6) { if (hero.hurtT <= 0 && hero.invT <= 0 && hero.dashI <= 0 && !hero.dead) { hurtHero(5, b.x); b.alive = false; burst(b.x, b.y + 0.15, 5, 3, [1, 0.4, 0.2]); } }
+    // squashed by melee, slime or the shield
+    if (b.alive && atk.active > 0 && Math.abs(b.x - hitX) < 1.5 && Math.abs(b.y - hero.y) < 1.6) b.alive = false;
+    if (b.alive && disc.state !== 'held' && Math.hypot(b.x - disc.x, b.y + 0.15 - disc.y) < 0.85) b.alive = false;
+    if (b.alive && b.t > 9) b.alive = false;
+    if (!b.alive) { h.popped++; if (Math.random() < 0.5) burst(b.x, b.y + 0.15, 4, 3, [0.7, 0.9, 1]); if (h.popped % 4 === 0) { Snd.bonk(); addScore(10); } }
+    const fl = b.vx < 0 ? -1 : 1;
+    D.position.set(b.x, b.y + PROPS.bot.h * b.s * 0.5, 0.32 + (i % 7) * 0.002);
+    D.scale.set(fl * b.s, b.s, 1); D.rotation.set(0, 0, b.y > 0.05 ? b.vy * 0.04 * fl : 0); D.updateMatrix(); h.mesh.setMatrixAt(i, D.matrix);
+  }
+  h.mesh.instanceMatrix.needsUpdate = true;
+  h.alive = alive;
+  return h.toSpawn <= 0 && alive === 0 && h.t > 1;
+}
+function updateGolemHazard(h, dt) {
+  if (h.type === 'swarm') return updateSwarm(h, dt);
+  if (h.type === 'ewave') {
+    h.x += h.dir * 12 * dt;
+    h.mesh.position.x = h.x; h.mesh.scale.set((Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random() * 0.4), 0.8 + Math.random() * 0.45, 1); h.mesh.position.y = 0.95 * h.mesh.scale.y;
+    h.mesh.material.opacity = Math.max(0, 0.95 - h.t * 0.5);
+    if (Math.random() < 40 * dt) burst(h.x, 0.15, 1, 4, [0.6, 0.85, 1]);
+    if (hero.y < 0.6 && Math.abs(hero.x - h.x) < 0.8) hurtHero(18, h.x - h.dir);
+    return h.t > 1.6 || h.x < 0 || h.x > G.length;
+  }
+  if (h.type === 'slab') {
+    const fallAt = 0.75;
+    h.shadow.material.opacity = Math.min(0.55, 0.15 + h.t * 0.5); h.shadow.scale.x = 0.5 + Math.min(1, h.t / fallAt) * 0.6;
+    if (h.t > fallAt && !h.landed) {
+      h.vy -= 40 * dt; h.rock.position.y += h.vy * dt; h.rock.rotation.z += dt * 3;
+      if (h.rock.position.y <= 0.38) {
+        h.landed = true; h.rock.position.y = 0.38; h.lt = 0; Snd.land(); Snd.noise(0.25, 0.18, 300, 'lowpass'); G.shake = Math.max(G.shake, 0.3);
+        burst(h.x, 0.3, 14, 6, [0.5, 0.45, 0.4]);
+        if (Math.abs(hero.x - h.x) < 0.95 && hero.y < 1.4) hurtHero(16, h.x);
+      }
+    }
+    if (h.landed) { h.lt += dt; h.rock.material.opacity = 1; if (h.lt > 1.2) { h.rock.scale.multiplyScalar(Math.pow(0.02, dt)); } }
+    return h.landed && h.lt > 1.8;
+  }
+  return true;
+}
+// the pre-fight cutscene: full-screen video over the paused game, skippable with any key or a tap
+const CUTSCENE_SRC = 'video/boss-cutscene.mp4';
+function playCutscene(done) {
+  const box = document.getElementById('cutscene'), v = document.getElementById('cutVid');
+  const prev = G.mode; G.mode = 'cutscene'; G.cutsceneShown = (G.cutsceneShown || 0) + 1;
+  Snd.quiet = true; clearInput();
+  let finished = false;
+  const finish = () => {
+    if (finished) return; finished = true;
+    v.pause(); box.classList.remove('on');
+    removeEventListener('keydown', onKey, true); box.removeEventListener('pointerdown', finish);
+    Snd.quiet = false; clearInput();
+    if (G.mode === 'cutscene') G.mode = prev;
+    done();
+  };
+  const onKey = (ev) => { if (ev.code === 'KeyM') return; ev.preventDefault(); ev.stopImmediatePropagation(); finish(); };
+  addEventListener('keydown', onKey, true); box.addEventListener('pointerdown', finish);
+  v.onended = finish; v.onerror = finish;
+  if (!v.src) v.src = CUTSCENE_SRC;
+  v.currentTime = 0; v.muted = Snd.muted;
+  box.classList.add('on');
+  const p = v.play();
+  if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(finish); });
+  G.cutsceneSkip = finish;
+}
+function updateGolem(e, dt) {
+  const toward = hero.x - e.x, u = golemU(e);
+  e.pose = -1; e.chestOpen = false;
+  if (!e.announced) {
+    e.vx = 0;
+    if (Math.abs(toward) < 16 && !hero.dead && !G.seenCutscene && !G.noCutscene) {
+      G.seenCutscene = true;
+      playCutscene(() => {});
+    } else if (Math.abs(toward) < 16 && !hero.dead && G.mode === 'play') {
+      e.announced = true; e.st = { mode: 'intro', t: 3.6, i: 0, n: 0 };
+      Snd.roar(); Snd.alarm();
+      showMsg('DOOMSLAB HAS AWOKEN', 'Nothing works. Fix it with violence.', 3.6);
+      const fl = document.getElementById('flash'); fl.style.background = '#2a4aff'; fl.style.opacity = '0.5';
+      setTimeout(() => { fl.style.opacity = '0'; setTimeout(() => { fl.style.background = ''; }, 200); }, 160);
+      [0, 800, 1600].forEach((ms, k) => setTimeout(() => { if (!e.dead) { G.shake = Math.max(G.shake, 0.45 + k * 0.15); Snd.noise(0.4, 0.22, 200, 'lowpass'); Snd.land(); burst(e.x + (k - 1) * 1.2, 0.2, 18, 7, [0.6, 0.55, 0.5]); popText(e.x, e.y + e.h + 0.2 + k * 0.3, ['BOOM.', 'BOOM.', 'B O O M .'][k], '#8ab0ff', true); } }, ms));
+      setTimeout(() => { if (!e.dead) say(e, 'YOU DENTED MY MINIONS. I WILL DENT YOU.', 2.4); }, 2300);
+    }
+  } else {
+    const S = e.st;
+    const rage = e.hp < e.maxHp * 0.5 ? 1.35 : 1;
+    if (rage > 1 && !e.raged) { e.raged = true; Snd.roar(); G.shake = 0.6; say(e, 'SYSTEM: EXTREMELY ANNOYED.', 2); }
+    S.t -= dt * rage;
+    if (S.mode === 'intro') {
+      e.vx = 0; e.dir = Math.sign(toward) || e.dir; e.pose = Math.floor(G.time * 3) % 2 ? 6 : 0;
+      const k = 0.7 + 0.3 * Math.abs(Math.sin(G.time * 8)); e.mesh.material.color.setRGB(k, k, 1);
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 1.2; }
+    } else if (S.mode === 'walk') {
+      e.dir = Math.sign(toward) || e.dir;
+      e.vx = Math.abs(toward) < 3.5 ? -e.dir * e.spd * 0.5 : e.dir * e.spd * rage;
+      if (S.t <= 0) {
+        S.mode = GOLEM_MOVES[S.i++ % GOLEM_MOVES.length]; S.n = 0; S.face = e.dir;
+        S.t = { stab: 1.9, swarm: 3.2, quake: 2.0, sweep: 1.6 }[S.mode];
+        G.golemStats[S.mode] = (G.golemStats[S.mode] || 0) + 1;
+      }
+    } else if (S.mode === 'stab') {
+      // raise the blade (crackling), drive it into the floor, shock waves run both ways
+      e.vx = 0; e.dir = S.face;
+      const el = 1.9 - S.t, tipX = e.x + e.dir * 1.25 * u;
+      if (el < 0.75) {
+        e.pose = 6;
+        if (S.n === 0) { S.n = 1; Snd.charge(); say(e, 'GROUNDING YOU.', 1.0); }
+        if (Math.random() < 0.6) burst(e.x + e.dir * 1.4 * u, e.y + 4.1 * u, 1, 4, [0.6, 0.85, 1]);
+      } else {
+        e.pose = 5;
+        if (S.n === 1) {
+          S.n = 2; Snd.zap(); Snd.roar(); G.shake = Math.max(G.shake, 0.7); G.hitStop = Math.max(G.hitStop, 0.06);
+          burst(tipX, 0.2, 30, 9, [0.6, 0.85, 1]);
+          electricWave(tipX - 0.5, -1); electricWave(tipX + 0.5, 1);
+          if (Math.abs(hero.x - tipX) < 1.3 && hero.y < 2) hurtHero(22, tipX);
+        }
+        if (rage > 1 && S.n === 2 && el > 1.35) { S.n = 3; electricWave(tipX - 0.5, -1); electricWave(tipX + 0.5, 1); Snd.zap(); }
+      }
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 1.8; }
+    } else if (S.mode === 'swarm') {
+      // chest doors swing open and the hive pours out spider bots
+      e.vx = 0; e.dir = Math.sign(toward) || e.dir;
+      const el = 3.2 - S.t;
+      if (el > 0.3 && el < 2.6) { e.pose = 4; e.chestOpen = true; }
+      if (S.n === 0 && el > 0.3) { S.n = 1; Snd.alarm(); say(e, 'RELEASE THE MILLIONS.', 1.6); const live = hazards.filter(h => h.type === 'swarm').reduce((a, h) => a + (h.alive || 0) + h.toSpawn, 0); spawnSwarm(e, Math.max(30, Math.min(110, 140 - live))); }
+      if (e.chestOpen && Math.random() < 0.5) Snd.tone ? Snd.tone(1800 + Math.random() * 900, 0.03, 'square', 0.015) : 0;
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 2.2; }
+    } else if (S.mode === 'quake') {
+      // a huge stomp shakes slabs loose from the ceiling
+      e.dir = Math.sign(toward) || e.dir;
+      if (S.n === 0) { S.n = 1; e.vy = 9; Snd.jump(); }
+      e.vx = S.n === 1 ? e.dir * 1.5 : 0;
+      if (S.n === 1 && e.y <= 0 && e.vy <= 0 && S.t < 1.8) {
+        S.n = 2; G.shake = Math.max(G.shake, 0.8); Snd.roar(); Snd.noise(0.6, 0.25, 220, 'lowpass');
+        burst(e.x, 0.2, 30, 8, [0.6, 0.55, 0.5]);
+        const n = rage > 1 ? 6 : 5;
+        for (let k = 0; k < n; k++) setTimeout(() => { if (!e.dead && G.mode === 'play') fallingSlab(Math.max(1, Math.min(G.length - 1, hero.x + (k - (n - 1) / 2) * 1.9 + (Math.random() - 0.5) * 0.8))); }, k * 160);
+      }
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 1.8; }
+    } else if (S.mode === 'sweep') {
+      // low blade sweep across the floor: jump it
+      const el = 1.6 - S.t; e.dir = S.face;
+      if (el < 0.5) { e.vx = 0; if (S.n === 0) { S.n = 1; say(e, 'MIND YOUR ANKLES.', 1.0); Snd.charge(); } if (Math.random() < 0.5) burst(e.x + e.dir * 1.5 * u, 0.4, 1, 3, [1, 1, 1]); }
+      else if (el < 0.9) {
+        e.vx = (hero.x - e.x) * e.dir > 3 ? e.dir * 8 : 0; e.pose = 5;
+        if (S.n === 1 && el > 0.65) {
+          S.n = 2; Snd.dash(); Snd.throw(); G.shake = Math.max(G.shake, 0.3);
+          const arc = new THREE.Mesh(new THREE.RingGeometry(2.0, 2.9, 24, 1, -0.6, 1.2), new THREE.MeshBasicMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+          arc.position.set(e.x, 0.3, 0.45); arc.scale.set(e.dir, 0.45, 1); stageRoot.add(arc);
+          hazards.push({ type: 'fx', mesh: arc, t: 0, life: 0.3, owner: e, off: 0, oy: 0 });
+          const ahead = (hero.x - e.x) * e.dir;
+          if (ahead > -0.5 && ahead < 5.2 && hero.y < 1.1) hurtHero(20, e.x);
+        }
+      } else e.vx = 0;
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 1.6; }
+    }
+    if (S.mode !== 'intro') e.mesh.material.color.setRGB(1, e.hurtT > 0 ? 0.45 : 1, e.hurtT > 0 ? 0.45 : 1);
+  }
+  bossBody(e, dt);
+  const fr = FRAMES[KINDS[e.kind].file];
+  if (fr) e.mesh.material.map = fr[e.pose >= 0 ? e.pose : Math.floor(e.anim || 0) % 4];
+}
+function golemFinale(e) {
+  clearHazards();
+  e.mesh.visible = true; e.finale = true;
+  say({ x: e.x, y: e.y, h: e.h, dead: false }, 'SYSTEM: CRUMBLING.', 2.4);
+  for (let i = 0; i < 16; i++) setTimeout(() => {
+    burst(e.x + (Math.random() - 0.5) * 4, e.y + 0.5 + Math.random() * e.h * 0.9, 26, 10, i % 3 === 0 ? [0.6, 0.8, 1] : i % 3 === 1 ? [1, 0.5, 0.2] : [0.6, 0.55, 0.5]);
+    G.shake = Math.max(G.shake, 0.6); Snd.hit(); if (i % 3 === 0) Snd.zap();
+    e.mesh.material.color.setRGB(1, i % 2 ? 0.5 : 1, i % 2 ? 0.5 : 1);
+    e.mesh.position.x = e.x + (Math.random() - 0.5) * 0.3;
+  }, i * 150);
+  setTimeout(() => {
+    e.mesh.visible = false; e.finale = false;
+    for (let k = 0; k < 4; k++) burst(e.x + (k - 1.5) * 1.2, e.y + e.h * 0.5, 50, 14, [1, 0.9, 0.7]);
+    G.shake = 1; Snd.roar(); Snd.win();
+    const fl = document.getElementById('flash'); fl.style.background = '#ffffff'; fl.style.opacity = '0.85';
+    setTimeout(() => { fl.style.opacity = '0'; setTimeout(() => { fl.style.background = ''; }, 300); }, 220);
+    showMsg('DOOMSLAB IS OFFICIALLY SCRAP', 'Walk to the exit. You earned it.', 3);
+  }, 2500);
 }
 
 // shared big-boss physics: ground only (too heavy for platforms), mesh, animation, contact damage
@@ -1614,7 +1866,7 @@ function killEnemy(e) {
   e.dead = true; e.hp = 0; e.mesh.visible = false;
   G.gold += e.gold; G.valor += e.valor;
   G.slime = Math.min(100, G.slime + 10);
-  const pts = e.kind === 'fire-drake' ? 10000 : e.mini ? 2500 : e.valor * 100;
+  const pts = e.kind === 'fire-drake' || e.golem ? 10000 : e.mini ? 2500 : e.valor * 100;
   addScore(pts, e.x, e.y + e.h + 0.3);
   burst(e.x, e.y + e.h * 0.5, e.boss ? 40 : 20, e.boss ? 10 : 7, e.boss ? [1, 0.5, 0.2] : [1, 0.9, 0.5]);
   G.hitStop = Math.max(G.hitStop, e.boss ? 0.18 : 0.06);
@@ -1630,6 +1882,7 @@ function killEnemy(e) {
     for (let i = 0; i < 6; i++) setTimeout(() => { burst(e.x + (Math.random() - 0.5) * 3.5, e.y + 0.5 + Math.random() * 2.5, 24, 9, i % 2 ? [1, 0.55, 0.2] : [1, 0.9, 0.6]); G.shake = Math.max(G.shake, 0.5); Snd.hit(); }, i * 140);
     popText(e.x, e.y + e.h, 'mrrow... 8 lives left', '#ff8a5a', true);
   }
+  if (e.golem) golemFinale(e);
   if (e.prof) {
     clearHazards(); if (e.rope) e.rope.visible = false;
     for (let i = 0; i < 6; i++) setTimeout(() => { burst(e.x + (Math.random() - 0.5) * 2.5, e.y + 0.5 + Math.random() * 4, 24, 9, i % 2 ? [0.4, 1, 0.3] : [1, 0.95, 0.4]); G.shake = Math.max(G.shake, 0.5); Snd.zap(); }, i * 140);
@@ -2030,6 +2283,7 @@ function updateEnemies(dt) {
       e.mesh.position.set(e.x, e.y + e.h / 2, 0);
       continue;
     }
+    if (e.golem) { updateGolem(e, dt); continue; }
     if (e.prof) { updateProf(e, dt); continue; }
     if (e.santa) { updateSanta(e, dt); continue; }
     if (e.cat) { updateCat(e, dt); continue; }
@@ -2105,7 +2359,7 @@ function checkAdvance() {
       G.mode = 'end'; G.win = true; Snd.win();
       document.getElementById('end').style.display = 'flex';
       document.getElementById('endTitle').textContent = 'TWEAKER SUPREME';
-      document.getElementById('endText').textContent = 'Wyrmageddon is officially scrap.   Score ' + G.score + '   \u00B7   Best ' + G.hi;
+      document.getElementById('endText').textContent = (st.boss ? KINDS[st.boss.kind].name : 'The last boss') + ' is officially scrap.   Score ' + G.score + '   \u00B7   Best ' + G.hi;
     }
   }
 }
@@ -2209,7 +2463,7 @@ function startGame() {
   document.getElementById('title').style.display = 'none';
   document.getElementById('end').style.display = 'none';
   G.gold = 0; G.valor = 0; G.win = false;
-  G.score = 0; G.lives = 3; G.nextLife = 20000; G.slime = 0;
+  G.score = 0; G.seenCutscene = false; G.lives = 3; G.nextLife = 20000; G.slime = 0;
   loadStage(0, true);
   G.mode = 'intro';
   startIntro();
