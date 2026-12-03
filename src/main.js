@@ -1333,7 +1333,15 @@ function updateGolemHazard(h, dt) {
 }
 // the pre-fight cutscene: full-screen video over the paused game. It can't be skipped: it plays to the end
 // every time the final boss fight starts. If the browser blocks autoplay, a big TAP TO PLAY button appears.
-const CUTSCENE_SRC = 'video/boss-cutscene.mp4';
+let CUTSCENE_SRC = 'video/boss-cutscene2.mp4';
+// the offline build inlines the video as a data: URI; phones play a Blob URL far more smoothly, so convert it once
+if (CUTSCENE_SRC.startsWith('data:')) {
+  try {
+    const b64 = CUTSCENE_SRC.slice(CUTSCENE_SRC.indexOf(',') + 1), bin = atob(b64), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    CUTSCENE_SRC = URL.createObjectURL(new Blob([u8], { type: 'video/mp4' }));
+  } catch (e) { /* keep the data: URI */ }
+}
 function playCutscene(done) {
   const box = document.getElementById('cutscene'), v = document.getElementById('cutVid'), tap = document.getElementById('cutTap');
   const prev = G.mode; G.mode = 'cutscene'; G.cutsceneShown = (G.cutsceneShown || 0) + 1;
@@ -2952,6 +2960,8 @@ function step(dt) {
 function loop(now) {
   requestAnimationFrame(loop);
   const realDt = Math.max(0, (now - last) / 1000); last = now;
+  // while the cutscene plays, the game behind it is hidden: stop rendering so the phone can spend everything on the video
+  if (G.mode === 'cutscene') { Snd.update(Math.min(0.1, realDt)); return; }
   adaptResolution(Math.min(0.25, realDt));
   // Fixed-size sub-steps keep the game running at real-time speed even when frames are slow.
   const frameDt = Math.min(0.1, realDt);

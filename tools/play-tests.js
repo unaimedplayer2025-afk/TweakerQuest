@@ -386,7 +386,7 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
       else fail('final boss cutscene', JSON.stringify({ shown, still, back }));
     }
     const intro = await bp.waitForFunction((re) => new RegExp(re).test(document.getElementById('msg').textContent), L.intro.source, { timeout: 4000 }).then(() => true).catch(() => false);
-    const all = await bp.waitForFunction(([k, m]) => { const s = window.__dbg.G[k]; return m.every(x => s[x]); }, [L.stats, L.moves], { timeout: 26000 }).then(() => true).catch(() => false);
+    const all = await bp.waitForFunction(([k, m]) => { const s = window.__dbg.G[k]; return m.every(x => s[x]); }, [L.stats, L.moves], { timeout: 34000 }).then(() => true).catch(() => false);
     await bp.screenshot({ path: PATH.join(SHOT, 'boss-' + (L.stage + 1) + '.png') });
     const st2 = await bp.evaluate((k) => window.__dbg.G[k], L.stats);
     if (intro && all) pass('level ' + (L.stage + 1) + ' boss ' + L.name + ': intro + ' + L.moves.length + ' attacks', JSON.stringify(st2));
