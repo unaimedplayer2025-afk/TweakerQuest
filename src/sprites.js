@@ -326,12 +326,14 @@ function drawMount(ctx, p, f, mode = 'walk') {
   ctx.save(); ctx.translate(hurt ? -0.04 : 0, (air ? 0.04 : g * 0.015)); if (hurt) ctx.rotate(0.12);
   ctx.translate(0.75 - 0.06, 0.5); ctx.scale(1.15, 1.15); ctx.translate(-0.75, -0.5);
   ell(ctx, 0.76, 0.9, 0.34, 0.31); fillStroke(ctx, hide(0.7, 1.12, 0.8, 0.6));
-  // leather harness across the head with an iron ring
-  ctx.strokeStyle = O; ctx.lineWidth = 0.075; ctx.beginPath(); ctx.moveTo(0.58, 1.04); ctx.quadraticCurveTo(0.72, 0.9, 0.7, 0.62); ctx.stroke();
-  ctx.strokeStyle = '#3a2a1c'; ctx.lineWidth = 0.05; ctx.stroke();
-  ell(ctx, 0.68, 0.78, 0.045, 0.045); ctx.strokeStyle = '#0a0a0c'; ctx.lineWidth = 0.03; ctx.stroke(); ctx.strokeStyle = '#8a8f94'; ctx.lineWidth = 0.014; ctx.stroke();
-  // eye: small, orange, wary
-  ell(ctx, 0.84, 1.02, 0.04, hurt ? 0.008 : 0.03); fillStroke(ctx, '#ff9a1a', LW * 0.5);
+  // chains wrapped over the head: one over the crown, one around the muzzle, joined at an iron ring
+  chainLinks(ctx, [[0.52, 1.0], [0.7, 1.26, 0.92, 1.12]], 0.038);
+  chainLinks(ctx, [[0.58, 1.04], [0.72, 0.9, 0.7, 0.62]], 0.038);
+  chainLinks(ctx, [[0.7, 0.82], [0.88, 0.96, 1.06, 0.88]], 0.034);
+  ell(ctx, 0.69, 0.8, 0.05, 0.05); ctx.strokeStyle = '#0a0a0c'; ctx.lineWidth = 0.032; ctx.stroke(); ctx.strokeStyle = '#8a8f94'; ctx.lineWidth = 0.015; ctx.stroke();
+  // eye: glowing purple
+  if (!hurt) glow(ctx, 0.84, 1.02, 0.18, '190,80,255', 0.95);
+  ell(ctx, 0.84, 1.02, 0.042, hurt ? 0.008 : 0.032); fillStroke(ctx, rad(ctx, 0.83, 1.03, 0.045, [[0, '#f4d8ff'], [0.4, '#b44cff'], [1, '#5a10a0']]), LW * 0.5);
   if (!hurt) { ell(ctx, 0.85, 1.02, 0.014, 0.022); ctx.fillStyle = '#000'; ctx.fill(); }
   ctx.strokeStyle = O; ctx.lineWidth = 0.02; ctx.beginPath(); ctx.moveTo(0.78, 1.07); ctx.lineTo(0.9, 1.05); ctx.stroke();
   // tusks: long ivory, angled down and slightly forward
@@ -768,7 +770,7 @@ E.cat = (ctx, p, f) => {
     // claws
     ctx.fillStyle = '#e8e4da'; for (let i = 0; i < 3; i++) { path(ctx, [[x + s * 1.3 + 0.1 + i * 0.05, 0.02], [x + s * 1.3 + 0.16 + i * 0.05, -0.02], [x + s * 1.3 + 0.13 + i * 0.05, 0.04]]); ctx.fill(); }
   };
-  leg(-0.6, step, '#4a3220', false); leg(0.55, -step, '#4a3220', true);
+  leg(-0.55, step, '#4a3220', false); leg(0.55, -step, '#4a3220', true);
   ctx.translate(0, b);
   // body: long, muscular, low
   path(ctx, [[-0.98, 0.7], [-1.05, 1.15, -0.7, 1.28], [0.0, 1.32, 0.55, 1.3], [0.85, 1.2, 0.9, 0.85], [0.7, 0.5, 0.2, 0.52], [-0.5, 0.48, -0.98, 0.7]]);
@@ -789,7 +791,15 @@ E.cat = (ctx, p, f) => {
   path(ctx, [[-0.05, 1.5], [0.42, 1.5], [0.42, 1.64], [-0.05, 1.64]]); fillStroke(ctx, steel(0, 1.64, 0, 1.5), LW * 0.6);
   path(ctx, [[0.42, 1.47], [0.5, 1.47], [0.5, 1.67], [0.42, 1.67]]); fillStroke(ctx, '#2a2e34', LW * 0.5);
   // near legs
-  leg(-0.42, -step, fur(0, 0.8, 0, 0.1), false); leg(0.68, step, fur(0, 0.8, 0, 0.1), true);
+  // three legs: the near hind leg is gone, leaving a capped steel stump with a dangling bolt
+  leg(0.68, step, fur(0, 0.8, 0, 0.1), true);
+  ctx.save(); ctx.translate(-0.5, 0.6); ctx.rotate(0.15 + step * 0.6);
+  path(ctx, [[-0.13, 0.06], [-0.1, -0.16], [0.1, -0.16], [0.13, 0.06]]); fillStroke(ctx, fur(0, 0.06, 0, -0.16), LW * 0.7);
+  ell(ctx, 0, -0.17, 0.12, 0.05); fillStroke(ctx, steel(-0.1, -0.12, 0.1, -0.22), LW * 0.6);
+  rivets(ctx, [[-0.06, -0.17], [0.06, -0.17]], 0.015, '#3a3e44');
+  ctx.strokeStyle = '#2a2e34'; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.moveTo(0.02, -0.2); ctx.quadraticCurveTo(0.05, -0.28, 0.02, -0.33); ctx.stroke();
+  ell(ctx, 0.02, -0.34, 0.02, 0.02); ctx.fillStyle = '#80868e'; ctx.fill();
+  ctx.restore();
   // shoulder: torn to steel
   path(ctx, [[0.5, 1.1], [0.62, 1.24], [0.78, 1.16], [0.8, 0.92], [0.64, 0.86]]); fillStroke(ctx, steel(0.6, 1.24, 0.8, 0.86), LW * 0.6);
   rivets(ctx, [[0.66, 1.1], [0.72, 0.96]], 0.02, '#3a3e44');

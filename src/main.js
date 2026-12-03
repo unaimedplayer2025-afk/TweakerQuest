@@ -49,10 +49,13 @@ function billboard(tex, w, h) {
 // The fluted gold bezel and the blades spin; the dial stays upright so you can read the time while it saws through things.
 // the dial colour shows the hero's health: green (healthy), amber (hurt), red (critical)
 const DIAL_PAL = {
-  green: ['#3f8a55', '#1d5232', '#0a2414'],
-  amber: ['#f0c844', '#b08410', '#3a2a04'],
-  red: ['#f05040', '#9a1812', '#2a0404'],
+  green: ['#6cff8a', '#1fae48', '#0a3a18'],
+  amber: ['#fff07a', '#f0b414', '#5a3a04'],
+  red: ['#ff8a7a', '#ff2a18', '#4a0404'],
 };
+const DIAL_HEX = { green: 0x3aff6a, amber: 0xffc21a, red: 0xff2a18 };
+const DIAL_SAY = { green: ['ROLEZ: ALL GREEN', '#6cff8a'], amber: ['ROLEZ: AMBER WARNING', '#ffc21a'], red: ['ROLEZ: RED ALERT!', '#ff3a28'] };
+function dialTier() { const f = hero.hp / hero.maxHp; return f > 0.6 ? 'green' : f > 0.3 ? 'amber' : 'red'; }
 function watchDialTexture(pal = DIAL_PAL.green) {
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
   const x = c.getContext('2d'), m = S / 2;
@@ -156,9 +159,12 @@ function buildDisc(scale = 1) {
     minH.rotation.z = -(mi / 60) * Math.PI * 2 - whirl;
     hourH.rotation.z = -(h / 12) * Math.PI * 2 - whirl / 12;
     // face colour follows health; critical health makes it throb
-    const f = typeof hero !== 'undefined' ? hero.hp / hero.maxHp : 1;
-    const tier = f > 0.6 ? 'green' : f > 0.3 ? 'amber' : 'red';
-    if (face.material.map !== dials[tier]) { face.material.map = dials[tier]; face.material.needsUpdate = true; }
+    const tier = typeof hero !== 'undefined' ? dialTier() : 'green';
+    if (face.material.map !== dials[tier]) {
+      const was = face.material.map;
+      face.material.map = dials[tier]; face.material.needsUpdate = true;
+      if (was && typeof G !== 'undefined' && G.mode === 'play' && !hero.dead) { popText(g.position.x, g.position.y + 0.7, DIAL_SAY[tier][0], DIAL_SAY[tier][1], true); g.userData.flashT = 0.8; }
+    }
     const k = tier === 'red' ? 0.7 + 0.3 * Math.abs(Math.sin(performance.now() / 160)) : 1;
     face.material.color.setScalar(k);
     if (typeof G !== 'undefined') G.dialTier = tier;
@@ -1854,8 +1860,9 @@ function updateDisc(dt) {
     discMesh.scale.setScalar(pulse);
     discMesh.userData.spin.rotateZ(dt * (disc.charging ? 14 + disc.charge * 18 : 7));
     discMesh.userData.tick(dt, disc.charging ? 1 + disc.charge * 3 : 0);
-    discMesh.userData.halo.material.opacity = disc.charging ? 0.35 + disc.charge * 0.55 : 0.28;
-    discMesh.userData.halo.material.color.set(disc.charge > 0.35 ? 0xff5a3a : 0xff8a6a);
+    discMesh.userData.halo.material.opacity = disc.charging ? 0.35 + disc.charge * 0.55 : 0.5;
+    discMesh.userData.halo.material.color.set(disc.charging && disc.charge > 0.35 ? 0xffffff : DIAL_HEX[dialTier()]);
+    if (discMesh.userData.flashT > 0) { discMesh.userData.flashT -= dt; discMesh.userData.halo.material.opacity = 0.95; discMesh.scale.setScalar(1 + discMesh.userData.flashT * 0.5); }
     chain.visible = false; trailMesh.visible = false; discMesh.visible = true;
     return;
   }
@@ -1890,6 +1897,7 @@ function updateDisc(dt) {
   discMesh.userData.spin.rotateZ(dt * (disc.charged ? 28 : 24));
   discMesh.userData.tick(dt, 2);
   discMesh.userData.halo.material.opacity = disc.charged ? 0.85 : 0.62;
+  discMesh.userData.halo.material.color.set(DIAL_HEX[dialTier()]);
   chain.visible = true; discMesh.visible = true;
 
   trailPos.push({ x: disc.x, y: disc.y });

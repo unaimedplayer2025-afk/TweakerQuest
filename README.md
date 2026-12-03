@@ -2,7 +2,7 @@
 
 **Nothing works. Fix it with violence.**
 
-A side-scrolling action platformer in the browser (Three.js). You play a one-eyed orb robot riding **Brine**, a chained walrus that drips toxic slime. You hurl a bladed shield on a chain, gore enemies with tusk combos, blast slime, and fight your way from a storm-wrecked harbor up to Doomslab, the iron giant waiting in orbit.
+A side-scrolling action platformer in the browser (Three.js). You play a one-eyed orb robot riding **Brine**, a round, chained-up walrus with chains over its head, glowing purple eyes and a drip of toxic slime. You hurl a bladed shield on a chain, gore enemies with tusk combos, blast slime, and fight your way from a storm-wrecked harbor up to Doomslab, the iron giant waiting in orbit.
 
 ## Controls
 
@@ -97,7 +97,7 @@ The High Orbit boss (formerly Sir Shields-a-Lot). A hulking gunmetal war-mech bu
 The hovering purple orb no longer carries anything. Instead it locks on with a blinking red aim line, then fires a red laser from its eye ("PEW PEW!"). Move off the line before it fires.
 
 ## The ROLEZ shield
-The orb robot's spinning bladed shield is now a luxury watch face from the totally real brand ROLEZ ("Oyster Slimepetual, Officially Rustified"). It has a fluted gold bezel, a sunburst green dial, gold hour markers, a date window, and a little gear crown. The hands keep real time: the seconds hand ticks, and all the hands whirl when you charge a throw. The bezel and blades spin while the dial stays upright, so you can check the time while it saws through things. The dial doubles as your health gauge: green when healthy, amber below 60%, and a throbbing red below 30%.
+The orb robot's spinning bladed shield is now a luxury watch face from the totally real brand ROLEZ ("Oyster Slimepetual, Officially Rustified"). It has a fluted gold bezel, a sunburst green dial, gold hour markers, a date window, and a little gear crown. The hands keep real time: the seconds hand ticks, and all the hands whirl when you charge a throw. The bezel and blades spin while the dial stays upright, so you can check the time while it saws through things. The dial and the glowing ring around the shield double as your health gauge: green when healthy, amber below 60%, and a throbbing red below 30%. Each change pops up a warning ("ROLEZ: AMBER WARNING", "ROLEZ: RED ALERT!") and the shield pulses.
 
 ## Enemy antics
 Nothing works. Fix it with violence.
