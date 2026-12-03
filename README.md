@@ -2,17 +2,25 @@
 
 **Nothing works. Fix it with violence.**
 
-A side-scrolling action platformer in the browser (Three.js). You play the Tweaker, a goggled tinkerer riding **Sprocket**, a clockwork dragon. You fling a chained buzzsaw disc at everything that buzzes back, and tweak your way from a storm-wrecked harbor up to the Junk Wyrm's nest in orbit.
+A side-scrolling action platformer in the browser (Three.js). You play a one-eyed orb robot riding **Brine**, a chained walrus that drips toxic slime. You hurl a bladed shield on a chain, gore enemies with tusk combos, blast slime, and fight your way from a storm-wrecked harbor up to the Junk Wyrm's nest in orbit.
 
 ## Controls
 
-- **WASD** or **arrow keys**: move, and aim the disc in eight directions
-- **Space**: tap to jump. Hold **Space** or **Up** to fly. Flying drains the Steam bar, which refills on the ground
+- **WASD** or **arrow keys**: move, and aim the shield in eight directions
+- **Space**: jump. On Brine, hold **Space** or **Up** to fly (drains the Steam bar). On foot you get a double jump instead
 - **Shift**: dash
-- **F** or **left click**: throw the disc. Hold to charge a piercing throw. Press F as it comes back to catch it
+- **F** or **left click**: throw the bladed shield on its chain. Hold to charge a piercing throw. Press F as it comes back to catch it
+- **J**, **X** or **right click**: 3-hit combo (tusk jabs on Brine, claw swipes on foot). Hold it to charge a slime blast, which costs 40 slime
+- **E**: hop off Brine, or climb back on when you're next to it
 - **M**: mute
-- Phone: left stick to move, plus FLY, DASH and DISC buttons
-- Any key skips the intro, where Sprocket eats a Rust Rat.
+- **Phone**: left thumb stick to move, plus HIT, JUMP, DISC, DASH and RIDE buttons. Play sideways
+
+## How it plays
+
+- **Brine** soaks up part of every hit, but after 4 hits in a row it bucks you off and runs. Defeat 4 enemies to call it back. Its grit regrows one point every 8 seconds
+- The **slime meter** fills as you land hits and defeat enemies
+- Each stage has a **checkpoint lantern** halfway, and a **mini-boss** guarding the exit: King Chonk, Dock Dreadnought, Broodmother and Void Mother, then the Junk Wyrm
+- You start with **3 lives** and get an extra one every 20,000 points. Your best score is saved in the browser
 
 ## Stages
 
@@ -24,13 +32,13 @@ A side-scrolling action platformer in the browser (Three.js). You play the Tweak
 
 ## How the art works
 
-- **Characters and enemies** are all original. They're painted in code at load time (`src/sprites.js`), with 4-frame walk and flap cycles. There are no sprite image files.
+- **Characters and enemies** are all original. They're painted in code at load time (`src/sprites.js`), with walk, attack and hurt frames. There are no sprite image files.
 - **Stages** (`src/scenery.js`) are built in layers. Each one has a matte painting far back (from the project's concept images in `assets/bg/scenes/`) that slowly pans as you progress, then atmospheric haze, two or three hand-painted parallax layers that tile seamlessly, pulsing glow layers, foreground silhouettes, weather particles, and textured ground and platforms. Floating stages get jagged rock undersides.
 - The frame rate is adaptive: on slow devices the game drops render resolution and uses fixed sub-steps, so it keeps running at real-time speed.
 
 ## Play offline
 
-Double-click `TweakerQuest.html`. It is one self-contained file (about 2 MB) with all code and images inside, so it needs no internet and no server. Rebuild it with `python3 tools/build-offline.py . TweakerQuest.html` (needs `esbuild`).
+Double-click `TweakerQuest.html`. It is one self-contained file (about 6 MB, including the music) with all code and images inside, so it needs no internet and no server. Rebuild it with `python3 tools/build-offline.py . TweakerQuest.html` (needs `esbuild`).
 
 ## Run locally
 

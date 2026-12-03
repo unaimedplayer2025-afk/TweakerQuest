@@ -122,5 +122,28 @@ const Snd = {
   fly() { this.noise(0.08, 0.04, 500, 'lowpass'); },
   chomp() { this.noise(0.22, 0.22, 500, 'lowpass'); this.tone(90, 0.22, 'sawtooth', 0.14, 40); this.tone(180, 0.12, 'square', 0.06, 70); },
   gulp() { this.tone(140, 0.2, 'sine', 0.08, 60); this.noise(0.12, 0.08, 300, 'lowpass'); },
+  // Brine's bellow: a low, wobbling sawtooth growl with a breathy noise tail
+  walrus() {
+    const c = this._out(); if (!c) return;
+    const t = c.currentTime;
+    const o = c.createOscillator(), o2 = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), g = c.createGain(), f = c.createBiquadFilter();
+    o.type = 'sawtooth'; o2.type = 'square';
+    o.frequency.setValueAtTime(90, t); o.frequency.linearRampToValueAtTime(135, t + 0.22); o.frequency.exponentialRampToValueAtTime(52, t + 0.9);
+    o2.frequency.setValueAtTime(46, t); o2.frequency.exponentialRampToValueAtTime(30, t + 0.9);
+    lfo.frequency.value = 19; lg.gain.value = 12; lfo.connect(lg); lg.connect(o.frequency);
+    f.type = 'lowpass'; f.frequency.value = 850;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.17, t + 0.07); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(c.destination);
+    [o, o2, lfo].forEach(n => { n.start(t); n.stop(t + 1); });
+    this.noise(0.5, 0.07, 320, 'lowpass');
+  },
+  slime() { this.noise(0.28, 0.16, 650, 'lowpass'); this.tone(170, 0.32, 'sine', 0.11, 55); this.tone(90, 0.2, 'square', 0.04, 40); },
+  swipe(n = 0) { this.noise(0.09, 0.1, 2400 + n * 700, 'bandpass'); this.tone(480 + n * 140, 0.07, 'triangle', 0.04, 200); },
+  smack(n = 0) { this.noise(0.08, 0.18, 1100, 'lowpass'); this.tone(150 - n * 20, 0.1, 'square', 0.08, 50); },
+  pop() { this.tone(620, 0.08, 'square', 0.05, 1500); this.noise(0.1, 0.1, 1500, 'bandpass'); },
+  checkpoint() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.18, 'triangle', 0.07), i * 90)); },
+  oneUp() { [660, 880, 990, 1320].forEach((f, i) => setTimeout(() => this.tone(f, 0.12, 'square', 0.06), i * 70)); },
+  alarm() { for (let i = 0; i < 3; i++) setTimeout(() => this.tone(220, 0.22, 'sawtooth', 0.07, 170), i * 260); },
+  gameOver() { [392, 330, 262, 196].forEach((f, i) => setTimeout(() => this.tone(f, 0.38, 'triangle', 0.08), i * 230)); },
 };
 export default Snd;

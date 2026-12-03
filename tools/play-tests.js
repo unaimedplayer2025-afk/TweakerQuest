@@ -197,6 +197,155 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   await snap(page, '10-combat');
   pass('combat stretch', 'x=' + t10.x.toFixed(1) + ' y=' + t10.y.toFixed(1) + ' enemies=' + t10.enemies + '/' + t10.totalEnemies + ' gold=' + t10.gold + ' hp=' + t10.hp);
 
+  // ---------- combat upgrades ----------
+  const dbg = (fn, arg) => page.evaluate(([f, a]) => window.__dbg[f](a), [fn, arg]);
+  const waitFor = (fn, ms = 3000) => page.waitForFunction(fn, null, { timeout: ms, polling: 'raf' }).then(() => true).catch(() => false);
+  await waitFor(() => window.__dbg.snapshot().onGround, 3000);
+  await page.waitForTimeout(400);
+
+  // 3-hit combo: J three times in rhythm
+  for (let i = 0; i < 3; i++) { await page.keyboard.press('KeyJ'); await page.waitForTimeout(i < 2 ? 230 : 60); }
+  const c1 = await st(page);
+  if (c1.combo === 3) pass('3-hit combo (J J J)', 'combo=' + c1.combo);
+  else fail('3-hit combo (J J J)', JSON.stringify({ combo: c1.combo }));
+  await snap(page, '11-combo');
+  await page.waitForTimeout(500);
+
+  // charged slime blast: hold J with a full slime meter
+  await page.evaluate(() => { window.__dbg.G.slime = 100; });
+  await page.keyboard.down('KeyJ');
+  await page.waitForTimeout(900);
+  const ch = await st(page);
+  await page.keyboard.up('KeyJ');
+  const fired = await waitFor(() => window.__dbg.snapshot().slimes > 0, 800);
+  const sb = await st(page);
+  if (ch.slimeCharging && fired && sb.slime <= 80) pass('hold J for slime blast', 'slime ' + 100 + ' -> ' + sb.slime);
+  else fail('hold J for slime blast', JSON.stringify({ charging: ch.slimeCharging, fired, slime: sb.slime }));
+  await page.waitForTimeout(150);
+  await snap(page, '12-slime');
+  await page.waitForTimeout(1200);
+
+  // hop off and back on (fresh walrus so earlier hits don't interfere)
+  await page.evaluate(() => { const d = window.__dbg; d.ride(); d.hero.hp = d.hero.maxHp; d.hero.invT = 3; });
+  await waitFor(() => window.__dbg.snapshot().onGround, 3000);
+  await page.keyboard.press('KeyE');
+  const off = await waitFor(() => !window.__dbg.snapshot().mounted, 600);
+  const offS = await st(page);
+  await waitFor(() => window.__dbg.snapshot().onGround, 2000);
+  await page.waitForTimeout(250);
+  await snap(page, '13-on-foot');
+  // double jump on foot
+  await waitFor(() => window.__dbg.snapshot().onGround, 2000);
+  await page.keyboard.press('Space');
+  await waitFor(() => { const s = window.__dbg.snapshot(); return !s.onGround && s.vy < 2; }, 1500);
+  const dj0 = await st(page);
+  await page.keyboard.press('Space');
+  await waitFor(() => window.__dbg.snapshot().vy > 5, 400);
+  const dj1 = await st(page);
+  if (off && offS.walrus === 'parked' && offS.heroW < 1) pass('E hops off Brine', 'walrus=' + offS.walrus);
+  else fail('E hops off Brine', JSON.stringify({ mounted: offS.mounted, walrus: offS.walrus }));
+  if (!dj1.flying && dj1.vy > dj0.vy + 3) pass('double jump on foot', 'vy ' + dj0.vy.toFixed(1) + ' -> ' + dj1.vy.toFixed(1));
+  else fail('double jump on foot', JSON.stringify({ dj0: dj0.vy, dj1: dj1.vy, flying: dj1.flying }));
+  await waitFor(() => window.__dbg.snapshot().onGround, 3000);
+  await page.evaluate(() => { const d = window.__dbg; d.hero.x = d.walrus.x + 0.5; d.hero.y = d.walrus.y; d.hero.vy = 0; });
+  await page.waitForTimeout(80);
+  await page.keyboard.press('KeyE');
+  const on = await waitFor(() => window.__dbg.snapshot().mounted, 600);
+  if (on) pass('E climbs back on'); else fail('E climbs back on', JSON.stringify(await st(page)));
+  await page.waitForTimeout(700);
+
+  // three hits while riding: Brine bucks you off; 4 kills call it back
+  for (let i = 0; i < 4; i++) { await dbg('hurt', 4); await page.waitForTimeout(60); }
+  const bk = await st(page);
+  if (!bk.mounted && bk.walrus === 'gone') pass('Brine bucks you off after 4 hits', 'grit=' + bk.grit);
+  else fail('Brine bucks you off after 4 hits', JSON.stringify({ mounted: bk.mounted, walrus: bk.walrus, grit: bk.grit }));
+  await waitFor(() => window.__dbg.snapshot().onGround, 3000);
+  for (let i = 0; i < 4; i++) { await dbg('killOne'); await page.waitForTimeout(60); }
+  const ret = await waitFor(() => { const s = window.__dbg.snapshot(); return s.mounted || s.walrus === 'parked'; }, 5000);
+  if (ret) pass('4 kills earn Brine back', (await st(page)).walrus); else fail('4 kills earn Brine back', JSON.stringify(await st(page)));
+  await page.evaluate(() => { const d = window.__dbg; if (d.walrus.state === 'parked') { d.hero.x = d.walrus.x; } });
+  if (!(await st(page)).mounted) { await page.keyboard.press('KeyE'); await page.waitForTimeout(100); }
+
+  // checkpoint
+  const cpX = (await st(page)).cpX;
+  await dbg('tp', cpX + 0.6);
+  const cpOk = await waitFor(() => window.__dbg.snapshot().cp != null, 1500);
+  if (cpOk) pass('checkpoint lantern', 'cp=' + cpX); else fail('checkpoint lantern', JSON.stringify(await st(page)));
+  await snap(page, '14-checkpoint');
+
+  // death costs a life and respawns at the checkpoint
+  const lives0 = (await st(page)).lives;
+  await page.evaluate(() => { window.__dbg.hero.hp = 1; });
+  await dbg('hurt', 50);
+  const died = await st(page);
+  await page.waitForTimeout(800);
+  await page.keyboard.press('Enter');
+  const back = await waitFor(() => window.__dbg.snapshot().mode === 'play', 1500);
+  const rs = await st(page);
+  if (died.dead && died.lives === lives0 - 1 && back && Math.abs(rs.x - cpX) < 1 && rs.mounted) pass('lose a life, respawn at checkpoint', 'lives=' + rs.lives + ' x=' + rs.x.toFixed(1));
+  else fail('lose a life, respawn at checkpoint', JSON.stringify({ dead: died.dead, lives: died.lives, back, x: rs.x, mounted: rs.mounted }));
+
+  // mini-boss gates the stage exit
+  const mb = await st(page);
+  await dbg('tp', mb.length - 1.5);
+  await page.waitForTimeout(400);
+  const gated = await st(page);
+  if (mb.minis === 1 && gated.stage === mb.stage) pass('mini-boss blocks the exit', gated.bosses.join(','));
+  else fail('mini-boss blocks the exit', JSON.stringify({ minis: mb.minis, stage: gated.stage }));
+  await snap(page, '15-miniboss');
+  await dbg('killBosses');
+  const adv = await waitFor(() => window.__dbg.snapshot().stage === 1, 2000);
+  const sc = await st(page);
+  if (adv && sc.score > 0) pass('beat mini-boss, advance, score counts', 'stage=' + sc.stageName + ' score=' + sc.score);
+  else fail('beat mini-boss, advance, score counts', JSON.stringify({ stage: sc.stage, score: sc.score }));
+
+  // game over when the last life is lost
+  await page.waitForTimeout(500);
+  await page.evaluate(() => { window.__dbg.G.lives = 1; window.__dbg.hero.hp = 1; });
+  await dbg('hurt', 50);
+  const over = await waitFor(() => window.__dbg.snapshot().mode === 'end', 3000);
+  const endTitle = await page.evaluate(() => document.getElementById('endTitle').textContent);
+  if (over && endTitle === 'GAME OVER') pass('game over on last life'); else fail('game over on last life', endTitle);
+  await snap(page, '16-gameover');
+
+  // ---------- phone: touch controls ----------
+  const ctx = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  const ph = await ctx.newPage();
+  ph.on('pageerror', e => errs.push('phone: ' + e.message));
+  await ph.goto(BASE, { waitUntil: 'domcontentloaded' });
+  await ph.waitForFunction(() => window.__ready && window.__dbg, null, { timeout: 30000 });
+  await ph.waitForTimeout(400);
+  await ph.tap('#playBtn');
+  await ph.waitForTimeout(300);
+  await ph.touchscreen.tap(400, 200); // skip intro
+  await ph.waitForFunction(() => window.__dbg.snapshot().mode === 'play', null, { timeout: 6000 }).catch(() => {});
+  const touchShown = await ph.evaluate(() => getComputedStyle(document.getElementById('touch')).display !== 'none');
+  const p0 = await ph.evaluate(() => window.__dbg.snapshot());
+  // hold right on the stick via a synthetic touch
+  const box = await ph.locator('#stick').boundingBox();
+  const cdp = await ctx.newCDPSession(ph);
+  const cx = box.x + box.width / 2, cyy = box.y + box.height / 2;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cyy, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx + 50, y: cyy, id: 1 }] });
+  await ph.waitForTimeout(600);
+  // second finger taps HIT while the stick is held
+  const hb = await ph.locator('#bHit').boundingBox();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx + 50, y: cyy, id: 1 }, { x: hb.x + hb.width / 2, y: hb.y + hb.height / 2, id: 2 }] });
+  await ph.waitForTimeout(40);
+  const pHit = await ph.evaluate(() => window.__dbg.snapshot());
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ x: cx + 50, y: cyy, id: 1 }] });
+  await ph.waitForTimeout(40);
+  const p1 = await ph.evaluate(() => window.__dbg.snapshot());
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await ph.screenshot({ path: PATH.join(SHOT, '17-phone.png') });
+  if (touchShown && p1.mode === 'play' && p1.x > p0.x + 1 && pHit.combo >= 1) pass('phone: stick + HIT together', 'x ' + p0.x.toFixed(1) + ' -> ' + p1.x.toFixed(1) + ' combo=' + pHit.combo);
+  else fail('phone: stick + HIT together', JSON.stringify({ touchShown, mode: p1.mode, x0: p0.x, x1: p1.x, combo: pHit.combo }));
+  await ph.tap('#bJump');
+  await ph.waitForTimeout(60);
+  const pj = await ph.evaluate(() => window.__dbg.snapshot());
+  if (pj.vy > 2 || pj.y > 0.3) pass('phone: JUMP button'); else fail('phone: JUMP button', JSON.stringify({ y: pj.y, vy: pj.vy }));
+  await ctx.close();
+
   const real = errs.filter(e => !/The play\(\) request was interrupted|AbortError/.test(e));
   if (real.length) fail('page errors', real.slice(0, 4).join(' | '));
   else pass('no page errors');

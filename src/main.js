@@ -45,29 +45,46 @@ function billboard(tex, w, h) {
   return m;
 }
 
+// The robot's weapon: a round war-shield ringed with hooked blades, thrown out on a chain and reeled back in.
 function buildDisc(scale = 1) {
   const g = new THREE.Group();
-  const steel = new THREE.MeshStandardMaterial({ color: 0xd8dbe0, metalness: 0.98, roughness: 0.18, emissive: 0x2a1a00, emissiveIntensity: 0.35 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0xf0c14b, metalness: 0.95, roughness: 0.22, emissive: 0x5a3a00, emissiveIntensity: 0.55 });
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.32 * scale, 0.06 * scale, 10, 28), steel);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.38 * scale, 0.025 * scale, 8, 28), gold);
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.13 * scale, 0.13 * scale, 0.07 * scale, 12), gold);
-  hub.rotation.x = Math.PI / 2;
-  const face = new THREE.Mesh(new THREE.CircleGeometry(0.12 * scale, 16), new THREE.MeshStandardMaterial({ color: 0x2a2214, metalness: 0.6, roughness: 0.4, emissive: 0x664400, emissiveIntensity: 0.4 }));
-  face.position.z = 0.04 * scale;
-  g.add(ring, rim, hub, face);
-  const spikeGeo = new THREE.ConeGeometry(0.055 * scale, 0.26 * scale, 6);
-  const spikeMat = new THREE.MeshStandardMaterial({ color: 0xf2f0ea, metalness: 0.96, roughness: 0.16, emissive: 0x332200, emissiveIntensity: 0.25 });
-  for (let i = 0; i < 14; i++) {
-    const s = new THREE.Mesh(spikeGeo, spikeMat);
-    const a = (i / 14) * Math.PI * 2;
-    s.position.set(Math.cos(a) * 0.4 * scale, Math.sin(a) * 0.4 * scale, 0);
-    s.rotation.z = a - Math.PI / 2;
-    g.add(s);
+  const steel = new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.95, roughness: 0.22, emissive: 0x101810, emissiveIntensity: 0.3 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0x3e5a3a, metalness: 0.8, roughness: 0.35, emissive: 0x0a1a08, emissiveIntensity: 0.5 });
+  const bronze = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: 0.9, roughness: 0.3, emissive: 0x2a1600, emissiveIntensity: 0.35 });
+  // shield face (dark green plate), bronze rim, and a red eye-gem boss that matches the robot
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(0.34 * scale, 0.34 * scale, 0.06 * scale, 24), gold);
+  face.rotation.x = Math.PI / 2;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34 * scale, 0.04 * scale, 8, 28), bronze);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2 * scale, 0.018 * scale, 6, 24), bronze);
+  ring.position.z = 0.035 * scale;
+  const gem = new THREE.Mesh(new THREE.SphereGeometry(0.1 * scale, 14, 10), new THREE.MeshStandardMaterial({ color: 0xff2a1a, emissive: 0xff1a0a, emissiveIntensity: 1.2, roughness: 0.2 }));
+  gem.position.z = 0.04 * scale; gem.scale.z = 0.6;
+  g.add(face, rim, ring, gem);
+  // five hooked blades sweeping the same way, so the spin reads clearly
+  const blade = new THREE.Shape();
+  blade.moveTo(0, 0.3);
+  blade.quadraticCurveTo(0.2, 0.42, 0.16, 0.64);
+  blade.quadraticCurveTo(0.08, 0.48, -0.1, 0.34);
+  blade.lineTo(0, 0.3);
+  const bladeGeo = new THREE.ShapeGeometry(blade, 6);
+  bladeGeo.scale(scale, scale, scale);
+  for (let i = 0; i < 5; i++) {
+    const m = new THREE.Mesh(bladeGeo, steel);
+    m.rotation.z = (i / 5) * Math.PI * 2;
+    m.position.z = -0.005;
+    g.add(m);
+  }
+  // studs around the plate
+  const studGeo = new THREE.SphereGeometry(0.028 * scale, 6, 5);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + 0.3;
+    const st = new THREE.Mesh(studGeo, bronze);
+    st.position.set(Math.cos(a) * 0.27 * scale, Math.sin(a) * 0.27 * scale, 0.035 * scale);
+    g.add(st);
   }
   const halo = new THREE.Mesh(
-    new THREE.RingGeometry(0.44 * scale, 0.72 * scale, 28),
-    new THREE.MeshBasicMaterial({ color: 0xffd578, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false })
+    new THREE.RingGeometry(0.44 * scale, 0.74 * scale, 28),
+    new THREE.MeshBasicMaterial({ color: 0xff8a6a, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false })
   );
   g.add(halo);
   g.userData.halo = halo;
@@ -84,7 +101,7 @@ const KINDS = {
   snake:          { w: 1.35, hp: 26, dmg: 10, spd: 2.0, valor: 3,  gold: 10, name: 'Cable Snake' },
   spider:         { w: 1.6,  hp: 36, dmg: 12, spd: 1.8, valor: 4,  gold: 16, name: 'Red-Eye Crawler' },
   beetle:         { w: 1.6,  hp: 44, dmg: 14, spd: 1.3, valor: 6,  gold: 22, name: 'Berserk Boiler' },
-  eyeball:        { w: 1.15, hp: 24, dmg: 11, spd: 1.5, valor: 4,  gold: 14, name: 'Peeper Orb', fly: true },
+  eyeball:        { w: 1.15, hp: 24, dmg: 11, spd: 1.5, valor: 4,  gold: 14, name: 'Purple Peeper', fly: true },
   bug:            { w: 1.4,  hp: 34, dmg: 12, spd: 1.4, valor: 4,  gold: 15, name: 'Tin Tick' },
   insectoid:      { w: 1.25, hp: 40, dmg: 13, spd: 1.7, valor: 5,  gold: 18, name: 'Mantis Unit' },
   slime:          { w: 1.35, hp: 28, dmg: 9,  spd: 1.1, valor: 3,  gold: 11, name: 'Grease Slime' },
@@ -109,6 +126,7 @@ const STAGES = [
       { x: 42, y: 2.2, w: 5.2, h: 0.4 }, { x: 52, y: 4.2, w: 3.8, h: 0.35 }, { x: 62, y: 2.6, w: 4.6, h: 0.4 },
       { x: 70, y: 4.8, w: 3.2, h: 0.35 },
     ],
+    mini: { kind: 'fat-rat', x: 74, scale: 2.2, hp: 170, name: 'King Chonk' },
     enemies: [
       { kind: 'rat', x: 12 }, { kind: 'rat', x: 17 },
       { kind: 'mosquito', x: 20, y: 3.6 }, { kind: 'fat-rat', x: 26 },
@@ -126,6 +144,7 @@ const STAGES = [
       { x: 42, y: 2.4, w: 5.0, h: 0.4 }, { x: 52, y: 4.4, w: 3.6, h: 0.35 }, { x: 64, y: 2.2, w: 4.8, h: 0.4 },
       { x: 74, y: 4.8, w: 3.4, h: 0.35 },
     ],
+    mini: { kind: 'crab', x: 79, scale: 2.3, hp: 200, name: 'Dock Dreadnought' },
     enemies: [
       { kind: 'snake', x: 11 }, { kind: 'lizard', x: 17 },
       { kind: 'mosquito', x: 20, y: 4.0 }, { kind: 'crab', x: 24 },
@@ -143,6 +162,7 @@ const STAGES = [
       { x: 40, y: 2.6, w: 4.8, h: 0.4 }, { x: 50, y: 4.6, w: 3.6, h: 0.35 }, { x: 62, y: 2.2, w: 5.0, h: 0.4 },
       { x: 74, y: 4.4, w: 3.8, h: 0.35 },
     ],
+    mini: { kind: 'spider', x: 81, scale: 2.0, hp: 230, name: 'Broodmother' },
     enemies: [
       { kind: 'spider', x: 11 }, { kind: 'insectoid', x: 18 },
       { kind: 'mosquito', x: 22, y: 4.6 }, { kind: 'plant', x: 28 },
@@ -160,6 +180,7 @@ const STAGES = [
       { x: 39, y: 3.0, w: 4.0, h: 0.4 }, { x: 48, y: 5.0, w: 3.2, h: 0.35 }, { x: 58, y: 2.6, w: 4.4, h: 0.4 },
       { x: 68, y: 4.6, w: 3.4, h: 0.35 }, { x: 76, y: 2.4, w: 3.6, h: 0.4 },
     ],
+    mini: { kind: 'horror', x: 76, y: 4.0, scale: 1.6, hp: 250, name: 'Void Mother' },
     enemies: [
       { kind: 'eyeball', x: 12, y: 3.5 }, { kind: 'bug', x: 17 },
       { kind: 'mosquito', x: 22, y: 5.0 }, { kind: 'insectoid', x: 27 },
@@ -189,17 +210,19 @@ const input = {
   jump: false, jumpPressed: false,
   throw: false, throwPressed: false, throwReleased: false,
   dash: false, dashPressed: false,
+  attack: false, attackPressed: false, attackReleased: false,
+  ride: false, ridePressed: false,
 };
 const hero = {
   x: 3, y: 0, vx: 0, vy: 0, onGround: false, facing: 1, aimX: 1, aimY: 0,
   hp: 100, maxHp: 100, sta: 100, maxSta: 100,
-  hurtT: 0, dead: false, flying: false,
+  hurtT: 0, invT: 0, dead: false, flying: false, airJumps: 1,
   coyote: 0, jumpBuf: 0, jumpTime: 0, jumpHeld: false,
   dashT: 0, dashCool: 0, dashI: 0, jumpCut: false,
   landSquash: 0, bob: 0, lean: 0, stretch: 1,
   w: 1.35, h: 1.6,
 };
-// Brine, the chained slime walrus. The alien rides on its back. Hurtbox is the body+rider.
+// Brine, the chained slime walrus. The orb robot rides on its back. Hurtbox is the body+rider.
 const MOUNT = {
   dw: 2.6, dh: 1.76, kw: 0.8, kh: 1.16,
   knightX: 0.14, knightY: 1.0, wingX: 0.42, wingY: 0.6,
@@ -208,8 +231,16 @@ const intro = {
   t: 0, phase: '', ratX: 0, ratY: 0, lunge: 0, gulp: 0, ratScale: 1,
   chomped: false, gulped: false, ratVisible: false, facing: 1,
 };
-function handX() { return hero.x + hero.facing * 0.82; }
-function handY() { return hero.y + 1.42; }
+// Brine can be ridden, parked (you hopped off), gone (it bucked you off and ran) or returning (you earned it back).
+const GRIT = 4; // hits Brine takes before bucking you off; one point regrows every 8s without a hit
+const walrus = { state: 'ridden', x: 0, y: 0, facing: 1, grit: GRIT, earn: 0, need: 4, t: 0, regen: 0, root: null };
+const mounted = () => walrus.state === 'ridden';
+function setHeroBox() { if (mounted()) { hero.w = 1.35; hero.h = 1.6; } else { hero.w = 0.6; hero.h = 1.15; } }
+// melee combo + charged slime special
+const atk = { combo: 0, window: 0, cool: 0, active: 0, buffer: 0, hits: new Set(), holdT: 0, charging: false, slashT: 0, slashN: 1, best: 0 };
+const slimes = [];
+function handX() { return hero.x + hero.facing * (mounted() ? 0.82 : 0.45); }
+function handY() { return hero.y + (mounted() ? 1.42 : 0.72); }
 const disc = {
   state: 'held', x: 0, y: 0, vx: 0, vy: 0, hits: new Set(), t: 0,
   charged: false, charge: 0, charging: false, pierce: false, caught: false,
@@ -218,12 +249,14 @@ const G = {
   mode: 'title', stage: 0, gold: 0, valor: 0, time: 0,
   enemies: [], platforms: [], shake: 0, hitStop: 0, msgT: 0,
   camX: 3, camY: 2.8, length: 80, deadT: 0, win: false, loaded: false,
+  score: 0, lives: 3, nextLife: 20000, slime: 0, cp: null, cpX: 0, cpHit: false, cpMesh: null, gateMsgT: 0,
+  hi: (() => { try { return +localStorage.getItem('tq-hi') || 0; } catch (e) { return 0; } })(),
 };
 
 const CHAIN_N = 22;
 const TRAIL_N = 12;
 const SPARK_N = 80;
-let heroRoot, heroMesh, dragonMesh, introRat, wingL, wingR, thrustLight, discMesh, chain, trailMesh, sparkMesh, stageRoot, shadowMesh;
+let heroRoot, heroMesh, dragonMesh, introRat, wingL, wingR, thrustLight, discMesh, chain, trailMesh, sparkMesh, stageRoot, shadowMesh, slashMesh;
 const trailPos = [];
 const sparks = [];
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
@@ -301,6 +334,7 @@ function layout() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false);
   const aspect = w / Math.max(1, h);
+  viewH = Math.max(10.2, Math.min(18, 13 / aspect));
   camera.left = -viewH * aspect / 2;
   camera.right = viewH * aspect / 2;
   camera.top = viewH / 2 + 1.15;
@@ -321,12 +355,21 @@ function hud() {
   stEl.style.width = Math.max(0, 100 * hero.sta / hero.maxSta) + '%';
   stEl.classList.toggle('fly', hero.flying);
   stEl.classList.toggle('low', hero.sta < 18);
-  document.getElementById('gold').textContent = String(G.gold);
-  document.getElementById('valor').textContent = String(G.valor);
+  const sl = document.getElementById('sl');
+  sl.style.width = Math.max(0, G.slime) + '%';
+  sl.classList.toggle('ready', G.slime >= 40);
+  document.getElementById('score').textContent = String(G.score);
+  document.getElementById('lives').textContent = G.lives > 5 ? '\u2665 x' + G.lives : '\u2665'.repeat(Math.max(0, G.lives));
+  const grit = document.getElementById('grit');
+  if (mounted()) grit.textContent = '\u25CF'.repeat(Math.max(0, walrus.grit)) + '\u25CB'.repeat(Math.max(0, GRIT - walrus.grit));
+  else if (walrus.state === 'gone') grit.textContent = 'CALL BACK ' + walrus.earn + '/' + walrus.need;
+  else if (walrus.state === 'returning') grit.textContent = 'COMING!';
+  else grit.textContent = 'PARKED (E)';
+  document.body.classList.toggle('playing', G.mode === 'play' || G.mode === 'intro' || G.mode === 'dead');
   const st = STAGES[G.stage] || STAGES[0];
   document.getElementById('stageName').textContent = st.name;
   document.getElementById('stageSub').textContent = st.sub;
-  const boss = G.enemies.find(e => e.boss && e.hp > 0);
+  const boss = G.enemies.find(e => e.boss && e.hp > 0 && (!e.mini || Math.abs(e.x - hero.x) < 15));
   const bh = document.getElementById('bossHud');
   if (boss) {
     bh.style.display = 'block';
@@ -371,16 +414,20 @@ function addPlatform(p) {
 function spawnEnemy(spec) {
   const k = KINDS[spec.kind]; if (!k) return;
   const tex = TEX[k.file]; if (!tex) return;
-  const mesh = billboard(tex, k.w, k.h);
+  const sc = spec.scale || 1;
+  const mesh = billboard(tex, k.w * sc, k.h * sc);
   const fly = !!(k.fly || spec.y);
   const y = fly ? (spec.y || 2.4) : 0;
-  mesh.position.set(spec.x, y + k.h / 2, 0);
+  mesh.position.set(spec.x, y + k.h * sc / 2, 0);
   stageRoot.add(mesh);
+  const mini = !!spec.mini;
+  const hp = spec.hp || k.hp;
   const e = {
-    kind: spec.kind, name: k.name, mesh, w: k.w * 0.7, h: k.h,
+    kind: spec.kind, name: spec.name || k.name, mesh, w: k.w * 0.7 * sc, h: k.h * sc,
     x: spec.x, y, vx: (Math.random() < 0.5 ? -1 : 1) * k.spd, vy: 0,
-    hp: k.hp, maxHp: k.hp, dmg: k.dmg, spd: k.spd, valor: k.valor, gold: k.gold,
-    hurtT: 0, dead: false, fly, boss: !!k.boss, home: spec.x, homeY: y, dir: Math.random() < 0.5 ? -1 : 1,
+    hp, maxHp: hp, dmg: Math.round(k.dmg * (mini ? 1.4 : 1)), spd: k.spd, valor: k.valor * (mini ? 8 : 1), gold: k.gold * (mini ? 6 : 1),
+    hurtT: 0, dead: false, fly, boss: !!k.boss || mini, mini, home: spec.x, homeY: y, homeY0: y, dir: Math.random() < 0.5 ? -1 : 1,
+    kbT: 0, kbV: 0, atkT: 2.2, phase: '', announced: false,
   };
   G.enemies.push(e);
   return e;
@@ -398,6 +445,10 @@ function resetHeroMotion() {
   hero.flying = false; hero.coyote = 0; hero.jumpBuf = 0; hero.jumpTime = 0;
   hero.dashT = 0; hero.dashCool = 0; hero.dashI = 0; hero.jumpCut = false; hero.landSquash = 0;
   hero.hp = hero.maxHp; hero.sta = hero.maxSta; hero.facing = 1; hero.aimX = 1; hero.aimY = 0;
+  hero.invT = 0; hero.airJumps = 1;
+  ensureRidden(); walrus.grit = GRIT;
+  atk.combo = 0; atk.window = 0; atk.cool = 0; atk.active = 0; atk.buffer = 0; atk.holdT = 0; atk.charging = false;
+  clearSlimes();
   disc.state = 'held'; disc.charge = 0; disc.charging = false; disc.charged = false; disc.pierce = false; disc.hits = new Set();
 }
 
@@ -413,10 +464,290 @@ function loadStage(i, resetHero = true) {
     const b = spawnEnemy(st.boss);
     if (b) Snd.roar();
   }
+  if (st.mini) spawnEnemy({ ...st.mini, mini: true });
+  // checkpoint lantern halfway through the stage
+  G.cp = null; G.cpHit = false; G.cpX = st.checkpoint || Math.round(st.length * 0.5);
+  G.cpMesh = makeCheckpoint(G.cpX);
   if (resetHero) resetHeroMotion();
   G.camX = hero.x; G.camY = 2.8;
   showMsg(st.name, st.sub, 2.6);
   hud();
+}
+
+function makeCheckpoint(x) {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.6, 0.12), new THREE.MeshBasicMaterial({ color: 0x2a2c30 }));
+  pole.position.set(0, 1.3, 0);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0x2a2c30 }));
+  arm.position.set(0.24, 2.55, 0);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), new THREE.MeshBasicMaterial({ color: 0x334433 }));
+  lamp.position.set(0.5, 2.25, 0.05);
+  const halo = new THREE.Mesh(new THREE.CircleGeometry(0.75, 20), new THREE.MeshBasicMaterial({ color: 0x66ff44, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  halo.position.set(0.5, 2.25, 0.02);
+  g.add(pole, arm, lamp, halo);
+  g.position.set(x, 0, -0.2);
+  stageRoot.add(g);
+  return { g, lamp, halo };
+}
+
+function popText(x, y, text, color = '#ffe08a', big = false) {
+  const p = project(x, y, 0);
+  if (p.behind || p.x < -50 || p.x > innerWidth + 50) return;
+  const el = document.createElement('div');
+  el.className = 'pop' + (big ? ' big' : '');
+  el.textContent = text; el.style.left = p.x + 'px'; el.style.top = p.y + 'px'; el.style.color = color;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 800);
+}
+
+function addScore(n, x, y) {
+  G.score += n;
+  if (x !== undefined) popText(x, y, '+' + n, '#fff2b0');
+  if (G.score > G.hi) { G.hi = G.score; try { localStorage.setItem('tq-hi', String(G.hi)); } catch (e) { /* private mode */ } }
+  while (G.score >= G.nextLife) {
+    G.lives++; G.nextLife += 20000;
+    Snd.oneUp(); showMsg('EXTRA LIFE!', G.lives + ' lives', 1.6);
+  }
+}
+
+// Shove an enemy away from a hit. Bosses barely budge.
+function knock(e, dir, force) {
+  const r = e.boss ? 0.22 : 1;
+  e.kbT = 0.14 + 0.1 * r; e.kbV = dir * force * r;
+  if (!e.fly) e.vy = Math.max(e.vy, force * 0.32 * r);
+}
+
+function damageEnemy(e, dmg, dir, force, opts = {}) {
+  dmg = Math.round(dmg);
+  e.hp -= dmg; e.hurtT = 0.2;
+  knock(e, dir, force);
+  popText(e.x, e.y + e.h * 0.9, String(dmg), opts.color || '#ffe08a', !!opts.big);
+  G.slime = Math.min(100, G.slime + (opts.slime ?? 4));
+  if (e.hp <= 0) killEnemy(e);
+}
+
+function ensureRidden() {
+  if (!walrus.root || !dragonMesh) { walrus.state = 'ridden'; setHeroBox(); return; }
+  if (dragonMesh.parent !== heroRoot) { walrus.root.remove(dragonMesh); heroRoot.add(dragonMesh); }
+  walrus.root.visible = false;
+  walrus.state = 'ridden';
+  setHeroBox();
+}
+
+function dismount(bucked) {
+  if (!mounted()) return;
+  walrus.x = hero.x; walrus.y = bucked ? 0 : hero.y; walrus.facing = hero.facing; walrus.t = 0;
+  hero.flying = false;
+  heroRoot.remove(dragonMesh); walrus.root.add(dragonMesh);
+  walrus.root.visible = true;
+  if (bucked) {
+    walrus.state = 'gone'; walrus.earn = 0;
+    hero.vy = 7.5; hero.vx = -hero.facing * 3;
+    Snd.walrus(); G.shake = 0.4;
+    showMsg('BRINE BUCKED YOU OFF', 'Defeat ' + walrus.need + ' enemies to call it back', 2.6);
+  } else {
+    walrus.state = 'parked';
+    hero.vy = 6.5; hero.vx = -hero.facing * 1.5;
+    Snd.jump();
+  }
+  setHeroBox();
+}
+
+function remount() {
+  if (dragonMesh.parent !== heroRoot) { walrus.root.remove(dragonMesh); heroRoot.add(dragonMesh); }
+  walrus.root.visible = false;
+  walrus.state = 'ridden';
+  hero.x = walrus.x; hero.y = walrus.y; hero.vy = 0; hero.vx = 0; hero.facing = walrus.facing;
+  if (walrus.grit <= 0) walrus.grit = GRIT;
+  setHeroBox();
+  Snd.walrus(); burst(hero.x, hero.y + 1.1, 14, 5, [0.4, 1, 0.3]);
+  hero.invT = Math.max(hero.invT, 0.6);
+}
+
+function updateWalrus(dt) {
+  if (mounted()) {
+    if (walrus.grit < GRIT) { walrus.regen += dt; if (walrus.regen >= 8) { walrus.regen = 0; walrus.grit++; } }
+    return;
+  }
+  walrus.t += dt;
+  if (walrus.state === 'gone') {
+    walrus.facing = -1; walrus.x -= 10 * dt;
+    if (walrus.x < G.camX - 18) walrus.root.visible = false;
+  } else if (walrus.state === 'returning') {
+    walrus.root.visible = true;
+    const d = hero.x - walrus.x;
+    walrus.facing = Math.sign(d) || 1;
+    walrus.x += Math.sign(d) * Math.min(Math.abs(d), 11 * dt);
+    if (Math.abs(d) < 1.2) {
+      walrus.grit = GRIT;
+      if (hero.onGround && hero.y < 0.3 && !hero.dead) { remount(); showMsg('BRINE IS BACK!', 'Back in the saddle', 1.6); }
+      else { walrus.state = 'parked'; showMsg('BRINE IS BACK!', 'Press E (or RIDE) next to it to climb on', 2); }
+    }
+  }
+}
+
+function tryRide() {
+  if (mounted()) {
+    if (hero.onGround) dismount(false);
+    return;
+  }
+  if (walrus.state === 'parked') {
+    if (Math.abs(hero.x - walrus.x) < 2.2 && Math.abs(hero.y - walrus.y) < 1.3) remount();
+    else popText(hero.x, hero.y + 1.6, 'GET CLOSER TO BRINE', '#9fe');
+  } else if (walrus.state === 'gone') {
+    popText(hero.x, hero.y + 1.6, 'BRINE RAN OFF! ' + walrus.earn + '/' + walrus.need, '#9fe');
+  }
+}
+
+// ---- melee: 3-hit combo (tusk jabs when mounted, claw swipes on foot)
+function meleeStart() {
+  if (atk.cool > 0) { atk.buffer = 0.22; return; }
+  atk.buffer = 0;
+  atk.combo = (atk.window > 0 && atk.combo < 3) ? atk.combo + 1 : 1;
+  const third = atk.combo === 3;
+  atk.active = third ? 0.16 : 0.11; atk.hits = new Set();
+  atk.cool = third ? 0.4 : 0.19; atk.window = third ? 0 : 0.5;
+  atk.slashT = 0.18; atk.slashN = atk.combo;
+  Snd.swipe(atk.combo - 1);
+  if (hero.onGround) hero.vx += hero.facing * (third ? 6 : 2.5);
+}
+
+function updateAttack(dt) {
+  atk.cool = Math.max(0, atk.cool - dt);
+  atk.slashT = Math.max(0, atk.slashT - dt);
+  if (atk.window > 0) { atk.window -= dt; if (atk.window <= 0 && atk.active <= 0) atk.combo = 0; }
+  if (atk.buffer > 0) { atk.buffer -= dt; if (atk.cool <= 0) meleeStart(); }
+  if (atk.active > 0) {
+    atk.active -= dt;
+    const m = mounted(), f = hero.facing, third = atk.combo === 3;
+    const reach = (m ? 2.1 : 1.35) + (third ? 0.35 : 0);
+    const x0 = f > 0 ? hero.x + 0.1 : hero.x - reach, w = reach - 0.1 + 0.1;
+    const y0 = hero.y, h = m ? 1.7 : 1.3;
+    for (const e of G.enemies) {
+      if (e.dead || atk.hits.has(e)) continue;
+      if (!aabbOverlap(x0, y0, w, h, e.x - e.w / 2, e.y, e.w, e.h * 0.9)) continue;
+      atk.hits.add(e);
+      const base = m ? [18, 20, 36] : [13, 15, 28];
+      const dmg = base[atk.combo - 1] * (e.boss ? 0.85 : 1);
+      damageEnemy(e, dmg, f, third ? 12 : 4.5, { slime: 8, big: third, color: third ? '#ff9a4a' : '#ffe08a' });
+      Snd.smack(atk.combo - 1);
+      G.hitStop = Math.max(G.hitStop, third ? 0.09 : 0.05);
+      G.shake = Math.max(G.shake, third ? 0.32 : 0.16);
+      burst(e.x, e.y + e.h * 0.5, third ? 16 : 8, third ? 7 : 4.5, m ? [0.45, 1, 0.3] : [1, 0.4, 0.75]);
+      if (atk.combo > atk.best) atk.best = atk.combo;
+      if (third) popText(hero.x + f * 1.2, hero.y + 2.1, 'COMBO x3!', '#ffcf5a', true);
+    }
+  }
+  // holding the attack button charges the slime special
+  if (input.attack) {
+    atk.holdT += dt;
+    if (atk.holdT > 0.35) {
+      atk.charging = true;
+      if (Math.random() < 30 * dt) burst(hero.x + hero.facing * (mounted() ? 1.1 : 0.5), hero.y + (mounted() ? 0.7 : 0.8), 1, 1.5, [0.45, 1, 0.3]);
+    }
+  }
+  if (input.attackReleased) {
+    if (atk.charging && atk.holdT >= 0.7) {
+      if (G.slime >= 40) fireSlime();
+      else popText(hero.x, hero.y + 1.8, 'NEED MORE SLIME', '#7dff5a');
+    }
+    atk.charging = false; atk.holdT = 0;
+  }
+}
+
+function fireSlime() {
+  G.slime -= 40;
+  const big = mounted();
+  const r = big ? 0.7 : 0.45;
+  const mesh = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), new THREE.MeshBasicMaterial({ color: 0x66ff33, transparent: true, opacity: 0.92 }));
+  const glowM = new THREE.Mesh(new THREE.CircleGeometry(r * 1.8, 20), new THREE.MeshBasicMaterial({ color: 0x55ff22, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const shineM = new THREE.Mesh(new THREE.CircleGeometry(r * 0.3, 10), new THREE.MeshBasicMaterial({ color: 0xeaffd0, transparent: true, opacity: 0.8 }));
+  shineM.position.set(-r * 0.3, r * 0.35, r);
+  mesh.add(glowM, core, shineM);
+  const sp = { x: hero.x + hero.facing * (big ? 1.3 : 0.6), y: hero.y + (big ? 0.7 : 0.7), vx: hero.facing * (big ? 13 : 15), t: 0, r, dmg: big ? 48 : 32, hits: new Set(), mesh };
+  mesh.position.set(sp.x, sp.y, 0.4);
+  scene.add(mesh);
+  slimes.push(sp);
+  Snd.slime(); if (big) Snd.walrus();
+  G.shake = Math.max(G.shake, 0.3);
+  burst(sp.x, sp.y, 16, 6, [0.45, 1, 0.3]);
+  popText(hero.x, hero.y + 2, 'SLIME BLAST!', '#7dff5a', true);
+}
+
+function clearSlimes() {
+  for (const sp of slimes) { scene.remove(sp.mesh); sp.mesh.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+  slimes.length = 0;
+}
+
+function updateSlimes(dt) {
+  for (let i = slimes.length - 1; i >= 0; i--) {
+    const sp = slimes[i];
+    sp.t += dt; sp.x += sp.vx * dt;
+    sp.y += (Math.max(sp.r, sp.y) - sp.y) * 0.5 + Math.sin(sp.t * 18) * 0.01;
+    const wob = 1 + Math.sin(sp.t * 22) * 0.08;
+    sp.mesh.position.set(sp.x, sp.y, 0.4); sp.mesh.scale.set(wob, 2 - wob, 1);
+    if (Math.random() < 40 * dt) {
+      for (const s of sparks) { if (s.life > 0) continue; s.life = 0.35; s.x = sp.x - Math.sign(sp.vx) * sp.r; s.y = sp.y - sp.r * 0.5; s.vx = -sp.vx * 0.1; s.vy = -1; s.r = 0.06 + Math.random() * 0.06; s.cr = 0.4; s.cg = 1; s.cb = 0.3; break; }
+    }
+    for (const e of G.enemies) {
+      if (e.dead || sp.hits.has(e)) continue;
+      const dx = sp.x - e.x, dy = sp.y - (e.y + e.h * 0.45);
+      const rr = sp.r + Math.max(e.w, e.h) * 0.45;
+      if (dx * dx + dy * dy < rr * rr) {
+        sp.hits.add(e);
+        damageEnemy(e, sp.dmg * (e.boss ? 0.85 : 1), Math.sign(sp.vx), 11, { slime: 0, color: '#7dff5a', big: true });
+        Snd.smack(2); Snd.slime();
+        G.hitStop = Math.max(G.hitStop, 0.06); G.shake = Math.max(G.shake, 0.25);
+        burst(e.x, e.y + e.h * 0.5, 14, 6, [0.45, 1, 0.3]);
+      }
+    }
+    if (sp.t > 1.5 || sp.x < 0 || sp.x > G.length) {
+      burst(sp.x, sp.y, 10, 4, [0.45, 1, 0.3]);
+      scene.remove(sp.mesh); sp.mesh.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+      slimes.splice(i, 1);
+    }
+  }
+}
+
+function updateCheckpoint() {
+  if (G.cpHit || !G.cpX || hero.dead) return;
+  if (hero.x >= G.cpX) {
+    G.cpHit = true; G.cp = G.cpX;
+    hero.hp = Math.min(hero.maxHp, hero.hp + 35);
+    if (mounted()) walrus.grit = GRIT;
+    Snd.checkpoint();
+    showMsg('CHECKPOINT', 'If you fall, you come back here', 1.8);
+    if (G.cpMesh) { G.cpMesh.lamp.material.color.set(0x7dff4a); G.cpMesh.halo.material.opacity = 0.55; }
+    burst(G.cpX + 0.5, 2.25, 18, 5, [0.45, 1, 0.3]);
+    addScore(500, G.cpX, 3);
+  }
+  if (G.cpMesh && G.cpHit) G.cpMesh.halo.material.opacity = 0.4 + Math.sin(G.time * 4) * 0.15;
+}
+
+function respawn() {
+  const x = G.cp != null ? G.cp : 3;
+  hero.dead = false; hero.hp = hero.maxHp; hero.sta = hero.maxSta;
+  hero.x = x; hero.y = 0; hero.vx = 0; hero.vy = 0; hero.hurtT = 0; hero.invT = 2.2; hero.flying = false; hero.facing = 1;
+  disc.state = 'held'; disc.charge = 0; disc.charging = false; disc.charged = false; disc.pierce = false; disc.hits = new Set();
+  ensureRidden(); walrus.grit = GRIT;
+  atk.combo = 0; atk.active = 0; atk.holdT = 0; atk.charging = false;
+  clearSlimes();
+  for (const e of G.enemies) if (!e.dead && Math.abs(e.x - x) < 5) { e.x = Math.min(G.length - 1, x + 6 + Math.random() * 2); e.home = e.x; }
+  G.camX = x; G.mode = 'play'; G.deadT = 0;
+  clearInput();
+  heroRoot.rotation.z = 0;
+  showMsg('BACK IN THE SADDLE', G.lives + (G.lives === 1 ? ' life' : ' lives') + ' left', 1.6);
+  Snd.walrus();
+}
+
+function gameOver() {
+  G.mode = 'end'; G.win = false;
+  showMsg('', '', 0.01);
+  Snd.gameOver();
+  document.getElementById('end').style.display = 'flex';
+  document.getElementById('endTitle').textContent = 'GAME OVER';
+  document.getElementById('endText').textContent = 'Score ' + G.score + '   \u00B7   Best ' + G.hi;
 }
 
 function aabbOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
@@ -492,7 +823,7 @@ function updateDisc(dt) {
     discMesh.scale.setScalar(pulse);
     discMesh.rotateZ(dt * (disc.charging ? 14 + disc.charge * 18 : 7));
     discMesh.userData.halo.material.opacity = disc.charging ? 0.35 + disc.charge * 0.55 : 0.28;
-    discMesh.userData.halo.material.color.set(disc.charge > 0.35 ? 0xffee88 : 0xffd578);
+    discMesh.userData.halo.material.color.set(disc.charge > 0.35 ? 0xff5a3a : 0xff8a6a);
     chain.visible = false; trailMesh.visible = false; discMesh.visible = true;
     return;
   }
@@ -551,12 +882,12 @@ function updateDisc(dt) {
     if (dx * dx + dy * dy < r * r) {
       disc.hits.add(e);
       const dmg = (disc.charged ? 36 : 26) * (e.boss ? 0.85 : 1);
-      e.hp -= dmg; e.hurtT = 0.2;
+      damageEnemy(e, dmg, Math.sign(disc.vx) || hero.facing, disc.charged ? 9 : 5.5, { slime: 4 });
+      if (disc.charged) { const fl = document.getElementById('flash'); fl.style.opacity = '0.35'; setTimeout(() => { fl.style.opacity = '0'; }, 60); }
       Snd.hit(); Snd.spark();
       G.shake = disc.charged ? 0.32 : 0.22;
       G.hitStop = disc.charged || e.boss ? 0.07 : 0.045;
       burst(disc.x, disc.y, disc.charged ? 18 : 12, disc.charged ? 8 : 6, e.boss ? [1, 0.45, 0.15] : [1, 0.8, 0.3]);
-      if (e.hp <= 0) killEnemy(e);
       if (!disc.pierce) disc.state = 'return';
     }
   }
@@ -599,16 +930,41 @@ function updateDisc(dt) {
 }
 
 function killEnemy(e) {
+  if (e.dead) return;
   e.dead = true; e.hp = 0; e.mesh.visible = false;
   G.gold += e.gold; G.valor += e.valor;
-  Snd.pickup();
+  G.slime = Math.min(100, G.slime + 10);
+  const pts = e.kind === 'fire-drake' ? 10000 : e.mini ? 2500 : e.valor * 100;
+  addScore(pts, e.x, e.y + e.h + 0.3);
+  burst(e.x, e.y + e.h * 0.5, e.boss ? 40 : 20, e.boss ? 10 : 7, e.boss ? [1, 0.5, 0.2] : [1, 0.9, 0.5]);
+  G.hitStop = Math.max(G.hitStop, e.boss ? 0.18 : 0.06);
+  G.shake = Math.max(G.shake, e.boss ? 0.6 : 0.22);
+  Snd.pop(); Snd.pickup();
+  if (e.mini) { Snd.win(); showMsg(e.name.toUpperCase() + ' DEFEATED', 'The way ahead is open   +' + pts, 2.2); }
+  if (walrus.state === 'gone') {
+    walrus.earn++;
+    if (walrus.earn >= walrus.need) {
+      walrus.state = 'returning';
+      const halfW = (camera.right - camera.left) / 2;
+      walrus.x = Math.max(1, G.camX - halfW - 1.5); walrus.y = 0; walrus.t = 0;
+      Snd.walrus();
+      showMsg('BRINE IS COMING BACK!', 'Hold your ground', 1.8);
+      return;
+    }
+    popText(hero.x, hero.y + 1.8, 'BRINE ' + walrus.earn + '/' + walrus.need, '#9fe');
+  }
+  if (e.mini) return;
   const QUIPS = ['TWEAKED', 'DECOMMISSIONED', 'SCRAPPED', 'UNPLUGGED', 'RECALLED', 'PATCHED OUT', 'BONKED'];
-  showMsg(e.name.toUpperCase() + ' ' + QUIPS[(Math.random() * QUIPS.length) | 0], '+' + e.gold + ' scrap   +' + e.valor + ' xp', 1.4);
+  showMsg(e.name.toUpperCase() + ' ' + QUIPS[(Math.random() * QUIPS.length) | 0], '+' + pts + ' points', 1.4);
 }
 
 function hurtHero(dmg, fromX) {
-  if (hero.hurtT > 0 || hero.dashI > 0 || hero.dead || G.mode !== 'play') return;
+  if (hero.hurtT > 0 || hero.invT > 0 || hero.dashI > 0 || hero.dead || G.mode !== 'play') return;
+  const wasMounted = mounted();
+  if (wasMounted) { dmg = Math.round(dmg * 0.6); walrus.grit--; walrus.regen = 0; }
   hero.hp -= dmg; hero.hurtT = 0.7;
+  popText(hero.x, hero.y + hero.h + 0.2, '-' + dmg, '#ff6a6a');
+  G.hitStop = Math.max(G.hitStop, 0.05);
   hero.vx += (hero.x < fromX ? -1 : 1) * 6.5;
   hero.vy = Math.max(hero.vy, 3.2);
   hero.flying = false;
@@ -617,8 +973,11 @@ function hurtHero(dmg, fromX) {
   setTimeout(() => { document.getElementById('hurt').style.opacity = '0'; }, 180);
   if (hero.hp <= 0) {
     hero.hp = 0; hero.dead = true; hero.flying = false; G.mode = 'dead'; G.deadT = 0;
-    Snd.die(); showMsg('YOU HAVE FALLEN', 'Press any key to rise again at this place', 6);
-  }
+    G.lives--;
+    Snd.die();
+    if (G.lives > 0) showMsg('YOU HAVE FALLEN', G.lives + (G.lives === 1 ? ' life' : ' lives') + ' left. Press any key or tap to go again', 60);
+    else showMsg('YOU HAVE FALLEN', 'No lives left', 60);
+  } else if (wasMounted && walrus.grit <= 0) dismount(true);
 }
 
 function updateHero(dt) {
@@ -629,6 +988,9 @@ function updateHero(dt) {
   hero.dashCool = Math.max(0, hero.dashCool - dt);
   hero.dashI = Math.max(0, hero.dashI - dt);
   hero.hurtT = Math.max(0, hero.hurtT - dt);
+  hero.invT = Math.max(0, hero.invT - dt);
+  if (input.ridePressed) tryRide();
+  if (input.attackPressed) meleeStart();
   hero.landSquash = Math.max(0, hero.landSquash - dt * 3.2);
   if (hero.dashT > 0) hero.dashT = Math.max(0, hero.dashT - dt);
 
@@ -644,7 +1006,7 @@ function updateHero(dt) {
   }
 
   const onG = hero.onGround;
-  const max = onG ? 8.0 : 7.3;
+  const max = mounted() ? (onG ? 8.0 : 7.3) : 7.0;
   const accel = onG ? 58 : 32;
   if (hero.dashT <= 0) {
     if (move !== 0) hero.vx += move * accel * dt;
@@ -653,10 +1015,14 @@ function updateHero(dt) {
   }
 
   // jump (coyote + buffer)
-  const canJump = (hero.onGround || hero.coyote > 0) && !hero.flying;
-  if (hero.jumpBuf > 0 && canJump && hero.sta >= 3) {
-    hero.vy = 11.4; hero.onGround = false; hero.coyote = 0; hero.jumpBuf = 0;
-    hero.jumpTime = 0; hero.jumpCut = false; hero.sta = Math.max(0, hero.sta - 4);
+  if (hero.onGround) hero.airJumps = 1;
+  const groundJump = (hero.onGround || hero.coyote > 0) && !hero.flying;
+  // on foot the robot gets a double jump instead of flight
+  const airJump = !mounted() && !groundJump && hero.airJumps > 0 && input.jumpPressed;
+  if (hero.jumpBuf > 0 && (groundJump || airJump) && hero.sta >= 3) {
+    if (airJump) { hero.airJumps--; burst(hero.x, hero.y + 0.1, 6, 3, [1, 0.4, 0.8]); }
+    hero.vy = mounted() ? 11.4 : (airJump ? 10.5 : 12); hero.onGround = false; hero.coyote = 0; hero.jumpBuf = 0;
+    hero.jumpTime = 0; hero.jumpCut = airJump; hero.sta = Math.max(0, hero.sta - 4);
     hero.stretch = 1.18; Snd.jump();
   }
   if (!hero.onGround) hero.jumpTime += dt;
@@ -668,7 +1034,7 @@ function updateHero(dt) {
   }
 
   // fly: hold Space or Up after a short jump window, or anytime in mid-air with Up
-  const wantFly = (input.jump || input.up) && hero.sta > 2 && !hero.dead;
+  const wantFly = mounted() && (input.jump || input.up) && hero.sta > 2 && !hero.dead;
   const flyReady = !hero.onGround && (input.up || hero.jumpTime > 0.16);
   if (wantFly && flyReady && hero.dashT <= 0) {
     if (!hero.flying) { hero.flying = true; Snd.fly(); }
@@ -721,6 +1087,7 @@ function updateHero(dt) {
     const c = disc.charge; disc.charging = false;
     throwDisc(c); disc.charge = 0;
   }
+  updateCheckpoint();
 }
 
 function updateEnemies(dt) {
@@ -728,20 +1095,48 @@ function updateEnemies(dt) {
     if (e.dead) continue;
     e.hurtT = Math.max(0, e.hurtT - dt);
     e.mesh.material.color.setRGB(1, e.hurtT > 0 ? 0.45 : 1, e.hurtT > 0 ? 0.45 : 1);
+    if (e.kbT > 0) {
+      e.kbT -= dt; e.vx = e.kbV; e.kbV *= Math.pow(0.03, dt);
+      if (e.fly) e.x += e.vx * dt; else { e.vy -= 28 * dt; collideWorld(e, dt); }
+      e.x = Math.max(1, Math.min(G.length - 1, e.x));
+      e.mesh.position.set(e.x, e.y + e.h / 2, 0);
+      continue;
+    }
     const toward = hero.x - e.x;
     const aggro = Math.abs(toward) < (e.boss ? 18 : 11);
+    let spdMul = 1;
+    if (e.mini) {
+      if (!e.announced && Math.abs(toward) < 13 && !hero.dead) {
+        e.announced = true; Snd.alarm(); Snd.roar();
+        showMsg('MINI-BOSS: ' + e.name.toUpperCase(), 'Take it down to open the way', 2.2);
+      }
+      if (aggro) {
+        e.atkT -= dt;
+        if (e.phase === 'tell') {
+          spdMul = 0;
+          e.mesh.material.color.setRGB(1, 1, 0.35 + 0.65 * Math.abs(Math.sin(G.time * 22)));
+          if (e.atkT <= 0) { e.phase = 'charge'; e.atkT = 0.8; e.dir = Math.sign(toward) || e.dir; Snd.roar(); G.shake = Math.max(G.shake, 0.15); }
+        } else if (e.phase === 'charge') {
+          spdMul = 4.2;
+          if (e.fly) e.homeY += (hero.y + 0.5 - e.homeY) * Math.min(1, 3 * dt);
+          if (e.atkT <= 0) { e.phase = ''; e.atkT = 2.2 + Math.random() * 0.8; }
+        } else if (e.atkT <= 0) { e.phase = 'tell'; e.atkT = 0.6; }
+      }
+      if (e.fly && e.phase !== 'charge') e.homeY += (e.homeY0 - e.homeY) * Math.min(1, 0.8 * dt);
+    }
     if (e.fly) {
-      e.dir = aggro ? Math.sign(toward) || e.dir : (Math.abs(e.x - e.home) > 4.5 ? Math.sign(e.home - e.x) : e.dir);
-      e.vx = e.dir * e.spd;
+      if (e.phase !== 'charge') e.dir = aggro ? Math.sign(toward) || e.dir : (Math.abs(e.x - e.home) > 4.5 ? Math.sign(e.home - e.x) : e.dir);
+      e.vx = e.dir * e.spd * spdMul;
       e.x += e.vx * dt;
       const baseY = e.homeY || 2.4;
       e.y = baseY + Math.sin(G.time * 1.8 + e.home) * (e.boss ? 0.55 : 0.7);
       if (e.boss && aggro) e.y += (Math.max(0.4, hero.y - 0.4) - e.y) * 0.4 * dt;
       e.y = Math.max(0.4, Math.min(6.6, e.y));
     } else {
-      if (aggro) e.dir = Math.sign(toward) || e.dir;
+      if (e.phase === 'charge') { /* keep charging in a straight line */ }
+      else if (aggro) e.dir = Math.sign(toward) || e.dir;
       else if (Math.abs(e.x - e.home) > 5) e.dir = Math.sign(e.home - e.x);
-      e.vx = e.dir * e.spd;
+      e.vx = e.dir * e.spd * spdMul;
       e.vy -= 28 * dt;
       collideWorld(e, dt);
     }
@@ -750,7 +1145,7 @@ function updateEnemies(dt) {
     e.mesh.scale.x = (e.dir < 0 ? -1 : 1);
     const fr = FRAMES[KINDS[e.kind].file];
     if (fr) { e.anim = (e.anim || Math.random() * 4) + dt * (e.fly ? 9 : 2.2 + Math.abs(e.vx) * 2.2); e.mesh.material.map = fr[Math.floor(e.anim) % fr.length]; }
-    if (!hero.dead && hero.hurtT <= 0 && hero.dashI <= 0) {
+    if (!hero.dead && hero.hurtT <= 0 && hero.invT <= 0 && hero.dashI <= 0) {
       if (aabbOverlap(hero.x - hero.w / 2, hero.y, hero.w, hero.h * 0.85, e.x - e.w / 2, e.y, e.w, e.h * 0.8)) {
         hurtHero(e.dmg, e.x);
       }
@@ -761,15 +1156,20 @@ function updateEnemies(dt) {
 function checkAdvance() {
   if (G.mode !== 'play' || hero.dead) return;
   const st = STAGES[G.stage];
-  const boss = G.enemies.find(e => e.boss);
-  const bossDown = !st.boss || (boss && boss.dead);
+  const bossDown = G.enemies.filter(e => e.boss).every(e => e.dead);
+  G.gateMsgT = Math.max(0, G.gateMsgT - 1 / 60);
+  if (hero.x > G.length - 2.2 && !bossDown && G.gateMsgT <= 0) {
+    const b = G.enemies.find(e => e.boss && !e.dead);
+    showMsg('THE WAY IS BLOCKED', 'Defeat ' + b.name + ' first', 1.4); G.gateMsgT = 2;
+  }
   if (hero.x > G.length - 2.2 && bossDown) {
+    addScore(1000 + Math.round(hero.hp) * 10);
     if (G.stage + 1 < STAGES.length) loadStage(G.stage + 1, true);
     else {
       G.mode = 'end'; G.win = true; Snd.win();
       document.getElementById('end').style.display = 'flex';
       document.getElementById('endTitle').textContent = 'TWEAKER SUPREME';
-      document.getElementById('endText').textContent = 'The Junk Wyrm is officially scrap. XP ' + G.valor + '   ·   Scrap ' + G.gold;
+      document.getElementById('endText').textContent = 'The Junk Wyrm is officially scrap.   Score ' + G.score + '   \u00B7   Best ' + G.hi;
     }
   }
 }
@@ -778,6 +1178,7 @@ function clearInput() {
   input.left = input.right = input.up = input.down = false;
   input.jump = input.throw = input.dash = false;
   input.jumpPressed = input.throwPressed = input.throwReleased = input.dashPressed = false;
+  input.attack = input.attackPressed = input.attackReleased = input.ride = input.ridePressed = false;
 }
 
 function beginPlay() {
@@ -872,6 +1273,7 @@ function startGame() {
   document.getElementById('title').style.display = 'none';
   document.getElementById('end').style.display = 'none';
   G.gold = 0; G.valor = 0; G.win = false;
+  G.score = 0; G.lives = 3; G.nextLife = 20000; G.slime = 0;
   loadStage(0, true);
   G.mode = 'intro';
   startIntro();
@@ -887,7 +1289,7 @@ function retryOrAdvance() {
     Snd.setScene('title');
     hud(); return;
   }
-  if (G.mode === 'dead') { G.mode = 'play'; G.deadT = 0; loadStage(G.stage, true); }
+  if (G.mode === 'dead' && G.lives > 0 && G.deadT > 0.6) respawn();
 }
 
 function bindInput() {
@@ -898,6 +1300,8 @@ function bindInput() {
     Space: 'jump',
     KeyF: 'throw', ControlLeft: 'throw', ControlRight: 'throw',
     ShiftLeft: 'dash', ShiftRight: 'dash', KeyC: 'dash',
+    KeyJ: 'attack', KeyX: 'attack', KeyK: 'attack',
+    KeyE: 'ride', KeyQ: 'ride',
   };
   addEventListener('keydown', (e) => {
     Snd.start();
@@ -917,21 +1321,37 @@ function bindInput() {
     if (k === 'up' && !input.up) input.jumpPressed = true;
     if (k === 'throw' && !input.throw) input.throwPressed = true;
     if (k === 'dash' && !input.dash) input.dashPressed = true;
+    if (k === 'attack' && !input.attack) input.attackPressed = true;
+    if (k === 'ride' && !input.ride) input.ridePressed = true;
     input[k] = true;
   });
   addEventListener('keyup', (e) => {
     const k = map[e.code];
     if (!k) return;
     if (k === 'throw' && input.throw) input.throwReleased = true;
+    if (k === 'attack' && input.attack) input.attackReleased = true;
     input[k] = false;
   });
+  let lastTouch = 0;
+  addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('mousedown', (e) => {
-    if (e.button !== 0) return;
+    if (Date.now() - lastTouch < 900) return; // ignore the mouse event a phone fires after a tap
     Snd.start();
-    if (G.mode !== 'play') { retryOrAdvance(); return; }
-    input.throwPressed = true; input.throw = true;
+    if (G.mode !== 'play') { if (e.button === 0) retryOrAdvance(); return; }
+    if (e.button === 0) { input.throwPressed = true; input.throw = true; }
+    if (e.button === 2) { input.attackPressed = true; input.attack = true; }
   });
-  addEventListener('mouseup', () => { if (input.throw) input.throwReleased = true; input.throw = false; });
+  addEventListener('mouseup', (e) => {
+    if (e.button === 0) { if (input.throw) input.throwReleased = true; input.throw = false; }
+    if (e.button === 2) { if (input.attack) input.attackReleased = true; input.attack = false; }
+  });
+  addEventListener('touchstart', (e) => {
+    lastTouch = Date.now();
+    document.body.classList.add('touchy');
+    Snd.start();
+    const t = e.target;
+    if (G.mode !== 'play' && !(t.closest && (t.closest('#touch') || t.closest('#mute') || t.closest('#playBtn')))) retryOrAdvance();
+  }, { passive: true });
   document.getElementById('playBtn').addEventListener('click', (e) => { e.stopPropagation(); Snd.start(); startGame(); });
   document.getElementById('mute').addEventListener('click', (e) => {
     e.stopPropagation();
@@ -939,30 +1359,40 @@ function bindInput() {
     const muted = Snd.toggleMute();
     document.getElementById('mute').textContent = muted ? '🔇' : '🔊';
   });
+  // ---- touch: a thumb stick plus buttons, each tracked by its own finger so you can move and attack together
   const stick = document.getElementById('stick'), knob = document.getElementById('knob');
-  function stickAt(ev) {
+  let stickId = null;
+  function stickAt(t) {
     const r = stick.getBoundingClientRect();
-    const t = ev.touches ? ev.touches[0] : ev;
     const x = t.clientX - r.left - r.width / 2, y = t.clientY - r.top - r.height / 2;
-    const m = Math.hypot(x, y), rad = 36, k = m > rad ? rad / m : 1;
-    knob.style.left = (35 + x * k) + 'px'; knob.style.top = (35 + y * k) + 'px';
-    input.left = x * k < -12; input.right = x * k > 12;
-    input.up = y * k < -12; input.down = y * k > 12;
-    if (input.up && !hero.flying) input.jumpPressed = true;
+    const rad = r.width * 0.36, m = Math.hypot(x, y), k = m > rad ? rad / m : 1;
+    const kx = x * k, ky = y * k, dead = rad * 0.3;
+    knob.style.transform = 'translate(' + kx + 'px,' + ky + 'px)';
+    const wasUp = input.up;
+    input.left = kx < -dead; input.right = kx > dead;
+    input.up = ky < -dead * 1.6; input.down = ky > dead * 1.6;
+    if (input.up && !wasUp) input.jumpPressed = true;
   }
   function stickEnd() {
-    knob.style.left = '35px'; knob.style.top = '35px';
+    stickId = null; knob.style.transform = '';
     input.left = input.right = input.up = input.down = false;
   }
-  stick.addEventListener('touchstart', (e) => { e.preventDefault(); stickAt(e); }, { passive: false });
-  stick.addEventListener('touchmove', (e) => { e.preventDefault(); stickAt(e); }, { passive: false });
-  stick.addEventListener('touchend', stickEnd);
-  document.getElementById('bJump').addEventListener('touchstart', (e) => { e.preventDefault(); if (!input.jump) input.jumpPressed = true; input.jump = true; input.up = true; });
-  document.getElementById('bJump').addEventListener('touchend', () => { input.jump = false; input.up = false; });
-  document.getElementById('bDash').addEventListener('touchstart', (e) => { e.preventDefault(); input.dashPressed = true; input.dash = true; });
-  document.getElementById('bDash').addEventListener('touchend', () => { input.dash = false; });
-  document.getElementById('bDisc').addEventListener('touchstart', (e) => { e.preventDefault(); input.throwPressed = true; input.throw = true; });
-  document.getElementById('bDisc').addEventListener('touchend', () => { input.throwReleased = true; input.throw = false; });
+  const own = (e, id) => [...e.changedTouches].find(t => t.identifier === id);
+  stick.addEventListener('touchstart', (e) => { e.preventDefault(); const t = e.changedTouches[0]; stickId = t.identifier; stickAt(t); }, { passive: false });
+  stick.addEventListener('touchmove', (e) => { e.preventDefault(); const t = own(e, stickId); if (t) stickAt(t); }, { passive: false });
+  const endStick = (e) => { if (own(e, stickId)) stickEnd(); };
+  stick.addEventListener('touchend', endStick); stick.addEventListener('touchcancel', endStick);
+  function btn(id, down, up) {
+    const el = document.getElementById(id);
+    el.addEventListener('touchstart', (e) => { e.preventDefault(); el.classList.add('on'); if (G.mode === 'play') down(); else if (G.mode !== 'intro') retryOrAdvance(); else skipIntro(); }, { passive: false });
+    const end = (e) => { e.preventDefault(); el.classList.remove('on'); up(); };
+    el.addEventListener('touchend', end, { passive: false }); el.addEventListener('touchcancel', end, { passive: false });
+  }
+  btn('bJump', () => { if (!input.jump) input.jumpPressed = true; input.jump = true; }, () => { input.jump = false; });
+  btn('bDash', () => { input.dashPressed = true; input.dash = true; }, () => { input.dash = false; });
+  btn('bDisc', () => { input.throwPressed = true; input.throw = true; }, () => { if (input.throw) input.throwReleased = true; input.throw = false; });
+  btn('bHit', () => { input.attackPressed = true; input.attack = true; }, () => { if (input.attack) input.attackReleased = true; input.attack = false; });
+  btn('bRide', () => { input.ridePressed = true; }, () => {});
 }
 
 function snapshot() {
@@ -976,6 +1406,10 @@ function snapshot() {
     dead: hero.dead, win: G.win, length: G.length, dashT: hero.dashT, dashCool: hero.dashCool,
     aimX: hero.aimX, aimY: hero.aimY, camX: G.camX, camY: G.camY,
     introPhase: intro.phase, introT: intro.t, ratVisible: intro.ratVisible, ratScale: intro.ratScale,
+    mounted: mounted(), walrus: walrus.state, grit: walrus.grit, earn: walrus.earn, walrusX: walrus.x,
+    combo: atk.combo, bestCombo: atk.best, slimeCharging: atk.charging, slime: G.slime, slimes: slimes.length,
+    score: G.score, lives: G.lives, cp: G.cp, cpX: G.cpX, invT: hero.invT, heroW: hero.w,
+    minis: G.enemies.filter(e => e.mini && !e.dead).length, bosses: G.enemies.filter(e => e.boss && !e.dead).map(e => e.name),
   };
 }
 
@@ -1019,14 +1453,23 @@ function presentHero(dt) {
   heroRoot.position.set(hero.x + lunge, hero.y + walkBob + flyBob, 0);
   heroRoot.scale.set(hero.facing * sx, sy, 1);
   heroRoot.rotation.z = hero.dead ? 0.9 * Math.min(1, G.deadT) : hero.lean * hero.facing;
-  const blink = hero.hurtT > 0 && Math.sin(G.time * 30) > 0 ? 0.4 : 1;
+  const blink = (hero.hurtT > 0 || hero.invT > 0) && Math.sin(G.time * 30) > 0 ? 0.4 : 1;
   heroMesh.material.opacity = blink;
   heroMesh.material.transparent = true;
-  if (dragonMesh) dragonMesh.material.opacity = blink;
-  // knight seated on the saddle; tiny rider bob independent of the mount squash
-  heroMesh.position.set(MOUNT.knightX, MOUNT.knightY + MOUNT.kh / 2 + (hero.flying ? Math.sin(G.time * 9) * 0.02 : 0), 0.12);
-  if (dragonMesh) {
+  const riding = mounted();
+  if (dragonMesh) dragonMesh.material.opacity = riding ? blink : 1;
+  // rider seated on the saddle; tiny rider bob independent of the mount squash
+  if (riding) heroMesh.position.set(MOUNT.knightX, MOUNT.knightY + MOUNT.kh / 2 + (hero.flying ? Math.sin(G.time * 9) * 0.02 : 0), 0.12);
+  else heroMesh.position.set(0, MOUNT.kh / 2, 0.12);
+  if (dragonMesh && !riding) {
+    walrus.root.position.set(walrus.x, walrus.y, -0.05);
+    walrus.root.scale.set(walrus.facing, walrus.state === 'parked' ? 1 + Math.sin(G.time * 2.4) * 0.015 : 1, 1);
     dragonMesh.position.set(0, MOUNT.dh / 2, 0);
+    const mf = FRAMES.mount;
+    if (mf) dragonMesh.material.map = walrus.state === 'parked' ? mf[0] : mf[Math.floor(walrus.t * 10) % 4];
+  }
+  if (dragonMesh && riding) {
+    dragonMesh.position.set(atk.active > 0 ? 0.28 : 0, MOUNT.dh / 2, 0);
     const mf = FRAMES.mount;
     if (mf) {
       let idx = 0;
@@ -1036,12 +1479,31 @@ function presentHero(dt) {
       dragonMesh.material.map = mf[idx];
     }
   }
-  const rf = FRAMES.rider;
+  const rf = riding ? FRAMES.rider : FRAMES.stand;
   if (rf) {
+    const attacking = atk.active > 0 || atk.charging || disc.charging || (disc.state === 'fly' && disc.t < 0.25);
     let ri = Math.floor(G.time * 2.2) % 2;
-    if (hero.hurtT > 0.4 || hero.dead) ri = 3;
-    else if (disc.charging || (disc.state === 'fly' && disc.t < 0.25)) ri = 2;
+    if (riding) {
+      if (hero.hurtT > 0.4 || hero.dead) ri = 3;
+      else if (attacking) ri = 2;
+    } else {
+      if (hero.hurtT > 0.4 || hero.dead) ri = 5;
+      else if (attacking) ri = 4;
+      else if (!hero.onGround) ri = 2;
+      else if (spd > 0.4) ri = 2 + (Math.floor(hero.bob / (Math.PI / 2)) % 2);
+    }
     heroMesh.material.map = rf[ri];
+  }
+  if (slashMesh) {
+    slashMesh.visible = atk.slashT > 0;
+    if (slashMesh.visible) {
+      const k = atk.slashT / 0.18, big = atk.slashN === 3 ? 1.35 : 1;
+      slashMesh.position.set(hero.x + hero.facing * (riding ? 1.25 : 0.7), hero.y + (riding ? 0.85 : 0.65), 0.45);
+      slashMesh.scale.set(hero.facing * big * (riding ? 1.2 : 0.8), (atk.slashN === 2 ? -1 : 1) * big * (riding ? 1.2 : 0.8), 1);
+      slashMesh.rotation.z = (1 - k) * 0.9 * hero.facing;
+      slashMesh.material.opacity = 0.85 * k;
+      slashMesh.material.color.set(riding ? 0x7dff4a : 0xff5ab4);
+    }
   }
 
   const flapSpd = hero.flying ? 14 : (hero.onGround && spd > 0.5 ? 9 : 3.2);
@@ -1052,7 +1514,7 @@ function presentHero(dt) {
   wingL.rotation.z = rest + flap + swoop;
   wingR.rotation.z = rest * 0.6 + flap * 0.85 + swoop;
   // the walrus only spreads its big fore-flippers like wings when airborne
-  wingL.visible = wingR.visible = (hero.flying || (!hero.onGround && G.mode === 'play'));
+  wingL.visible = wingR.visible = riding && (hero.flying || (!hero.onGround && G.mode === 'play'));
   const wscale = hero.flying ? 1 + Math.sin(G.time * flapSpd) * 0.04 : 1;
   wingL.scale.set(wscale, 1, 1);
   wingR.scale.set(0.92 * wscale, -0.88, 1);
@@ -1074,7 +1536,7 @@ function presentHero(dt) {
     }
   }
   shadowMesh.position.set(hero.x + lunge * 0.4, 0.02, 0.1);
-  const sh = hero.dead ? 0.3 : Math.max(0.45, 1.55 - hero.y * 0.08);
+  const sh = (hero.dead ? 0.3 : Math.max(0.45, 1.55 - hero.y * 0.08)) * (riding ? 1 : 0.5);
   shadowMesh.scale.setScalar(sh);
 }
 
@@ -1117,7 +1579,7 @@ async function boot() {
     const k = KINDS[key]; k.w = art.dims[key].w; k.h = art.dims[key].h;
     TEX[k.file] = frames[0]; FRAMES[k.file] = frames;
   }
-  TEX['spr:rider'] = art.rider; FRAMES.rider = art.riderFrames;
+  TEX['spr:rider'] = art.rider; FRAMES.rider = art.riderFrames; FRAMES.stand = art.standFrames;
   TEX['spr:mount'] = art.mount[0]; FRAMES.mount = art.mount;
   TEX['spr:wing'] = art.wing;
   await Promise.all([...urls].map(async (u) => {
@@ -1135,6 +1597,10 @@ async function boot() {
   makeWings();
   heroRoot.add(heroMesh);
   scene.add(heroRoot);
+  walrus.root = new THREE.Group(); walrus.root.visible = false; scene.add(walrus.root);
+  slashMesh = new THREE.Mesh(new THREE.RingGeometry(0.55, 1.0, 24, 1, -Math.PI * 0.45, Math.PI * 0.9),
+    new THREE.MeshBasicMaterial({ color: 0x7dff4a, transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+  slashMesh.visible = false; scene.add(slashMesh);
   introRat = billboard(TEX['spr:rat'], KINDS.rat.w * 0.9, KINDS.rat.h * 0.9);
   introRat.visible = false;
   scene.add(introRat);
@@ -1148,7 +1614,12 @@ async function boot() {
 
   bindInput();
   G.loaded = true; window.__ready = true;
-  window.__dbg = { scene, snapshot, loadStage: (i) => { loadStage(i, true); beginPlay(); }, G, hero, get mode() { return G.mode; }, get H() { return { root: heroRoot }; }, camera, project };
+  window.__dbg = { scene, snapshot, loadStage: (i) => { loadStage(i, true); beginPlay(); }, G, hero, walrus,
+    tp: (x) => { hero.x = x; hero.y = 0; hero.vx = 0; G.camX = x; },
+    hurt: (n) => { hero.hurtT = 0; hero.invT = 0; hero.dashI = 0; hurtHero(n, hero.x + 1); },
+    killOne: () => { const e = G.enemies.find(e => !e.dead && !e.boss); if (e) killEnemy(e); return !!e; },
+    ride: () => { ensureRidden(); walrus.grit = GRIT; },
+    killBosses: () => { G.enemies.filter(e => e.boss && !e.dead).forEach(killEnemy); }, get mode() { return G.mode; }, get H() { return { root: heroRoot }; }, camera, project };
   window.__THREE = THREE;
   hud();
   loop(performance.now());
@@ -1179,13 +1650,17 @@ function step(dt) {
   Snd.update(dt);
   if (G.mode === 'play') {
     updateHero(dt);
+    updateAttack(dt);
     updateDisc(dt);
     updateEnemies(dt);
+    updateSlimes(dt);
+    updateWalrus(dt);
     checkAdvance();
   } else if (G.mode === 'intro') {
     updateIntro(dt);
   } else if (G.mode === 'dead') {
     G.deadT += dt;
+    if (G.lives <= 0 && G.deadT > 1.6) gameOver();
     updateDisc(dt);
     hero.vy -= 20 * dt; hero.y = Math.max(0, hero.y + hero.vy * dt);
   }
@@ -1211,6 +1686,7 @@ function loop(now) {
     step(dt);
     if (G.hitStop > 0) break;
     input.jumpPressed = false; input.throwPressed = false; input.throwReleased = false; input.dashPressed = false;
+    input.attackPressed = false; input.attackReleased = false; input.ridePressed = false;
   }
   if (heroRoot) presentHero(frameDt);
   presentCam(frameDt);
@@ -1218,6 +1694,7 @@ function loop(now) {
   hud();
   renderer.render(scene, camera);
   input.jumpPressed = false; input.throwPressed = false; input.throwReleased = false; input.dashPressed = false;
+  input.attackPressed = false; input.attackReleased = false; input.ridePressed = false;
 }
 
 boot().catch((err) => {

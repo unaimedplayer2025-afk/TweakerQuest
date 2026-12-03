@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>TWEAKERQUEST</title>
-<meta name="description" content="TWEAKERQUEST: ride a clockwork dragon, fling a chained buzzsaw, and tweak your way from a storm-wrecked harbor to a drifting wreck in orbit.">
+<meta name="description" content="TWEAKERQUEST: ride a toxic slime walrus as a one-eyed orb robot, hurl a bladed shield on a chain, and tweak your way from a storm-wrecked harbor to a drifting wreck in orbit.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9A%99%3C/text%3E%3C/svg%3E">
 <style>
   html, body { margin:0; padding:0; background:#080f14; color:#dccfbf; font-family: Georgia, "Palatino Linotype", serif; overflow:hidden; height:100%; touch-action:none; }
@@ -13,11 +13,19 @@
   #hudTL { top:14px; left:16px; display:flex; flex-direction:column; gap:6px; }
   .stat { display:flex; align-items:center; gap:8px; text-shadow:0 2px 4px #000; }
   .stat label { width:62px; font-size:12px; letter-spacing:2px; color:#e8d8b0; font-weight:bold; }
-  #hpWrap, #stWrap { width:180px; height:10px; background:#1a1208; border:1px solid #836022; border-radius:3px; overflow:hidden; }
+  #hpWrap, #stWrap, #slWrap { width:180px; height:10px; background:#1a1208; border:1px solid #836022; border-radius:3px; overflow:hidden; }
   #hp { height:100%; width:100%; background:linear-gradient(#c43, #812); }
   #st { height:100%; width:100%; background:linear-gradient(#3af, #147); transition: background .2s; }
   #st.fly { background:linear-gradient(#ffe08a, #d48912); }
   #st.low { background:linear-gradient(#f64, #a20); }
+  #sl { height:100%; width:0%; background:linear-gradient(#5f3, #1a6a10); }
+  #sl.ready { background:linear-gradient(#bfff7a, #3ad11a); box-shadow:0 0 8px #6f4; }
+  #score, #lives, #grit { font-weight:bold; letter-spacing:1px; font-size:15px; color:#e3b555; }
+  #lives { color:#ff6a8a; } #grit { color:#9fe; font-size:13px; }
+  .pop { position:fixed; z-index:6; pointer-events:none; font:900 18px Impact, "Arial Black", sans-serif; letter-spacing:1px; transform:translate(-50%,-50%);
+    text-shadow:0 2px 0 #000, 0 0 6px #000; animation:popup .8s ease-out forwards; white-space:nowrap; }
+  .pop.big { font-size:26px; }
+  @keyframes popup { 0% { opacity:1; transform:translate(-50%,-50%) scale(1.35); } 20% { transform:translate(-50%,-70%) scale(1); } 100% { opacity:0; transform:translate(-50%,-190%) scale(.95); } }
   #gold, #valor, #stageName { font-weight:bold; letter-spacing:1px; font-size:15px; color:#e3b555; }
   #hudTR { top:14px; right:18px; text-align:right; }
   #stageName { font-size:20px; color:#f0e0b8; }
@@ -54,14 +62,22 @@
   #end h1 { color:#e3b555; letter-spacing:4px; font-size:40px; margin:0 0 10px; }
   #end p { color:#dccfbf; font-size:18px; }
   #mute { position:fixed; right:14px; bottom:14px; z-index:12; pointer-events:auto; background:rgba(8,15,20,.7); color:#e3b555; border:1px solid #836022; border-radius:8px; padding:6px 10px; cursor:pointer; }
-  #touch { display:none; position:fixed; left:0; right:0; bottom:0; height:160px; z-index:11; pointer-events:none; }
-  #stick { position:absolute; left:24px; bottom:24px; width:110px; height:110px; border:2px solid #836022; border-radius:50%; background:rgba(8,15,20,.4); pointer-events:auto; }
-  #knob { position:absolute; left:35px; top:35px; width:40px; height:40px; border-radius:50%; background:rgba(227,181,85,.7); }
-  .tbtn { position:absolute; right:24px; width:74px; height:74px; border:2px solid #a38032; border-radius:50%; background:rgba(8,15,20,.6); color:#e3b555; font-weight:bold; display:flex; align-items:center; justify-content:center; pointer-events:auto; letter-spacing:1px; }
-  #bJump { bottom:24px; right:110px; }
-  #bDisc { bottom:24px; right:24px; border-color:#c44; color:#f88; }
-  #bDash { bottom:108px; right:110px; width:62px; height:62px; font-size:12px; }
-  @media (pointer:coarse) { #touch { display:block; } #help .desk { display:none; } }
+  #touch { display:none; position:fixed; left:0; right:0; bottom:0; height:230px; z-index:11; pointer-events:none; -webkit-user-select:none; user-select:none; }
+  #stick { position:absolute; left:calc(18px + env(safe-area-inset-left)); bottom:18px; width:132px; height:132px; border:2px solid #836022; border-radius:50%; background:rgba(8,15,20,.45); pointer-events:auto; touch-action:none; }
+  #knob { position:absolute; left:50%; top:50%; width:52px; height:52px; margin:-26px 0 0 -26px; border-radius:50%; background:rgba(227,181,85,.75); }
+  .tbtn { position:absolute; width:72px; height:72px; border:2px solid #a38032; border-radius:50%; background:rgba(8,15,20,.6); color:#e3b555; font:bold 13px sans-serif; display:flex; align-items:center; justify-content:center; pointer-events:auto; letter-spacing:1px; touch-action:none; }
+  .tbtn.on { background:rgba(227,181,85,.45); color:#fff; transform:scale(.94); }
+  #bHit { bottom:20px; right:calc(20px + env(safe-area-inset-right)); width:84px; height:84px; border-color:#5c3; color:#9f6; font-size:15px; }
+  #bJump { bottom:20px; right:calc(116px + env(safe-area-inset-right)); }
+  #bDisc { bottom:108px; right:calc(20px + env(safe-area-inset-right)); border-color:#c44; color:#f88; }
+  #bDash { bottom:104px; right:calc(112px + env(safe-area-inset-right)); width:60px; height:60px; font-size:11px; }
+  #bRide { bottom:178px; right:calc(28px + env(safe-area-inset-right)); width:58px; height:58px; font-size:11px; border-color:#3bb; color:#9fe; }
+  #rotate { display:none; position:fixed; top:38%; left:0; right:0; text-align:center; z-index:8; color:#e3b555; font-size:15px; text-shadow:0 2px 6px #000; pointer-events:none; }
+  @media (pointer:coarse) { body.playing #touch { display:block; } #help .desk { display:none; } #help .tap { display:inline; } #mute { bottom:auto; top:120px; } }
+  @media (pointer:coarse) and (orientation:portrait) { body.playing #rotate { display:block; } }
+  body.touchy.playing #touch { display:block; }
+  @media (max-height:520px) { #hudTL { transform:scale(.72); transform-origin:top left; } #hudTR { transform:scale(.75); transform-origin:top right; } #msg { font-size:22px; top:30%; } #sub { top:39%; } }
+  #help .tap { display:none; }
 </style>
 <script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
 </head>
@@ -72,8 +88,10 @@
 <div id="hudTL" class="hud gameHud">
   <div class="stat"><label>HEALTH</label><div id="hpWrap"><div id="hp"></div></div></div>
   <div class="stat"><label>STEAM</label><div id="stWrap"><div id="st"></div></div></div>
-  <div class="stat"><label>XP</label><span id="valor">0</span></div>
-  <div class="stat"><label>SCRAP</label><span id="gold">0</span></div>
+  <div class="stat"><label>SLIME</label><div id="slWrap"><div id="sl"></div></div></div>
+  <div class="stat"><label>SCORE</label><span id="score">0</span></div>
+  <div class="stat"><label>LIVES</label><span id="lives">&#9829;&#9829;&#9829;</span></div>
+  <div class="stat"><label>BRINE</label><span id="grit">&#9679;&#9679;&#9679;</span></div>
 </div>
 <div id="hudTR" class="hud gameHud">
   <div id="stageName">STORM HARBOR</div>
@@ -87,20 +105,24 @@
   <div class="inner">
     <h1 class="logo">TWEAKER<span>QUEST</span></h1>
     <h2>NOTHING WORKS. FIX IT WITH VIOLENCE.</h2>
-    <p>Saddle up Sprocket, your clockwork dragon, fling a chained buzzsaw at anything that buzzes back, and tweak your way from a storm-wrecked harbor to the Junk Wyrm's nest in orbit.</p>
+    <p>You are a one-eyed orb robot riding Brine, a chained walrus that drips toxic slime. Hurl your bladed shield on its chain, gore enemies with tusk combos, and blast slime from a storm-wrecked harbor to the Junk Wyrm's nest in orbit.</p>
     <button id="playBtn">PLAY</button>
     <div id="help">
-      <span class="desk">WASD / ARROWS move &nbsp;·&nbsp; SPACE jump, hold SPACE or UP to fly &nbsp;·&nbsp; SHIFT dash<br>F or CLICK throw disc, HOLD to charge a piercing throw &nbsp;·&nbsp; M mute</span>
+      <span class="desk">WASD / ARROWS move &nbsp;·&nbsp; SPACE jump (hold to fly on Brine, double jump on foot) &nbsp;·&nbsp; SHIFT dash<br>F / CLICK throw the shield, hold to charge &nbsp;·&nbsp; J / X / RIGHT-CLICK 3-hit combo, hold for a slime blast<br>E hop off or climb back on Brine &nbsp;·&nbsp; M mute</span>
+      <span class="tap">Left thumb: move &nbsp;·&nbsp; HIT combo (hold for slime blast) &nbsp;·&nbsp; JUMP / FLY &nbsp;·&nbsp; DISC throw &nbsp;·&nbsp; RIDE hop on/off<br>Play sideways for the best view</span>
     </div>
   </div>
 </div>
 <div id="end"><h1 id="endTitle">TWEAKER SUPREME</h1><p id="endText"></p><p>PRESS ANY KEY / TAP</p></div>
 <div id="touch">
   <div id="stick"><div id="knob"></div></div>
-  <div id="bJump" class="tbtn">FLY</div>
+  <div id="bJump" class="tbtn">JUMP</div>
   <div id="bDash" class="tbtn">DASH</div>
   <div id="bDisc" class="tbtn">DISC</div>
+  <div id="bHit" class="tbtn">HIT</div>
+  <div id="bRide" class="tbtn">RIDE</div>
 </div>
+<div id="rotate">Turn your phone sideways for the best view</div>
 <button id="mute" aria-label="mute">&#128266;</button>
 <script type="module" src="./src/main.js"></script>
 </body>
