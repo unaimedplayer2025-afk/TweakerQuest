@@ -20,6 +20,6 @@ js = open(os.path.join(work, 'bundle.js')).read().replace('</script', '<\\/scrip
 h = open(os.path.join(work, 'index.html')).read()
 h = h.replace("url('./assets/bg/scenes/title.jpg')", "url('" + datauri('./assets/bg/scenes/title.jpg') + "')")
 h = re.sub(r'<script type="importmap">.*?</script>\n?', '', h, flags=re.S)
-h = h.replace('<script type="module" src="./src/main.js"></script>', '<script>\n' + js + '\n</script>')
+h = re.sub(r'<script type="module" src="./src/main.js(\?v=[^"]*)?"></script>', lambda m: '<script>\n' + js + '\n</script>', h)
 open(out, 'w').write(h)
 print(out, round(len(h)/1e6, 2), 'MB')
