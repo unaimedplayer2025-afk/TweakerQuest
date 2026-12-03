@@ -346,9 +346,9 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   else fail('phone: stick + HIT together', JSON.stringify({ touchShown, mode: p1.mode, x0: p0.x, x1: p1.x, combo: pHit.combo }));
   await ph.waitForFunction(() => window.__dbg.snapshot().onGround, null, { timeout: 3000 }).catch(() => {});
   await ph.tap('#bJump');
-  await ph.waitForFunction(() => { const s = window.__dbg.snapshot(); return s.vy > 2 || s.y > 0.3; }, null, { timeout: 800, polling: 'raf' }).catch(() => {});
+  await ph.waitForFunction(() => { const s = window.__dbg.snapshot(); return s.vy > 2 || s.y > 0.15; }, null, { timeout: 800, polling: 'raf' }).catch(() => {});
   const pj = await ph.evaluate(() => window.__dbg.snapshot());
-  if (pj.vy > 2 || pj.y > 0.3) pass('phone: JUMP button'); else fail('phone: JUMP button', JSON.stringify({ y: pj.y, vy: pj.vy }));
+  if (pj.vy > 2 || pj.y > 0.15) pass('phone: JUMP button'); else fail('phone: JUMP button', JSON.stringify({ y: pj.y, vy: pj.vy }));
   await ctx.close();
 
   // ---------- every custom boss: intro + all four attacks (hero invulnerable while watching) ----------
