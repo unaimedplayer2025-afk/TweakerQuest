@@ -81,3 +81,13 @@ The High Orbit boss. A giant rusted war-mech built around an orb like yours, wit
 - **Shield throw**: hurls its spinning shield low along the ground. It arcs back high, so jump it on the way out and duck under on the way back
 - **Triple stomp**: three stomps, each sending shockwaves along the ground
 - **Lightning volley**: a fan of purple plasma orbs
+
+## The ROLEZ shield
+The orb robot's spinning bladed shield is now a luxury watch face from the totally real brand ROLEZ ("Oyster Slimepetual, Officially Rustified"). It has a fluted gold bezel, a sunburst green dial, gold hour markers, a date window, and a little gear crown. The hands keep real time: the seconds hand ticks, and all the hands whirl when you charge a throw. The bezel and blades spin while the dial stays upright, so you can check the time while it saws through things.
+
+## Enemy antics
+Nothing works. Fix it with violence.
+- **Idle gags:** when you're a few steps away, regular enemies yawn, check their phones, trip over nothing ("I meant to do that"), or start arguments with each other about parking spots and pizza. Get close and they panic.
+- **Trash talk:** speech bubbles with taunts while they fight you.
+- **Joke weapons:** rats and crabs throw wrench boomerangs, snakes and slimes fire plungers that stick to your face (THWOOP), beetles and bugs lob exploding fruitcakes that bounce once, and spiders, mantises and lizards swing Gerald the rubber chicken.
+- **Dramatic deaths:** enemies get launched into the sky ("WORTH IT!"), flattened like pancakes, faint, or float away as ghosts.

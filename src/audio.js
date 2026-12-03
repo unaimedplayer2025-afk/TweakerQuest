@@ -105,6 +105,11 @@ const Snd = {
     g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
     n.connect(f); f.connect(g); g.connect(c.destination); n.start();
   },
+  squeak() { this.tone(1400, 0.09, 'square', 0.05, 2200); setTimeout(() => this.tone(1900, 0.14, 'square', 0.05, 1100), 90); },
+  boing() { this.tone(160, 0.35, 'sine', 0.12, 520); this.tone(320, 0.2, 'triangle', 0.05, 900); },
+  thwoop() { this.tone(500, 0.18, 'sine', 0.1, 120); this.noise(0.08, 0.08, 900, 'lowpass'); },
+  yawn() { this.tone(330, 0.6, 'sine', 0.05, 200); },
+  bonk() { this.tone(900, 0.06, 'square', 0.05, 300); this.noise(0.05, 0.08, 2000, 'bandpass'); },
   throw() { this.noise(0.16, 0.12, 2400, 'bandpass'); this.tone(280, 0.16, 'sawtooth', 0.05, 900); },
   hit() { this.noise(0.1, 0.16, 900, 'lowpass'); this.tone(180, 0.12, 'square', 0.07, 60); },
   jump() { this.tone(420, 0.12, 'square', 0.05, 220); },

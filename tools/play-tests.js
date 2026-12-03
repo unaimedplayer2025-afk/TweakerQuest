@@ -378,6 +378,31 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   }
   await bp.close();
 
+  // enemy antics: an idle gag shows a speech bubble, each joke weapon spawns its hazard, a kill plays a comedic death
+  {
+    const ap = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+    ap.on('pageerror', e => errs.push(String(e.message)));
+    await ap.goto(BASE, { waitUntil: 'domcontentloaded' });
+    await ap.waitForFunction(() => window.__ready && window.__dbg, null, { timeout: 30000 });
+    await ap.evaluate(() => window.__dbg.loadStage(0));
+    await ap.waitForFunction(() => window.__dbg.snapshot().mode === 'play', null, { timeout: 8000 });
+    await ap.evaluate(() => { window.__dbg.hero.invT = 999; window.__dbg.tp(5); });
+    const gag = await ap.evaluate(() => { window.__dbg.gag('yawn'); return window.__dbg.antics.bubbles; });
+    const kinds = [];
+    for (const w of ['wrench', 'plunger', 'cake', 'chicken']) {
+      kinds.push(await ap.evaluate((w) => { window.__dbg.weapon(w); return window.__dbg.antics.hazards.slice(-1)[0]; }, w));
+      await ap.waitForTimeout(60);
+    }
+    const okW = kinds.join(',') === 'boomer,plunger,present,flail';
+    await ap.evaluate(() => window.__dbg.killOne());
+    const died = await ap.evaluate(() => window.__dbg.antics.dying);
+    await ap.waitForTimeout(2500);
+    const after = await ap.evaluate(() => window.__dbg.antics);
+    if (gag > 0 && okW && died === 1 && after.dying === 0) pass('enemy gags, joke weapons, comedic death', kinds.join(','));
+    else fail('enemy antics', JSON.stringify({ gag, kinds, died, after }));
+    await ap.close();
+  }
+
   const real = errs.filter(e => !/The play\(\) request was interrupted|AbortError/.test(e));
   if (real.length) fail('page errors', real.slice(0, 4).join(' | '));
   else pass('no page errors');

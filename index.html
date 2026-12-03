@@ -25,6 +25,9 @@
   .pop { position:fixed; z-index:6; pointer-events:none; font:900 18px Impact, "Arial Black", sans-serif; letter-spacing:1px; transform:translate(-50%,-50%);
     text-shadow:0 2px 0 #000, 0 0 6px #000; animation:popup .8s ease-out forwards; white-space:nowrap; }
   .pop.big { font-size:26px; }
+  .bubble { position:fixed; z-index:6; pointer-events:none; transform:translate(-50%,-100%); background:#fffdf4; border:2.5px solid #111; border-radius:14px;
+    padding:4px 10px; font:800 14px "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif; white-space:nowrap; box-shadow:2px 3px 0 rgba(0,0,0,.45); }
+  .bubble::after { content:""; position:absolute; left:50%; bottom:-10px; margin-left:-7px; border:7px solid transparent; border-top:9px solid #111; border-bottom:0; }
   @keyframes popup { 0% { opacity:1; transform:translate(-50%,-50%) scale(1.35); } 20% { transform:translate(-50%,-70%) scale(1); } 100% { opacity:0; transform:translate(-50%,-190%) scale(.95); } }
   #gold, #valor, #stageName { font-weight:bold; letter-spacing:1px; font-size:15px; color:#e3b555; }
   #hudTR { top:14px; right:18px; text-align:right; }
@@ -79,7 +82,7 @@
   @media (max-height:520px) { #hudTL { transform:scale(.72); transform-origin:top left; } #hudTR { transform:scale(.75); transform-origin:top right; } #msg { font-size:22px; top:30%; } #sub { top:39%; } }
   #help .tap { display:none; }
 </style>
-<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "./src/audio.js": "./src/audio.js?v=12031415", "./src/scenery.js": "./src/scenery.js?v=12031415", "./src/sprites.js": "./src/sprites.js?v=12031415" } }</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js", "./src/audio.js": "./src/audio.js?v=12031503", "./src/scenery.js": "./src/scenery.js?v=12031503", "./src/sprites.js": "./src/sprites.js?v=12031503" } }</script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -124,6 +127,6 @@
 </div>
 <div id="rotate">Turn your phone sideways for the best view</div>
 <button id="mute" aria-label="mute">&#128266;</button>
-<script type="module" src="./src/main.js?v=12031415"></script>
+<script type="module" src="./src/main.js?v=12031503"></script>
 </body>
 </html>

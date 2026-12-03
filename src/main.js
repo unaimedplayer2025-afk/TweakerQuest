@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import Snd from './audio.js';
 import { createScenery, SCENE_URLS } from './scenery.js';
-import { buildSprites } from './sprites.js';
+import { buildSprites, buildProps } from './sprites.js';
 const FRAMES = {};
 
 const canvas = document.getElementById('c');
@@ -45,21 +45,75 @@ function billboard(tex, w, h) {
   return m;
 }
 
-// The robot's weapon: a round war-shield ringed with hooked blades, thrown out on a chain and reeled back in.
+// The robot's weapon: a luxury "ROLEZ" watch face ringed with hooked blades, thrown out on a chain and reeled back in.
+// The fluted gold bezel and the blades spin; the dial stays upright so you can read the time while it saws through things.
+function watchDialTexture() {
+  const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d'), m = S / 2;
+  x.translate(m, m);
+  // sunburst green dial
+  const g = x.createRadialGradient(-40, -60, 10, 0, 0, m);
+  g.addColorStop(0, '#3f8a55'); g.addColorStop(0.55, '#1d5232'); g.addColorStop(1, '#0a2414');
+  x.fillStyle = g; x.beginPath(); x.arc(0, 0, m, 0, Math.PI * 2); x.fill();
+  for (let i = 0; i < 180; i++) { x.rotate(Math.PI / 90); x.strokeStyle = i % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, 20); x.lineTo(0, m); x.stroke(); }
+  // minute track
+  x.strokeStyle = 'rgba(240,230,200,0.85)';
+  for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2; x.lineWidth = i % 5 ? 2 : 4; x.beginPath(); x.moveTo(Math.sin(a) * (m - 10), -Math.cos(a) * (m - 10)); x.lineTo(Math.sin(a) * (m - (i % 5 ? 24 : 30)), -Math.cos(a) * (m - (i % 5 ? 24 : 30))); x.stroke(); }
+  // gold hour markers: batons, a triangle at 12, the date window at 3
+  const gold = x.createLinearGradient(0, -m, 0, m); gold.addColorStop(0, '#fff1b0'); gold.addColorStop(0.5, '#d4a63a'); gold.addColorStop(1, '#8a6414');
+  for (let h = 0; h < 12; h++) {
+    if (h === 3) continue;
+    x.save(); x.rotate(h / 12 * Math.PI * 2);
+    x.fillStyle = gold; x.strokeStyle = '#3a2a08'; x.lineWidth = 3;
+    if (h === 0) { x.beginPath(); x.moveTo(-26, -m + 40); x.lineTo(26, -m + 40); x.lineTo(0, -m + 100); x.closePath(); x.fill(); x.stroke(); }
+    else if (h % 3 === 0) { x.fillRect(-14, -m + 40, 28, 76); x.strokeRect(-14, -m + 40, 28, 76); }
+    else { x.beginPath(); x.arc(0, -m + 62, 17, 0, Math.PI * 2); x.fill(); x.stroke(); }
+    x.fillStyle = 'rgba(220,255,210,0.85)'; if (h % 3 === 0 && h) x.fillRect(-7, -m + 48, 14, 60); else if (h) { x.beginPath(); x.arc(0, -m + 62, 10, 0, Math.PI * 2); x.fill(); }
+    x.restore();
+  }
+  // date window with a cyclops bulge
+  x.fillStyle = '#f6f1e2'; x.strokeStyle = '#d4a63a'; x.lineWidth = 6; x.fillRect(m - 132, -30, 80, 60); x.strokeRect(m - 132, -30, 80, 60);
+  x.fillStyle = '#111'; x.font = 'bold 50px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('13', m - 92, 3);
+  x.fillStyle = 'rgba(255,255,255,0.18)'; x.beginPath(); x.ellipse(m - 100, -14, 30, 12, -0.3, 0, Math.PI * 2); x.fill();
+  // brand: a little gear-crown and the parody name
+  x.save(); x.translate(0, -m + 150); x.fillStyle = gold; x.strokeStyle = '#3a2a08'; x.lineWidth = 2;
+  x.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = i % 2 ? 15 : 21; x.lineTo(Math.cos(a) * r, Math.sin(a) * r + 6); } x.closePath(); x.fill(); x.stroke();
+  x.beginPath(); x.moveTo(-26, -6); for (let i = 0; i < 5; i++) { x.lineTo(-26 + i * 13, -30 - (i % 2 ? -10 : 0)); x.lineTo(-20 + i * 13, -8); } x.lineTo(26, -6); x.closePath(); x.fill(); x.stroke();
+  x.fillStyle = '#1d5232'; x.beginPath(); x.arc(0, 6, 7, 0, Math.PI * 2); x.fill();
+  x.restore();
+  x.fillStyle = '#f2e6c0'; x.font = 'bold 44px Georgia, serif'; x.fillText('ROLEZ', 0, -m + 205);
+  x.font = 'italic 20px Georgia, serif'; x.fillText('Oyster Slimepetual', 0, -m + 238);
+  x.font = '17px Georgia, serif'; x.fillText('SUPERLATIVE CHRONOMETER', 0, m - 150); x.fillText('OFFICIALLY RUSTIFIED', 0, m - 126);
+  x.font = 'bold 14px Georgia, serif'; x.fillText('WATERPROOF-ISH · 100M', 0, m - 98);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
 function buildDisc(scale = 1) {
-  const g = new THREE.Group();
-  const steel = new THREE.MeshStandardMaterial({ color: 0xc8ccd2, metalness: 0.95, roughness: 0.22, emissive: 0x101810, emissiveIntensity: 0.3 });
-  const gold = new THREE.MeshStandardMaterial({ color: 0x3e5a3a, metalness: 0.8, roughness: 0.35, emissive: 0x0a1a08, emissiveIntensity: 0.5 });
-  const bronze = new THREE.MeshStandardMaterial({ color: 0x8a6a3a, metalness: 0.9, roughness: 0.3, emissive: 0x2a1600, emissiveIntensity: 0.35 });
-  // shield face (dark green plate), bronze rim, and a red eye-gem boss that matches the robot
-  const face = new THREE.Mesh(new THREE.CylinderGeometry(0.34 * scale, 0.34 * scale, 0.06 * scale, 24), gold);
-  face.rotation.x = Math.PI / 2;
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.34 * scale, 0.04 * scale, 8, 28), bronze);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.2 * scale, 0.018 * scale, 6, 24), bronze);
-  ring.position.z = 0.035 * scale;
-  const gem = new THREE.Mesh(new THREE.SphereGeometry(0.1 * scale, 14, 10), new THREE.MeshStandardMaterial({ color: 0xff2a1a, emissive: 0xff1a0a, emissiveIntensity: 1.2, roughness: 0.2 }));
-  gem.position.z = 0.04 * scale; gem.scale.z = 0.6;
-  g.add(face, rim, ring, gem);
+  const g = new THREE.Group(), spin = new THREE.Group(), dial = new THREE.Group();
+  const steel = new THREE.MeshStandardMaterial({ color: 0xd8dce2, metalness: 0.95, roughness: 0.2, emissive: 0x101810, emissiveIntensity: 0.3 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xe0b44a, metalness: 0.95, roughness: 0.22, emissive: 0x3a2400, emissiveIntensity: 0.45 });
+  const goldD = new THREE.MeshStandardMaterial({ color: 0xa07818, metalness: 0.95, roughness: 0.3, emissive: 0x241400, emissiveIntensity: 0.35 });
+  // dial face (canvas-painted), facing the camera
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.3 * scale, 40), new THREE.MeshBasicMaterial({ map: watchDialTexture() }));
+  face.position.z = 0.03 * scale;
+  // crystal glint
+  const glint = new THREE.Mesh(new THREE.CircleGeometry(0.3 * scale, 40, 0.3, 0.9), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, depthWrite: false }));
+  glint.position.z = 0.07 * scale;
+  // hands: hour, minute (gold with lume), and a thin seconds hand that ticks
+  const hand = (len, wid, mat, z) => { const geo = new THREE.PlaneGeometry(wid * scale, len * scale); geo.translate(0, len * scale * 0.42, 0); const h = new THREE.Mesh(geo, mat); h.position.z = z * scale; return h; };
+  const hourH = hand(0.17, 0.035, gold, 0.045), minH = hand(0.25, 0.026, gold, 0.05);
+  const secH = hand(0.29, 0.008, new THREE.MeshBasicMaterial({ color: 0xff3a20 }), 0.055);
+  const pin = new THREE.Mesh(new THREE.CircleGeometry(0.022 * scale, 12), gold); pin.position.z = 0.06 * scale;
+  dial.add(face, hourH, minH, secH, pin, glint);
+  // fluted gold bezel: a ring of ridges
+  const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.33 * scale, 0.04 * scale, 8, 40), gold);
+  spin.add(bezel);
+  const flute = new THREE.BoxGeometry(0.014 * scale, 0.06 * scale, 0.03 * scale);
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2, f = new THREE.Mesh(flute, i % 2 ? gold : goldD);
+    f.position.set(Math.cos(a) * 0.33 * scale, Math.sin(a) * 0.33 * scale, 0.035 * scale); f.rotation.z = a - Math.PI / 2;
+    spin.add(f);
+  }
   // five hooked blades sweeping the same way, so the spin reads clearly
   const blade = new THREE.Shape();
   blade.moveTo(0, 0.3);
@@ -72,25 +126,30 @@ function buildDisc(scale = 1) {
     const m = new THREE.Mesh(bladeGeo, steel);
     m.rotation.z = (i / 5) * Math.PI * 2;
     m.position.z = -0.005;
-    g.add(m);
+    spin.add(m);
   }
-  // studs around the plate
-  const studGeo = new THREE.SphereGeometry(0.028 * scale, 6, 5);
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2 + 0.3;
-    const st = new THREE.Mesh(studGeo, bronze);
-    st.position.set(Math.cos(a) * 0.27 * scale, Math.sin(a) * 0.27 * scale, 0.035 * scale);
-    g.add(st);
-  }
+  // the winding crown, on the blade ring
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.035 * scale, 0.035 * scale, 0.06 * scale, 10), gold);
+  crown.position.set(0.39 * scale, 0, 0); crown.rotation.z = Math.PI / 2; spin.add(crown);
   const halo = new THREE.Mesh(
     new THREE.RingGeometry(0.44 * scale, 0.74 * scale, 28),
     new THREE.MeshBasicMaterial({ color: 0xff8a6a, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false })
   );
-  g.add(halo);
+  g.add(halo, spin, dial);
   g.userData.halo = halo;
-  g.userData.spin = g;
+  g.userData.spin = spin;
   g.userData.gold = gold;
   g.userData.steel = steel;
+  // the hands keep (silly) time: real clock, seconds hand ticks once a second; whirls when the throw is charging
+  let whirl = 0;
+  g.userData.tick = (dt, fast = 0) => {
+    whirl += dt * fast * 6;
+    const now = new Date(), s = now.getSeconds(), mi = now.getMinutes() + s / 60, h = (now.getHours() % 12) + mi / 60;
+    secH.rotation.z = -(s / 60) * Math.PI * 2 - whirl * 4;
+    minH.rotation.z = -(mi / 60) * Math.PI * 2 - whirl;
+    hourH.rotation.z = -(h / 12) * Math.PI * 2 - whirl / 12;
+  };
+  g.userData.tick(0);
   return g;
 }
 
@@ -397,7 +456,7 @@ function clearStage() {
   }
   stageRoot = new THREE.Group(); scene.add(stageRoot);
   G.enemies = []; G.platforms = [];
-  hazards.length = 0;
+  hazards.length = 0; dying.length = 0; clearBubbles();
 }
 
 function surfMesh(tex, w, h, x, y, z, texW, texH, ro) {
@@ -801,13 +860,13 @@ function throwPresent(e) {
   stageRoot.add(g); hazards.push(h);
   Snd.throw();
 }
-function explodeAt(x, y, big = false) {
+function explodeAt(x, y, big = false, dmgOverride = 0) {
   burst(x, y + 0.2, 26, 9, big ? [0.7, 0.5, 0.3] : [1, 0.5, 0.2]); burst(x, y + 0.2, 14, 6, big ? [1, 0.6, 0.3] : [0.4, 1, 0.4]);
   Snd.hit(); Snd.noise(0.35, 0.2, 500, 'lowpass');
   G.shake = Math.max(G.shake, 0.35);
   const dx = hero.x - x, dy = (hero.y + 0.6) - y;
   const r = big ? 2.3 : 1.9;
-  if (dx * dx + dy * dy < r * r) hurtHero(big ? 16 : 14, x);
+  if (dx * dx + dy * dy < r * r) hurtHero(dmgOverride || (big ? 16 : 14), x);
 }
 function shockwave(x, dir) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.1), new THREE.MeshBasicMaterial({ color: 0xfff0d0, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -821,9 +880,14 @@ function updateHazards(dt) {
     if (h.type === 'present') {
       h.vy -= 28 * dt; h.x += h.vx * dt; h.y += h.vy * dt;
       h.mesh.position.set(h.x, h.y, 0.3); h.mesh.rotation.z += dt * 6; h.mesh.rotation.x += dt * 3;
-      h.fuse.material.color.setHex(Math.sin(h.t * 30) > 0 ? 0xffffff : 0xff6a00);
+      if (h.fuse) h.fuse.material.color.setHex(Math.sin(h.t * 30) > 0 ? 0xffffff : 0xff6a00);
       const dx = hero.x - h.x, dy = (hero.y + 0.6) - h.y;
-      if (h.y <= 0.2 || dx * dx + dy * dy < 0.8 || h.t > 3) { explodeAt(h.x, Math.max(0.2, h.y), h.big); done = true; }
+      if (h.cake && h.y <= 0.2 && !h.bounced && h.vy < 0) { h.bounced = true; h.y = 0.2; h.vy = 6.5; h.vx *= 0.5; Snd.boing(); }
+      else if (h.y <= 0.2 || dx * dx + dy * dy < 0.8 || h.t > 3) {
+        if (h.cake) { explodeAt(h.x, Math.max(0.2, h.y), false, 10); burst(h.x, Math.max(0.3, h.y), 18, 7, [0.55, 0.3, 0.12]); popText(h.x, Math.max(0.6, h.y) + 0.8, pick(['FRUITCAKE!', 'KA-CAKE!', 'HAPPY HOLIDAYS', 'REGIFTED!']), '#ffcf6a', true); }
+        else explodeAt(h.x, Math.max(0.2, h.y), h.big);
+        done = true;
+      }
     } else if (h.type === 'pill') {
       h.x += h.vx * dt; h.y += h.vy * dt;
       h.mesh.position.set(h.x, h.y, 0.35);
@@ -835,15 +899,17 @@ function updateHazards(dt) {
     } else if (h.type === 'boomer') {
       // flies out low along the ground, then curves back high to the owner
       const out = Math.min(1, h.t / 0.9), back = Math.max(0, (h.t - 1.0) / 0.9);
-      const reach = 11;
+      const reach = h.reach || 11, lowY = h.lowY ?? 0.9, hiY = h.hiY ?? 3.2;
       const ox = h.owner && !h.owner.dead ? h.owner.x - h.dir * 0.4 : h.ox;
       h.x = h.ox + h.dir * reach * Math.sin(out * Math.PI / 2) * (1 - back) + (ox - h.ox) * back;
-      h.y = (h.t < 1.0 ? h.oy + (0.9 - h.oy) * out : 0.9 + (3.2 - 0.9) * Math.sin(back * Math.PI));
-      h.mesh.position.set(h.x, h.y, 0.35); h.mesh.rotation.z += dt * 18;
-      if (Math.random() < 30 * dt) burst(h.x, h.y, 1, 2, [0.75, 0.4, 1]);
+      h.y = (h.t < 1.0 ? h.oy + (lowY - h.oy) * out : lowY + (hiY - lowY) * Math.sin(back * Math.PI));
+      h.mesh.position.set(h.x, h.y, 0.35); h.mesh.rotation.z += dt * (h.spin || 18);
+      if (Math.random() < 30 * dt) burst(h.x, h.y, 1, 2, h.col || [0.75, 0.4, 1]);
       const dx = hero.x - h.x, dy = (hero.y + hero.h * 0.45) - h.y;
-      if (dx * dx + dy * dy < 1.0 + hero.w * 0.2) hurtHero(16, h.x);
+      if (dx * dx + dy * dy < (h.r2 || 1.0) + hero.w * 0.2) { if (h.dmg && hero.hurtT <= 0 && hero.invT <= 0 && hero.dashI <= 0 && !hero.dead && G.mode === 'play') { Snd.bonk(); popText(hero.x, hero.y + hero.h + 0.5, 'BONK!', '#d8dce2', true); } hurtHero(h.dmg || 16, h.x); }
       if (h.t > 1.9) done = true;
+    } else if (h.type === 'plunger' || h.type === 'flail') {
+      done = updateJokeHazard(h, dt);
     } else if (h.type === 'wave') {
       h.x += h.dir * 10 * dt;
       h.mesh.position.x = h.x; h.mesh.scale.y = 1 + Math.sin(h.t * 30) * 0.15;
@@ -1258,7 +1324,8 @@ function updateDisc(dt) {
     const pulse = disc.charging ? 1 + disc.charge * 0.55 : 1;
     discMesh.position.set(disc.x, disc.y, 0.35);
     discMesh.scale.setScalar(pulse);
-    discMesh.rotateZ(dt * (disc.charging ? 14 + disc.charge * 18 : 7));
+    discMesh.userData.spin.rotateZ(dt * (disc.charging ? 14 + disc.charge * 18 : 7));
+    discMesh.userData.tick(dt, disc.charging ? 1 + disc.charge * 3 : 0);
     discMesh.userData.halo.material.opacity = disc.charging ? 0.35 + disc.charge * 0.55 : 0.28;
     discMesh.userData.halo.material.color.set(disc.charge > 0.35 ? 0xff5a3a : 0xff8a6a);
     chain.visible = false; trailMesh.visible = false; discMesh.visible = true;
@@ -1292,7 +1359,8 @@ function updateDisc(dt) {
   disc.x += disc.vx * dt; disc.y += disc.vy * dt;
   discMesh.position.set(disc.x, disc.y, 0.35);
   discMesh.scale.setScalar(disc.charged ? 1.55 : 1.05);
-  discMesh.rotateZ(dt * (disc.charged ? 28 : 24));
+  discMesh.userData.spin.rotateZ(dt * (disc.charged ? 28 : 24));
+  discMesh.userData.tick(dt, 2);
   discMesh.userData.halo.material.opacity = disc.charged ? 0.85 : 0.62;
   chain.visible = true; discMesh.visible = true;
 
@@ -1406,6 +1474,7 @@ function killEnemy(e) {
     popText(hero.x, hero.y + 1.8, 'BRINE ' + walrus.earn + '/' + walrus.need, '#9fe');
   }
   if (e.mini) return;
+  if (!e.boss && e.kind !== 'drone') comedicDeath(e);
   const QUIPS = ['TWEAKED', 'DECOMMISSIONED', 'SCRAPPED', 'UNPLUGGED', 'RECALLED', 'PATCHED OUT', 'BONKED'];
   showMsg(e.name.toUpperCase() + ' ' + QUIPS[(Math.random() * QUIPS.length) | 0], '+' + pts + ' points', 1.4);
 }
@@ -1542,6 +1611,232 @@ function updateHero(dt) {
   updateCheckpoint();
 }
 
+// ---------- ENEMY ANTICS: idle gags, trash talk, joke weapons and dramatic deaths ----------
+// "Nothing works. Fix it with violence."
+let PROPS = null;
+const bubbles = [], dying = [];
+function say(anchor, text, dur = 1.6, color = '#1a1a1a') {
+  for (const b of bubbles) if (b.a === anchor) b.t = 0; // one bubble per speaker
+  const el = document.createElement('div');
+  el.className = 'bubble'; el.textContent = text; el.style.color = color;
+  document.body.appendChild(el);
+  bubbles.push({ a: anchor, el, t: dur, max: dur });
+}
+function clearBubbles() { for (const b of bubbles) b.el.remove(); bubbles.length = 0; }
+function updateBubbles(dt) {
+  for (let i = bubbles.length - 1; i >= 0; i--) {
+    const b = bubbles[i]; b.t -= dt;
+    const a = b.a, gone = a.dead && !a.dying;
+    if (b.t <= 0 || gone || G.mode === 'title') { b.el.remove(); bubbles.splice(i, 1); continue; }
+    const p = project(a.x, a.y + (a.h || 1) + 0.25, 0);
+    b.el.style.display = p.behind || p.x < -80 || p.x > innerWidth + 80 ? 'none' : '';
+    b.el.style.left = Math.max(90, Math.min(innerWidth - 90, p.x)) + 'px'; b.el.style.top = p.y + 'px';
+    b.el.style.opacity = Math.min(1, b.t * 4, (b.max - b.t) * 8);
+  }
+}
+const pick = (a) => a[(Math.random() * a.length) | 0];
+const WEAPON = {
+  rat: 'wrench', 'fat-rat': 'wrench', crab: 'wrench',
+  snake: 'plunger', slime: 'plunger', 'pink-drake': 'plunger', serpents: 'plunger',
+  beetle: 'cake', bug: 'cake', demon: 'cake', eyeball: 'cake', plant: 'cake', 'green-drake': 'cake', horror: 'cake',
+  spider: 'chicken', insectoid: 'chicken', lizard: 'chicken',
+};
+const TAUNTS = {
+  any: ['HEY! ORB BOY!', 'nice walrus. LOSER.', 'I do my own stunts', 'you look like a gumball', 'I have a PERMIT for this', 'u mad bro?', 'is that a ROLEZ? fake.', 'my boss is watching, act tough'],
+  wrench: ['RIGHTY TIGHTY!', 'catch!', 'lefty... loosey?', 'I fix things. VIOLENTLY.'],
+  plunger: ['THIS IS CLEAN. MOSTLY.', 'unclog THIS', 'smell ya later', 'PLUNGER TIME'],
+  cake: ['FRUITCAKE!! (armed)', 'grandma\'s recipe!', 'it\'s been regifted 40 times', 'EAT DESSERT, PUNK'],
+  chicken: ['BAWK BAWK, BABY', 'meet Gerald', 'squeak squeak, punk', 'Gerald hungers'],
+};
+const YAWNS = ['*yaaaawn*', 'mondays...', 'is it lunch yet', 'zzz... huh?'];
+const PHONE = ['new phone who dis', '0 bars. figures.', 'brb doomscrolling', 'lol omg Kevin', 'loading... loading...', 'ugh, 2% battery'];
+const TRIPS = ['WHOA-', 'my shoelace!', 'oof'];
+const GETUP = ['I meant to do that', 'nobody saw that', 'the floor attacked ME'];
+const STARTLED = ['!!', 'WAH!', 'oh no he\'s here', 'act natural!'];
+const ARGUE = [
+  ['You took my parking spot.', 'I don\'t even have a CAR.', 'Then WHY ARE YOU PARKED?', '...touché'],
+  ['Pineapple goes on pizza.', 'Take. That. Back.', 'NEVER.', 'This means war.'],
+  ['You\'re in my spot.', 'This is MY spot.', 'Spots are a social construct.', 'Wow. Deep.'],
+  ['Who ate my sandwich?', 'Define "ate".', 'KEVIN.', 'It was calling to me.'],
+];
+const DEATH = {
+  launch: ['WORTH IT!', 'I REGRET NOTHIIIING', 'see ya next level!', 'yeet...'],
+  flatten: ['...ow.', 'called it.', 'pancake mode'],
+  faint: ['tell my mom I was cool', 'x_x', 'two days to retirement...', 'I see the light (it\'s a lamp)'],
+  ghost: ['I\'ll be back. Ish.', 'boo?', 'still under warranty...', 'haunting you FOREVER (or 2 sec)'],
+};
+function startGag(e, kind, dur, line) {
+  e.gag = kind; e.gagT = dur; e.gagMax = dur;
+  if (line) say(e, line, Math.min(dur, 2.4));
+  if (kind === 'yawn') Snd.yawn();
+}
+function endGag(e) {
+  e.gag = ''; e.gagCd = 5 + Math.random() * 7;
+  e.mesh.rotation.z = 0; e.mesh.scale.y = 1;
+}
+// returns the speed multiplier for this frame; 0 while a gag is playing
+function enemyAntics(e, dt, toward, aggro) {
+  const d = Math.abs(toward);
+  if (e.gagCd === undefined) { e.gagCd = 1.5 + Math.random() * 6; e.tauntCd = 2 + Math.random() * 6; e.wpnCd = 1.5 + Math.random() * 2.5; }
+  e.gagCd -= dt; e.tauntCd -= dt; e.wpnCd -= dt;
+  if (G.noAntics) return 1;
+  if (e.gag) {
+    e.gagT -= dt;
+    const k = 1 - e.gagT / e.gagMax;
+    if (d < 3.4 && e.gag !== 'trip') { endGag(e); say(e, pick(STARTLED), 0.9, '#c01a10'); Snd.bonk(); if (!e.fly && e.y < 0.05) e.vy = 7; e.wpnCd = Math.min(e.wpnCd, 0.4); return 1; }
+    if (e.gag === 'yawn') e.mesh.scale.y = 1 + Math.sin(Math.min(1, k * 1.4) * Math.PI) * 0.14;
+    else if (e.gag === 'phone') { e.mesh.rotation.z = Math.sin(G.time * 2) * 0.06; if (e.gagT < e.gagMax - 1.6 && !e.saidPhone) { e.saidPhone = true; say(e, pick(PHONE), 1.6); } }
+    else if (e.gag === 'trip') {
+      const fall = k < 0.25 ? k / 0.25 : k < 0.8 ? 1 : (1 - k) / 0.2;
+      e.mesh.rotation.z = -Math.sign(e.mesh.scale.x) * fall * 1.4;
+      e.mesh.position.y = e.y + e.h / 2 - fall * e.h * 0.25;
+      if (k >= 0.8 && !e.saidUp) { e.saidUp = true; say(e, pick(GETUP), 1.4); }
+    } else if (e.gag === 'argue') {
+      if (e.foe && !e.foe.dead) e.dir = Math.sign(e.foe.x - e.x) || e.dir; else e.gagT = Math.min(e.gagT, 0.3);
+      e.mesh.scale.y = 1 + Math.abs(Math.sin(G.time * 9)) * 0.04;
+    }
+    if (e.gagT <= 0) endGag(e);
+    return 0;
+  }
+  // idle gags: only when the hero is far enough away to watch the show
+  if (e.gagCd <= 0 && d > 5.5 && d < 17 && !e.phase && e.kind !== 'drone') {
+    e.saidPhone = e.saidUp = false;
+    const grounded = !e.fly && e.y < 0.05;
+    const buddy = G.enemies.find(o => o !== e && !o.dead && !o.boss && !o.gag && Math.abs(o.x - e.x) < 4 && Math.abs(o.y - e.y) < 2.5);
+    const r = Math.random();
+    if (buddy && r < 0.4) {
+      const lines = pick(ARGUE), T = lines.length * 1.15 + 0.4;
+      startGag(e, 'argue', T); startGag(buddy, 'argue', T); e.foe = buddy; buddy.foe = e;
+      lines.forEach((ln, i) => setTimeout(() => { const s = i % 2 ? buddy : e; if (!s.dead && s.gag === 'argue') say(s, ln, 1.3); }, i * 1150));
+    } else if (grounded && r < 0.62) { startGag(e, 'trip', 1.6, pick(TRIPS)); Snd.bonk(); }
+    else if (r < 0.82) startGag(e, 'phone', 3.2, '*bzzt*');
+    else startGag(e, 'yawn', 1.8, pick(YAWNS));
+    return 0;
+  }
+  // trash talk
+  if (aggro && d < 10 && e.tauntCd <= 0) {
+    e.tauntCd = 7 + Math.random() * 8;
+    const w = WEAPON[e.kind];
+    say(e, pick(w && Math.random() < 0.5 ? TAUNTS[w] : TAUNTS.any), 1.6);
+  }
+  // joke weapons
+  const w = WEAPON[e.kind];
+  if (w && aggro && e.wpnCd <= 0 && !hero.dead && G.mode === 'play') {
+    const inRange = w === 'chicken' ? d < 2.8 : d > 2 && d < 9.5;
+    if (inRange) { e.dir = Math.sign(toward) || e.dir; e.wpnCd = 3.2 + Math.random() * 2.6; useWeapon(e, w); }
+  }
+  return 1;
+}
+function propMesh(name, s = 1) {
+  const p = PROPS[name];
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(p.w * s, p.h * s), new THREE.MeshBasicMaterial({ map: p.tex, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide, depthWrite: false }));
+  return m;
+}
+function useWeapon(e, w) {
+  if (!PROPS) return;
+  G.antics = G.antics || { wrench: 0, plunger: 0, cake: 0, chicken: 0 };
+  G.antics[w]++;
+  const hx = e.x + e.dir * e.w * 0.5, hy = e.y + Math.min(e.h * 0.55, 1.1);
+  if (w === 'wrench') {
+    const g = new THREE.Group(); g.add(propMesh('wrench', 1.5)); g.position.set(hx, hy, 0.35); stageRoot.add(g);
+    hazards.push({ type: 'boomer', mesh: g, x: hx, y: hy, ox: hx, oy: hy, dir: e.dir, t: 0, owner: e, reach: 6.5, lowY: Math.max(0.5, hy), hiY: hy + 1.6, dmg: 8, r2: 0.45, spin: 16, col: [0.8, 0.8, 0.85] });
+    Snd.throw();
+  } else if (w === 'plunger') {
+    const g = new THREE.Group(); g.add(propMesh('plunger', 1.1)); g.scale.x = e.dir; g.position.set(hx, hy, 0.35); stageRoot.add(g);
+    hazards.push({ type: 'plunger', mesh: g, x: hx, y: hy, vx: e.dir * 8.5, t: 0 });
+    Snd.throw();
+  } else if (w === 'cake') {
+    const g = new THREE.Group(); g.add(propMesh('fruitcake', 1.2)); g.position.set(hx, hy, 0.3); stageRoot.add(g);
+    const T = 0.8 + Math.random() * 0.3, tx = hero.x + hero.vx * 0.25;
+    hazards.push({ type: 'present', cake: true, mesh: g, x: hx, y: hy, vx: (tx - hx) / T * 0.75, vy: (0 - hy) / T + 14 * T, t: 0 });
+    Snd.throw();
+  } else if (w === 'chicken') {
+    const pivot = new THREE.Group(), m = propMesh('chicken', 1.3);
+    m.position.x = PROPS.chicken.w * 1.3 / 2 - 0.05; pivot.add(m);
+    pivot.position.set(hx, hy, 0.36); stageRoot.add(pivot);
+    hazards.push({ type: 'flail', mesh: pivot, owner: e, dir: e.dir, t: 0, len: PROPS.chicken.w * 1.3, hit: false });
+    Snd.squeak();
+  }
+}
+// called from updateHazards for the new hazard types; returns true when the hazard is finished
+function updateJokeHazard(h, dt) {
+  if (h.type === 'plunger') {
+    if (h.stuck) {
+      h.stuck -= dt;
+      h.mesh.position.set(hero.x + h.side * 0.25, hero.y + hero.h * 0.62, 0.45);
+      h.mesh.rotation.z = Math.sin(h.t * 25) * 0.15 * h.stuck;
+      return h.stuck <= 0;
+    }
+    h.x += h.vx * dt; h.mesh.position.set(h.x, h.y, 0.35);
+    const dx = hero.x - h.x, dy = (hero.y + hero.h * 0.5) - h.y;
+    if (Math.abs(dx) < 0.45 + hero.w * 0.3 && Math.abs(dy) < hero.h * 0.55 && hero.hurtT <= 0 && hero.invT <= 0 && hero.dashI <= 0 && !hero.dead) {
+      hurtHero(7, h.x); Snd.thwoop(); popText(hero.x, hero.y + hero.h + 0.5, 'THWOOP!', '#ff7a6a', true);
+      h.stuck = 1.4; h.side = -Math.sign(h.vx); return false;
+    }
+    return h.t > 1.6;
+  }
+  if (h.type === 'flail') {
+    const e = h.owner; if (!e || e.dead) return true;
+    const T = 0.55, k = Math.min(1, h.t / T);
+    // wind up behind the head, then whack down in front
+    const ang = k < 0.35 ? 1.2 + k / 0.35 * 1.4 : 2.6 - ((k - 0.35) / 0.65) * 3.4;
+    const px = e.x + h.dir * e.w * 0.35, py = e.y + Math.min(e.h * 0.6, 1.1);
+    h.mesh.position.set(px, py, 0.36);
+    h.mesh.scale.x = h.dir; h.mesh.rotation.z = h.dir * ang;
+    const a = ang, tx = px + h.dir * Math.cos(a) * h.len * 0.85, ty = py + Math.sin(a) * h.len * 0.85;
+    if (!h.hit && k > 0.35) {
+      const dx = hero.x - tx, dy = (hero.y + hero.h * 0.5) - ty;
+      if (dx * dx + dy * dy < 0.55 + hero.w * 0.2 && hero.hurtT <= 0 && hero.invT <= 0 && hero.dashI <= 0 && !hero.dead) {
+        h.hit = true; hurtHero(9, e.x); Snd.squeak(); popText(hero.x, hero.y + hero.h + 0.5, 'SQUEAK!', '#fff27a', true);
+      }
+    }
+    if (k >= 1 && !h.done2) { h.done2 = true; if (!h.hit) Snd.bonk(); }
+    return h.t > T + 0.15;
+  }
+  return true;
+}
+// comedic deaths for regular enemies
+function comedicDeath(e) {
+  const style = pick(['launch', 'flatten', 'faint', 'ghost']);
+  e.dying = true; e.mesh.visible = true;
+  const anchor = { x: e.x, y: e.y, h: e.h, dead: false };
+  dying.push({ e, style, t: 0, x: e.x, y: e.y, vx: Math.sign(e.x - hero.x || 1) * 5, vy: 10, anchor, sx: Math.sign(e.mesh.scale.x) || 1 });
+  setTimeout(() => say(anchor, pick(DEATH[style]), 1.4, style === 'ghost' ? '#3a5aa0' : '#1a1a1a'), style === 'launch' ? 0 : 200);
+  if (style === 'launch') Snd.boing(); else if (style === 'flatten') Snd.bonk();
+  G.antics = G.antics || { wrench: 0, plunger: 0, cake: 0, chicken: 0 };
+  G.antics.deaths = (G.antics.deaths || 0) + 1;
+}
+function updateDying(dt) {
+  for (let i = dying.length - 1; i >= 0; i--) {
+    const d = dying[i], m = d.e.mesh; d.t += dt;
+    let end = 1.4;
+    if (d.style === 'launch') {
+      d.vy -= 18 * dt; d.x += d.vx * dt; d.y += d.vy * dt;
+      m.position.set(d.x, d.y + d.e.h / 2, 0.1); m.rotation.z += dt * 16 * d.sx;
+      const s = Math.max(0.05, 1 - Math.max(0, d.t - 0.6) * 1.3); m.scale.set(d.sx * s, s, 1);
+      d.anchor.x = d.x; d.anchor.y = d.y;
+      if (d.t > 1.0 && !d.ding) { d.ding = true; burst(d.x, d.y + 0.5, 10, 5, [1, 1, 0.6]); Snd.pickup(); }
+      end = 1.2;
+    } else if (d.style === 'flatten') {
+      const k = Math.min(1, d.t / 0.12);
+      m.scale.set(d.sx * (1 + 0.5 * k), 1 - 0.85 * k, 1); m.position.y = d.y + d.e.h * (1 - 0.85 * k) / 2;
+      if (d.t > 1.0) m.visible = Math.floor(d.t * 16) % 2 === 0;
+    } else if (d.style === 'faint') {
+      const k = Math.min(1, d.t / 0.3);
+      m.rotation.z = d.sx * k * Math.PI / 2 * -1; m.position.y = d.y + d.e.h / 2 - k * (d.e.h - d.e.w / 0.7) / 2 * 0.9;
+      if (d.t > 0.9) m.visible = Math.floor(d.t * 14) % 2 === 0;
+    } else {
+      m.position.y = d.y + d.e.h / 2 + d.t * 1.6; m.position.x = d.x + Math.sin(d.t * 6) * 0.25;
+      m.material.color.setRGB(0.65, 0.85, 1); m.material.opacity = Math.max(0, 0.75 - d.t * 0.5);
+      d.anchor.y = d.y + d.t * 1.6;
+    }
+    if (d.t >= end) {
+      m.visible = false; m.rotation.z = 0; m.scale.set(d.sx, 1, 1); m.material.opacity = 1; m.material.color.setRGB(1, 1, 1);
+      d.e.dying = false; dying.splice(i, 1);
+    }
+  }
+}
+
 function updateEnemies(dt) {
   for (const e of G.enemies) {
     if (e.dead) continue;
@@ -1560,6 +1855,8 @@ function updateEnemies(dt) {
     const toward = hero.x - e.x;
     const aggro = Math.abs(toward) < (e.boss ? 18 : 11);
     let spdMul = 1;
+    if (!e.boss) spdMul = enemyAntics(e, dt, toward, aggro);
+    const gagging = !!e.gag;
     if (e.mini) {
       if (!e.announced && Math.abs(toward) < 13 && !hero.dead) {
         e.announced = true; Snd.alarm(); Snd.roar();
@@ -1580,7 +1877,7 @@ function updateEnemies(dt) {
       if (e.fly && e.phase !== 'charge') e.homeY += (e.homeY0 - e.homeY) * Math.min(1, 0.8 * dt);
     }
     if (e.fly) {
-      if (e.phase !== 'charge') e.dir = aggro ? Math.sign(toward) || e.dir : (Math.abs(e.x - e.home) > 4.5 ? Math.sign(e.home - e.x) : e.dir);
+      if (e.phase !== 'charge' && !gagging) e.dir = aggro ? Math.sign(toward) || e.dir : (Math.abs(e.x - e.home) > 4.5 ? Math.sign(e.home - e.x) : e.dir);
       e.vx = e.dir * e.spd * spdMul;
       e.x += e.vx * dt;
       if (e.kind === 'drone') e.homeY += (hero.y + 0.7 - e.homeY) * Math.min(1, 1.4 * dt);
@@ -1590,6 +1887,7 @@ function updateEnemies(dt) {
       e.y = Math.max(0.4, Math.min(6.6, e.y));
     } else {
       if (e.phase === 'charge') { /* keep charging in a straight line */ }
+      else if (gagging) { /* busy */ }
       else if (aggro) e.dir = Math.sign(toward) || e.dir;
       else if (Math.abs(e.x - e.home) > 5) e.dir = Math.sign(e.home - e.x);
       e.vx = e.dir * e.spd * spdMul;
@@ -1597,7 +1895,7 @@ function updateEnemies(dt) {
       collideWorld(e, dt);
     }
     e.x = Math.max(1, Math.min(G.length - 1, e.x));
-    e.mesh.position.set(e.x, e.y + e.h / 2, 0);
+    if (e.gag !== 'trip') e.mesh.position.set(e.x, e.y + e.h / 2, 0);
     e.mesh.scale.x = (e.dir < 0 ? -1 : 1);
     const fr = FRAMES[KINDS[e.kind].file];
     if (fr) { e.anim = (e.anim || Math.random() * 4) + dt * (e.fly ? 9 : 2.2 + Math.abs(e.vx) * 2.2); e.mesh.material.map = fr[Math.floor(e.anim) % fr.length]; }
@@ -1922,16 +2220,17 @@ function presentHero(dt) {
     walrus.root.scale.set(walrus.facing, walrus.state === 'parked' ? 1 + Math.sin(G.time * 2.4) * 0.015 : 1, 1);
     dragonMesh.position.set(0, MOUNT.dh / 2, 0);
     const mf = FRAMES.mount;
-    if (mf) dragonMesh.material.map = walrus.state === 'parked' ? mf[0] : mf[Math.floor(walrus.t * 10) % 4];
+    if (mf) dragonMesh.material.map = walrus.state === 'parked' ? mf[0] : mf[Math.floor(walrus.t * 15) % (mf.length - 2)];
   }
   if (dragonMesh && riding) {
     dragonMesh.position.set(atk.active > 0 ? 0.28 : 0, MOUNT.dh / 2, 0);
     const mf = FRAMES.mount;
     if (mf) {
       let idx = 0;
-      if (hero.hurtT > 0.45 && mf[5]) idx = 5;
-      else if (hero.flying || (!hero.onGround && G.mode === 'play')) idx = 4;
-      else if (hero.onGround && spd > 0.4) idx = Math.floor(hero.bob / (Math.PI / 2)) % 4;
+      const NW = mf.length - 2; // walk frames, then air, then hurt
+      if (hero.hurtT > 0.45) idx = NW + 1;
+      else if (hero.flying || (!hero.onGround && G.mode === 'play')) idx = NW;
+      else if (hero.onGround && spd > 0.4) idx = Math.floor(hero.bob / (Math.PI * 2 / NW)) % NW;
       dragonMesh.material.map = mf[idx];
     }
   }
@@ -2038,6 +2337,7 @@ async function boot() {
   TEX['spr:rider'] = art.rider; FRAMES.rider = art.riderFrames; FRAMES.stand = art.standFrames;
   TEX['spr:mount'] = art.mount[0]; FRAMES.mount = art.mount;
   TEX['spr:wing'] = art.wing;
+  PROPS = buildProps();
   await Promise.all([...urls].map(async (u) => {
     TEX[u] = await loadTex(u, u.includes('/mobs/') || u.includes('/hero/'));
   }));
@@ -2075,6 +2375,11 @@ async function boot() {
     hurt: (n) => { hero.hurtT = 0; hero.invT = 0; hero.dashI = 0; hurtHero(n, hero.x + 1); },
     killOne: () => { const e = G.enemies.find(e => !e.dead && !e.boss); if (e) killEnemy(e); return !!e; },
     ride: () => { ensureRidden(); walrus.grit = GRIT; },
+    nearest: () => G.enemies.filter(e => !e.dead && !e.boss).sort((a, b) => Math.abs(a.x - hero.x) - Math.abs(b.x - hero.x))[0],
+    gag: (kind) => { const e = window.__dbg.nearest(); if (!e) return null; enemyAntics(e, 0, hero.x - e.x, false); e.gag = ''; startGag(e, kind, kind === 'phone' ? 3.2 : 1.8, kind === 'trip' ? 'WHOA-' : kind === 'yawn' ? '*yaaaawn*' : '*bzzt*'); return e.kind; },
+    weapon: (w) => { const e = window.__dbg.nearest(); if (!e || !PROPS) return null; e.dir = Math.sign(hero.x - e.x) || 1; useWeapon(e, w); return e.kind; },
+    get antics() { return { ...(G.antics || {}), bubbles: bubbles.length, dying: dying.length, hazards: hazards.map(h => h.type) }; },
+    set noAntics(v) { G.noAntics = v; },
     killBosses: () => { G.enemies.filter(e => e.boss && !e.dead).forEach(killEnemy); }, get mode() { return G.mode; }, get H() { return { root: heroRoot }; }, camera, project };
   window.__THREE = THREE;
   hud();
@@ -2104,6 +2409,7 @@ function step(dt) {
   G.time += dt;
   if (G.msgT > 0) { G.msgT -= dt; if (G.msgT <= 0) { document.getElementById('msg').textContent = ''; document.getElementById('sub').textContent = ''; } }
   Snd.update(dt);
+  updateBubbles(dt);
   if (G.mode === 'play') {
     updateHero(dt);
     updateAttack(dt);
@@ -2111,6 +2417,7 @@ function step(dt) {
     updateEnemies(dt);
     updateSlimes(dt);
     updateHazards(dt);
+    updateDying(dt);
     updateWalrus(dt);
     checkAdvance();
   } else if (G.mode === 'intro') {
