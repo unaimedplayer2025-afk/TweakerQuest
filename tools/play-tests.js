@@ -364,7 +364,7 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   const lineup = [
     { stage: 0, name: 'Professor Hazzard', stats: 'profStats', moves: ['hook', 'flasks', 'glitch', 'minions'], intro: /PROFESSOR HAZZARD/ },
     { stage: 1, name: 'Clawmando', stats: 'catStats', moves: ['pills', 'pounce', 'hairball', 'laser'], intro: /CLAWMANDO/ },
-    { stage: 2, name: 'Santa Claws 9000', stats: 'santaStats', moves: ['bombs', 'laser', 'slam', 'drones'], intro: /SANTA CLAWS/ },
+    { stage: 2, name: 'Santa Claws 9000', stats: 'santaStats', moves: ['bombs', 'laser', 'slash', 'slam', 'drones'], intro: /SANTA CLAWS/ },
     { stage: 3, name: 'Sir Shields-a-Lot', stats: 'mechStats', moves: ['beam', 'shield', 'stomp', 'volley'], intro: /SHIELDS-A-LOT/ },
     { stage: 4, name: 'Wyrmageddon' },
   ];
@@ -376,7 +376,7 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
     const all = await bp.waitForFunction(([k, m]) => { const s = window.__dbg.G[k]; return m.every(x => s[x]); }, [L.stats, L.moves], { timeout: 26000 }).then(() => true).catch(() => false);
     await bp.screenshot({ path: PATH.join(SHOT, 'boss-' + (L.stage + 1) + '.png') });
     const st2 = await bp.evaluate((k) => window.__dbg.G[k], L.stats);
-    if (intro && all) pass('level ' + (L.stage + 1) + ' boss ' + L.name + ': intro + 4 attacks', JSON.stringify(st2));
+    if (intro && all) pass('level ' + (L.stage + 1) + ' boss ' + L.name + ': intro + ' + L.moves.length + ' attacks', JSON.stringify(st2));
     else fail('level ' + (L.stage + 1) + ' boss ' + L.name, JSON.stringify({ intro, st2 }));
   }
   await bp.close();

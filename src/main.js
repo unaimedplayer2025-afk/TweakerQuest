@@ -173,7 +173,7 @@ const KINDS = {
   lizard:         { w: 1.7,  hp: 28, dmg: 11, spd: 2.2, valor: 4,  gold: 13, name: 'Spark Lizard' },
   crab:           { w: 1.4,  hp: 32, dmg: 11, spd: 1.5, valor: 4,  gold: 14, name: 'Dock Crab' },
   prof:           { w: 3.9,  hp: 320,dmg: 16, spd: 1.5, valor: 28, gold: 90, name: 'Professor Hazzard' },
-  santa:          { w: 4.6,  hp: 380,dmg: 18, spd: 1.3, valor: 30, gold: 100,name: 'Santa Claws 9000' },
+  santa:          { w: 5.13,  hp: 380,dmg: 18, spd: 1.3, valor: 30, gold: 100,name: 'Santa Claws 9000' },
   cat:            { w: 5.0,  hp: 400,dmg: 18, spd: 1.6, valor: 35, gold: 110,name: 'Clawmando' },
   mech:           { w: 5.6,  hp: 460,dmg: 20, spd: 1.1, valor: 40, gold: 130,name: 'Sir Shields-a-Lot' },
   drone:          { w: 1.05, hp: 14, dmg: 9,  spd: 3.4, valor: 1,  gold: 2,  name: 'Reindeer Drone', fly: true },
@@ -911,6 +911,10 @@ function updateHazards(dt) {
       const dx = hero.x - h.x, dy = (hero.y + hero.h * 0.45) - h.y;
       if (dx * dx + dy * dy < (h.r2 || 1.0) + hero.w * 0.2) { if (h.dmg && hero.hurtT <= 0 && hero.invT <= 0 && hero.dashI <= 0 && !hero.dead && G.mode === 'play') { Snd.bonk(); popText(hero.x, hero.y + hero.h + 0.5, 'BONK!', '#d8dce2', true); } hurtHero(h.dmg || 16, h.x); }
       if (h.t > 1.9) done = true;
+    } else if (h.type === 'fx') {
+      if (h.owner && !h.owner.dead) h.mesh.position.x = h.owner.x + h.owner.dir * h.off;
+      h.mesh.material.opacity = Math.max(0, 0.85 * (1 - h.t / h.life)); h.mesh.rotation.z += dt * 6 * (h.mesh.scale.x < 0 ? 1 : -1);
+      done = h.t >= h.life;
     } else if (h.type === 'goo' || h.type === 'strike') {
       done = updateLabHazard(h, dt);
     } else if (h.type === 'plunger' || h.type === 'flail') {
@@ -926,7 +930,7 @@ function updateHazards(dt) {
     if (done) { if (h.mesh.parent) h.mesh.parent.remove(h.mesh); h.mesh.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); hazards.splice(i, 1); }
   }
 }
-const SANTA_MOVES = ['bombs', 'laser', 'slam', 'drones'];
+const SANTA_MOVES = ['bombs', 'laser', 'slash', 'slam', 'drones'];
 function updateSanta(e, dt) {
   const toward = hero.x - e.x;
   if (!e.laser) makeLaser(e);
@@ -957,7 +961,7 @@ function updateSanta(e, dt) {
       e.vx = Math.abs(toward) < 3.2 ? -e.dir * e.spd * 0.6 : e.dir * e.spd * rage;
       if (S.t <= 0) {
         S.mode = SANTA_MOVES[S.i++ % SANTA_MOVES.length]; S.n = 0; S.face = e.dir;
-        S.t = { bombs: 1.6, laser: 1.7, slam: 1.6, drones: 1.0 }[S.mode];
+        S.t = { bombs: 1.6, laser: 1.7, slash: 1.5, slam: 1.6, drones: 1.0 }[S.mode];
         G.santaStats[S.mode] = (G.santaStats[S.mode] || 0) + 1;
       }
     } else if (S.mode === 'bombs') {
@@ -979,6 +983,26 @@ function updateSanta(e, dt) {
         const ahead = (hero.x - e.x) * e.dir > 0;
         if (ahead && hero.y < by + 0.25 && hero.y + hero.h * 0.85 > by - 0.25) hurtHero(20, e.x);
       }
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 1.6; }
+    } else if (S.mode === 'slash') {
+      // bayonet lunge: flash the blade, charge forward, big sweeping cut
+      const el = 1.5 - S.t, by = e.y + 0.62 * (e.h / 2.95);
+      e.dir = S.face;
+      if (el < 0.45) {
+        e.vx = 0;
+        if (S.n === 0) { S.n = 1; say(e, pick(['SLEIGH TIME.', 'YULE BE SORRY.', 'CUT FROM THE NICE LIST.']), 1.2); Snd.charge(); }
+        if (Math.random() < 0.5) burst(e.x + e.dir * 2.3, by, 1, 3, [1, 1, 1]);
+      } else if (el < 0.8) {
+        e.vx = (hero.x - e.x) * e.dir > 2.4 ? e.dir * 10 : 0;
+        if (S.n === 1 && el > 0.6) {
+          S.n = 2; Snd.dash(); Snd.throw(); G.shake = Math.max(G.shake, 0.25);
+          const arc = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.9, 22, 1, -1.1, 2.2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+          arc.position.set(e.x + e.dir * 1.2, by + 0.4, 0.45); arc.scale.x = e.dir; stageRoot.add(arc);
+          hazards.push({ type: 'fx', mesh: arc, t: 0, life: 0.25, owner: e, off: 1.2, oy: 0.4 });
+          const ahead = (hero.x - e.x) * e.dir;
+          if (ahead > -0.5 && ahead < 4.2 && hero.y < by + 1.8) { hurtHero(18, e.x); if (hero.hurtT > 0.6) popText(hero.x, hero.y + hero.h + 0.5, 'SLASHED!', '#ff4a3a', true); }
+        }
+      } else e.vx = 0;
       if (S.t <= 0) { S.mode = 'walk'; S.t = 1.6; }
     } else if (S.mode === 'slam') {
       if (S.n === 0) { e.vy = 12.5; e.y = Math.max(e.y, 0.01); S.n = 1; Snd.jump(); e.dir = Math.sign(toward) || e.dir; }

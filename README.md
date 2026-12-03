@@ -72,6 +72,7 @@ The Crystal Deep boss. A towering cyborg Santa with half his face torn down to a
 - **Candy-cane laser**: a red line warns you, then a striped beam sweeps along the ground. Jump or fly over it
 - **Sack slam**: leaps and lands with shockwaves running both ways along the ground. Be in the air when they reach you
 - **Reindeer drones**: launches robot reindeer that dive at you
+- **Bayonet slash:** his candy-cane cannon now has a blade bolted on the end. He flashes it, lunges and takes a big sweeping cut. Jump or back off.
 
 ## Clawmando
 

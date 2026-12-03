@@ -611,7 +611,7 @@ E.crab = (ctx, p) => {
 // MECHA-CLAUS (stage 1 boss): a towering cyborg Santa. Half the face is torn away to a steel skull
 // with a red targeting eye; one arm is a hydraulic limb gripping a candy-cane cannon at the hip.
 E.santa = (ctx, p, f) => {
-  ctx.translate(-0.1, 0);
+  ctx.translate(-0.25, 0);
   const b = sw(p, 0.03), step = sw(p, 0.06);
   const red = (x0, y0, x1, y1) => lin(ctx, x0, y0, x1, y1, [[0, '#e0362c'], [0.5, '#a5161a'], [1, '#4a0608']]);
   const steel = (x0, y0, x1, y1) => lin(ctx, x0, y0, x1, y1, [[0, '#d8dde2'], [0.5, '#7a8088'], [1, '#2a2e34']]);
@@ -706,6 +706,13 @@ E.santa = (ctx, p, f) => {
   // muzzle
   path(ctx, [[0.6, -0.12], [0.72, -0.12], [0.72, 0.12], [0.6, 0.12]]); fillStroke(ctx, steel(0.6, 0.12, 0.72, -0.12), LW * 0.6);
   glow(ctx, 0.74, 0, 0.16, '255,60,60', 0.5 + sw(p * 2, 0.2));
+  // bayonet: a curved steel blade bolted under the muzzle, serrated spine, gleaming edge
+  path(ctx, [[0.58, -0.07], [0.74, -0.13], [0.95, -0.12, 1.1, 0.0], [0.94, -0.05, 0.74, -0.03], [0.62, -0.01]]);
+  fillStroke(ctx, lin(ctx, 0.6, -0.02, 1.0, -0.12, [[0, '#9aa2aa'], [0.5, '#eef2f6'], [1, '#7a828a']]), LW * 0.6);
+  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.moveTo(0.74, -0.115); ctx.quadraticCurveTo(0.95, -0.105, 1.08, -0.005); ctx.stroke();
+  ctx.fillStyle = '#5a6068'; for (let i = 0; i < 4; i++) { path(ctx, [[0.72 + i * 0.07, -0.035], [0.755 + i * 0.07, -0.005], [0.79 + i * 0.07, -0.035]]); ctx.fill(); }
+  rivets(ctx, [[0.64, -0.06], [0.7, -0.08]], 0.014, '#c8cdd2');
+  glow(ctx, 1.06, -0.02, 0.1, '255,255,255', 0.5 + sw(p * 2, 0.3));
   ctx.restore();
   // steel claw-hand wrapped round the grip
   ell(ctx, 0.72, 0.68, 0.1, 0.09); fillStroke(ctx, steel(0.68, 0.76, 0.78, 0.6), LW * 0.6);
@@ -1090,7 +1097,7 @@ const AUTHOR = {
   insectoid: { w: 1.2, h: 1.9 }, slime: { w: 1.3, h: 0.95 }, demon: { w: 0.95, h: 1.45 }, plant: { w: 1.45, h: 1.7 },
   serpents: { w: 1.5, h: 1.8 }, horror: { w: 2.35, h: 1.6 }, 'green-drake': { w: 2.1, h: 1.4 }, 'pink-drake': { w: 1.8, h: 1.35 },
   lizard: { w: 1.6, h: 0.5 }, crab: { w: 1.3, h: 0.9 }, 'fire-drake': { w: 4.9, h: 3.9 },
-  prof: { w: 2.2, h: 3.0 }, santa: { w: 2.6, h: 2.95 }, cat: { w: 3.4, h: 2.3 }, mech: { w: 3.8, h: 3.35 }, drone: { w: 1.1, h: 1.08 },
+  prof: { w: 2.2, h: 3.0 }, santa: { w: 2.9, h: 2.95 }, cat: { w: 3.4, h: 2.3 }, mech: { w: 3.8, h: 3.35 }, drone: { w: 1.1, h: 1.08 },
 };
 
 // ---------- joke weapons the regular enemies use (all face RIGHT, centred) ----------
