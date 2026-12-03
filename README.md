@@ -2,7 +2,7 @@
 
 **Nothing works. Fix it with violence.**
 
-A side-scrolling action platformer in the browser (Three.js). You play a one-eyed orb robot riding **Garf**, a round, chained-up walrus wearing a spiked iron helmet, with chains over its head, glowing purple eyes and a drip of toxic slime. You hurl a bladed shield on a chain, gore enemies with tusk combos, blast slime, and fight your way from a storm-wrecked harbor up to Doomslab, the iron giant waiting in orbit.
+A side-scrolling action platformer in the browser (Three.js). You play **Rowblex**, a one-eyed orb robot riding **Garf**, a round, chained-up walrus wearing a spiked iron helmet, with chains over its head, glowing purple eyes and a drip of toxic slime. You hurl a bladed shield on a chain, gore enemies with tusk combos, blast slime, and fight your way from a storm-wrecked harbor up to Doomslab, the iron giant waiting in orbit.
 
 ## Controls
 
@@ -95,7 +95,7 @@ The High Orbit boss (formerly Sir Shields-a-Lot). A hulking gunmetal war-mech bu
 - **Lightning volley**: a fan of purple plasma orbs
 
 ## Short legs
-The orb robot hero has short, stubby legs, both on foot and when riding Garf.
+Rowblex, the orb robot hero, has short, stubby legs, both on foot and when riding Garf.
 
 ## ROLEZ Time Warp
 Throw the shield fully charged and the watch bends time: every enemy, boss and projectile slows to a quarter speed for about 3 seconds while you keep moving at full speed. The screen tints blue, a deep tick-tock plays and the watch hands spin backwards. It recharges in 12 seconds (the WARP line in the HUD shows READY or the countdown). Press T, or tap the WARP line on a phone, to turn it on or off.

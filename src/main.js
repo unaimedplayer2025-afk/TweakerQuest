@@ -627,7 +627,7 @@ function loadStage(i, resetHero = true) {
   G.cpMesh = makeCheckpoint(G.cpX);
   if (resetHero) resetHeroMotion();
   G.camX = hero.x; G.camY = 2.8;
-  showMsg(st.name, st.sub, 2.6);
+  showMsg(st.name, i === 0 ? 'ROWBLEX AND GARF RIDE OUT   \u00B7   ' + st.sub : st.sub, 2.6);
   hud();
 }
 
@@ -701,7 +701,7 @@ function dismount(bucked) {
     walrus.state = 'gone'; walrus.earn = 0;
     hero.vy = 7.5; hero.vx = -hero.facing * 3;
     Snd.walrus(); G.shake = 0.4;
-    showMsg('GARF BUCKED YOU OFF', 'Defeat ' + walrus.need + ' enemies to call it back', 2.6);
+    showMsg('GARF BUCKED ROWBLEX OFF', 'Defeat ' + walrus.need + ' enemies to call it back', 2.6);
   } else {
     walrus.state = 'parked';
     hero.vy = 6.5; hero.vx = -hero.facing * 1.5;
@@ -943,7 +943,7 @@ function gameOver() {
   Snd.gameOver();
   document.getElementById('end').style.display = 'flex';
   document.getElementById('endTitle').textContent = 'GAME OVER';
-  document.getElementById('endText').textContent = 'Score ' + G.score + '   \u00B7   Best ' + G.hi;
+  document.getElementById('endText').textContent = 'Rowblex needs a reboot.   Score ' + G.score + '   \u00B7   Best ' + G.hi;
 }
 
 // ---------- MECHA-CLAUS: present bombs, candy-cane laser, sack slam, reindeer drones ----------
@@ -2675,7 +2675,7 @@ function checkAdvance() {
       G.mode = 'end'; G.win = true; Snd.win();
       document.getElementById('end').style.display = 'flex';
       document.getElementById('endTitle').textContent = 'TWEAKER SUPREME';
-      document.getElementById('endText').textContent = (st.boss ? KINDS[st.boss.kind].name : 'The last boss') + ' is officially scrap.   Score ' + G.score + '   \u00B7   Best ' + G.hi;
+      document.getElementById('endText').textContent = (st.boss ? KINDS[st.boss.kind].name : 'The last boss') + ' is officially scrap. Rowblex and Garf win.   Score ' + G.score + '   \u00B7   Best ' + G.hi;
     }
   }
 }

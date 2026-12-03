@@ -184,7 +184,7 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(450);
   await page.keyboard.down('ArrowDown');
-  await page.waitForTimeout(60);
+  await page.waitForFunction(() => (window.__dbg.snapshot().slides || 0) > 0, null, { timeout: 500, polling: 'raf' }).catch(() => {});
   await page.keyboard.up('ArrowDown');
   const sl = await st(page);
   if (sl.slides > 0 && Math.abs(sl.vx) > 8) pass('belly slide on Garf (run + Down)', 'vx=' + sl.vx.toFixed(1) + ' slideT=' + sl.slideT.toFixed(2));
