@@ -19,7 +19,7 @@ A side-scrolling action platformer in the browser (Three.js). You play a one-eye
 
 - **Brine** soaks up part of every hit, but after 4 hits in a row it bucks you off and runs. Defeat 4 enemies to call it back. Its grit regrows one point every 8 seconds
 - The **slime meter** fills as you land hits and defeat enemies
-- Each stage has a **checkpoint lantern** halfway, and a **mini-boss** guarding the exit: King Chonk, Dock Dreadnought, Broodmother and Void Mother, then the Junk Wyrm
+- Each stage has a **checkpoint lantern** halfway, and a **mini-boss** guarding the exit: **Mecha-Claus** (a towering cyborg Santa), Dock Dreadnought, Broodmother and Void Mother, then the Junk Wyrm
 - You start with **3 lives** and get an extra one every 20,000 points. Your best score is saved in the browser
 
 ## Stages
@@ -49,3 +49,12 @@ Tests: `npm i playwright-core && node tools/play-tests.js` (needs Chrome at `/us
 ## Music
 
 Gameplay music: "The Basement Ritual" (cropped) by groaudet. It loops during stages, starts on your first key press or click, and M or the speaker button mutes it.
+
+## Mecha-Claus
+
+The first boss, at the end of Storm Harbor. A towering cyborg Santa with half his face torn down to a steel skull. He cycles through four attacks, faster once he's below half health:
+
+- **Present bombs**: lobs three gift-wrapped bombs that burst on landing
+- **Candy-cane laser**: a red line warns you, then a striped beam sweeps along the ground. Jump or fly over it
+- **Sack slam**: leaps and lands with shockwaves running both ways along the ground. Be in the air when they reach you
+- **Reindeer drones**: launches robot reindeer that dive at you

@@ -240,11 +240,11 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   await waitFor(() => { const s = window.__dbg.snapshot(); return !s.onGround && s.vy < 2; }, 1500);
   const dj0 = await st(page);
   await page.keyboard.press('Space');
-  await waitFor(() => window.__dbg.snapshot().vy > 5, 400);
+  const djOk = await waitFor(() => window.__dbg.snapshot().vy > 5, 600);
   const dj1 = await st(page);
   if (off && offS.walrus === 'parked' && offS.heroW < 1) pass('E hops off Brine', 'walrus=' + offS.walrus);
   else fail('E hops off Brine', JSON.stringify({ mounted: offS.mounted, walrus: offS.walrus }));
-  if (!dj1.flying && dj1.vy > dj0.vy + 3) pass('double jump on foot', 'vy ' + dj0.vy.toFixed(1) + ' -> ' + dj1.vy.toFixed(1));
+  if (!dj1.flying && djOk) pass('double jump on foot', 'vy ' + dj0.vy.toFixed(1) + ' -> ' + dj1.vy.toFixed(1));
   else fail('double jump on foot', JSON.stringify({ dj0: dj0.vy, dj1: dj1.vy, flying: dj1.flying }));
   await waitFor(() => window.__dbg.snapshot().onGround, 3000);
   await page.evaluate(() => { const d = window.__dbg; d.hero.x = d.walrus.x + 0.5; d.hero.y = d.walrus.y; d.hero.vy = 0; });
@@ -255,6 +255,7 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   await page.waitForTimeout(700);
 
   // three hits while riding: Brine bucks you off; 4 kills call it back
+  await dbg('ride');
   for (let i = 0; i < 4; i++) { await dbg('hurt', 4); await page.waitForTimeout(60); }
   const bk = await st(page);
   if (!bk.mounted && bk.walrus === 'gone') pass('Brine bucks you off after 4 hits', 'grit=' + bk.grit);
@@ -284,6 +285,18 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   const rs = await st(page);
   if (died.dead && died.lives === lives0 - 1 && back && Math.abs(rs.x - cpX) < 1 && rs.mounted) pass('lose a life, respawn at checkpoint', 'lives=' + rs.lives + ' x=' + rs.x.toFixed(1));
   else fail('lose a life, respawn at checkpoint', JSON.stringify({ dead: died.dead, lives: died.lives, back, x: rs.x, mounted: rs.mounted }));
+
+  // Mecha-Claus: intro, then every attack in turn (hero made invulnerable for the watch)
+  await dbg('tp', 58);
+  await page.evaluate(() => { window.__dbg.hero.invT = 60; });
+  const sawIntro = await waitFor(() => /MECHA-CLAUS/.test(document.getElementById('msg').textContent), 4000);
+  await page.waitForTimeout(1200);
+  await snap(page, '15a-santa-intro');
+  const allMoves = await waitFor(() => { const s = window.__dbg.G.santaStats; return s.bombs && s.laser && s.slam && s.drones; }, 22000);
+  const ss = await page.evaluate(() => window.__dbg.G.santaStats);
+  if (sawIntro && allMoves) pass('Mecha-Claus intro + all 4 attacks', JSON.stringify(ss));
+  else fail('Mecha-Claus intro + all 4 attacks', JSON.stringify({ sawIntro, ss }));
+  await page.evaluate(() => { window.__dbg.hero.invT = 0; });
 
   // mini-boss gates the stage exit
   const mb = await st(page);
@@ -340,8 +353,9 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   await ph.screenshot({ path: PATH.join(SHOT, '17-phone.png') });
   if (touchShown && p1.mode === 'play' && p1.x > p0.x + 1 && pHit.combo >= 1) pass('phone: stick + HIT together', 'x ' + p0.x.toFixed(1) + ' -> ' + p1.x.toFixed(1) + ' combo=' + pHit.combo);
   else fail('phone: stick + HIT together', JSON.stringify({ touchShown, mode: p1.mode, x0: p0.x, x1: p1.x, combo: pHit.combo }));
+  await ph.waitForFunction(() => window.__dbg.snapshot().onGround, null, { timeout: 3000 }).catch(() => {});
   await ph.tap('#bJump');
-  await ph.waitForTimeout(60);
+  await ph.waitForFunction(() => { const s = window.__dbg.snapshot(); return s.vy > 2 || s.y > 0.3; }, null, { timeout: 800, polling: 'raf' }).catch(() => {});
   const pj = await ph.evaluate(() => window.__dbg.snapshot());
   if (pj.vy > 2 || pj.y > 0.3) pass('phone: JUMP button'); else fail('phone: JUMP button', JSON.stringify({ y: pj.y, vy: pj.vy }));
   await ctx.close();

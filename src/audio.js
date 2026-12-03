@@ -144,6 +144,18 @@ const Snd = {
   checkpoint() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.18, 'triangle', 0.07), i * 90)); },
   oneUp() { [660, 880, 990, 1320].forEach((f, i) => setTimeout(() => this.tone(f, 0.12, 'square', 0.06), i * 70)); },
   alarm() { for (let i = 0; i < 3; i++) setTimeout(() => this.tone(220, 0.22, 'sawtooth', 0.07, 170), i * 260); },
+  // a music-box jingle that sags out of tune, then a mechanical roar
+  santa() {
+    const N = { C: 261.6, D: 293.7, E: 329.6, G: 392 };
+    const tune = ['E', 'E', 'E', '-', 'E', 'E', 'E', '-', 'E', 'G', 'C', 'D', 'E'];
+    tune.forEach((n, i) => {
+      if (n === '-') return;
+      const sag = 1 - i * 0.022;
+      setTimeout(() => { this.tone(N[n] * sag, 0.2, 'triangle', 0.08, N[n] * sag * 0.97); this.tone(N[n] * sag * 2.01, 0.12, 'sine', 0.03); }, i * 150);
+    });
+    setTimeout(() => { this.tone(330, 1.2, 'sawtooth', 0.1, 60); this.roar(); }, tune.length * 150 + 80);
+    setTimeout(() => this.walrus && this.noise(0.6, 0.12, 200, 'lowpass'), tune.length * 150 + 500);
+  },
   gameOver() { [392, 330, 262, 196].forEach((f, i) => setTimeout(() => this.tone(f, 0.38, 'triangle', 0.08), i * 230)); },
 };
 export default Snd;
