@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>VALOR QUEST: Chain of Deldya</title>
-<meta name="description" content="A Rygar-style action platformer through Deldya, using Valor Quest artwork. Throw a chained spiked disc and become Champion.">
-<link rel="icon" href="./assets/ui/logo.png">
+<title>TWEAKERQUEST</title>
+<meta name="description" content="TWEAKERQUEST: ride a clockwork dragon, fling a chained buzzsaw, and tweak your way from a storm-wrecked harbor to a drifting wreck in orbit.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%9A%99%3C/text%3E%3C/svg%3E">
 <style>
   html, body { margin:0; padding:0; background:#080f14; color:#dccfbf; font-family: Georgia, "Palatino Linotype", serif; overflow:hidden; height:100%; touch-action:none; }
   #c { display:block; width:100%; height:100%; }
   .hud { position:fixed; z-index:5; pointer-events:none; user-select:none; }
   #hudTL { top:14px; left:16px; display:flex; flex-direction:column; gap:6px; }
   .stat { display:flex; align-items:center; gap:8px; text-shadow:0 2px 4px #000; }
-  .stat img { height:28px; width:auto; }
+  .stat label { width:62px; font-size:12px; letter-spacing:2px; color:#e8d8b0; font-weight:bold; }
   #hpWrap, #stWrap { width:180px; height:10px; background:#1a1208; border:1px solid #836022; border-radius:3px; overflow:hidden; }
   #hp { height:100%; width:100%; background:linear-gradient(#c43, #812); }
   #st { height:100%; width:100%; background:linear-gradient(#3af, #147); transition: background .2s; }
@@ -32,14 +32,22 @@
   #title {
     position:fixed; inset:0; z-index:10; display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
     background:#080f14 center top / cover no-repeat;
-    background-image:url('./assets/bg/title-keyart.jpg');
+    background-image:url('./assets/bg/scenes/title.jpg'); animation: drift 40s ease-in-out infinite alternate;
   }
   #title .veil { position:absolute; inset:0; background:linear-gradient(to top, rgba(8,15,20,.92) 0%, rgba(8,15,20,.35) 42%, rgba(8,15,20,.2) 100%); }
   #title .inner { position:relative; z-index:1; text-align:center; padding:0 20px 36px; }
-  #title .logo { width:min(560px, 86vw); height:auto; filter:drop-shadow(0 6px 18px #000); }
+  @keyframes drift { from { background-position: 30% 40%; background-size: 115%; } to { background-position: 70% 55%; background-size: 130%; } }
+  #title .logo { margin:0; font-size:clamp(44px, 9vw, 104px); letter-spacing:clamp(3px, 1vw, 10px); line-height:1; font-family: Impact, "Arial Black", sans-serif; font-weight:900;
+    background:linear-gradient(#fff6d8 0%, #ffc860 45%, #d0602a 55%, #7a2a18 100%); -webkit-background-clip:text; background-clip:text; color:transparent;
+    -webkit-text-stroke: 2px #1a0e08; filter:drop-shadow(0 6px 0 #1a0e08) drop-shadow(0 10px 24px #000); }
+  #title .logo span { display:inline-block; transform:rotate(-6deg) translateY(-6px); background:inherit; -webkit-background-clip:text; background-clip:text; color:transparent; }
+  #grade { position:fixed; inset:0; pointer-events:none; z-index:3; mix-blend-mode:soft-light; }
+  #vignette { position:fixed; inset:0; pointer-events:none; z-index:3; background:radial-gradient(ellipse at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,.55) 100%); }
+  #flash { position:fixed; inset:0; pointer-events:none; z-index:3; background:#dfe8ff; opacity:0; mix-blend-mode:screen; }
   #title h2 { margin:10px 0 4px; color:#e3b555; letter-spacing:6px; font-size:clamp(16px, 3vw, 26px); }
   #title p { margin:0 auto 16px; max-width:640px; color:#dccfbf; font-size:clamp(14px, 2vw, 18px); line-height:1.4; text-shadow:0 2px 8px #000; }
-  #playBtn { width:min(280px, 70vw); height:auto; cursor:pointer; pointer-events:auto; filter:drop-shadow(0 4px 12px #000); transition:transform .15s; }
+  #playBtn { font:900 clamp(20px,3vw,28px) Impact, "Arial Black", sans-serif; letter-spacing:6px; padding:14px 48px; color:#1a0e08; cursor:pointer; pointer-events:auto;
+    background:linear-gradient(#ffe08a, #e09030); border:3px solid #1a0e08; border-radius:10px; box-shadow:0 6px 0 #1a0e08, 0 10px 30px rgba(0,0,0,.6); transition:transform .15s; }
   #playBtn:hover { transform:scale(1.05); }
   #help { margin-top:14px; font-size:13px; color:#bbb; letter-spacing:1px; }
   #end { position:fixed; inset:0; z-index:9; display:none; align-items:center; justify-content:center; flex-direction:column; background:rgba(8,15,20,.78); text-align:center; }
@@ -59,33 +67,34 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="grade"></div><div id="vignette"></div><div id="flash"></div>
 <div id="hurt"></div>
 <div id="hudTL" class="hud gameHud">
-  <div class="stat"><img src="./assets/ui/health.png" alt="Health"><div id="hpWrap"><div id="hp"></div></div></div>
-  <div class="stat"><img src="./assets/ui/stamina.png" alt="Stamina"><div id="stWrap"><div id="st"></div></div></div>
-  <div class="stat"><img src="./assets/ui/valor.png" alt="Valor"><span id="valor">VALOR 0</span></div>
-  <div class="stat"><img src="./assets/ui/gold.png" alt="Gold"><span id="gold">GOLD 0</span></div>
+  <div class="stat"><label>HEALTH</label><div id="hpWrap"><div id="hp"></div></div></div>
+  <div class="stat"><label>STEAM</label><div id="stWrap"><div id="st"></div></div></div>
+  <div class="stat"><label>XP</label><span id="valor">0</span></div>
+  <div class="stat"><label>SCRAP</label><span id="gold">0</span></div>
 </div>
 <div id="hudTR" class="hud gameHud">
-  <div id="stageName">SIDDUN</div>
-  <div id="stageSub">THE TREE OF LIFE</div>
+  <div id="stageName">STORM HARBOR</div>
+  <div id="stageSub">THE RAIDERS ARE TWEAKING</div>
 </div>
-<div id="bossHud" class="hud gameHud"><b id="bossName">FIRE DRAKE</b><div id="bossWrap"><div id="bossHp"></div></div></div>
+<div id="bossHud" class="hud gameHud"><b id="bossName">THE JUNK WYRM</b><div id="bossWrap"><div id="bossHp"></div></div></div>
 <div id="msg" class="hud"></div>
 <div id="sub" class="hud"></div>
 <div id="title">
   <div class="veil"></div>
   <div class="inner">
-    <img class="logo" src="./assets/ui/logo.png" alt="Valor Quest - Forging Chaos Into Power">
-    <h2>CHAIN OF DELDYA</h2>
-    <p>A Rygar-style action platformer through the world of Valor Quest. Take to the air, hurl a chained spiked disc, and face the Fire Drake.</p>
-    <img id="playBtn" src="./assets/ui/play_now.png" alt="Play now">
+    <h1 class="logo">TWEAKER<span>QUEST</span></h1>
+    <h2>NOTHING WORKS. FIX IT WITH VIOLENCE.</h2>
+    <p>Saddle up Sprocket, your clockwork dragon, fling a chained buzzsaw at anything that buzzes back, and tweak your way from a storm-wrecked harbor to the Junk Wyrm's nest in orbit.</p>
+    <button id="playBtn">PLAY</button>
     <div id="help">
       <span class="desk">WASD / ARROWS move &nbsp;·&nbsp; SPACE jump, hold SPACE or UP to fly &nbsp;·&nbsp; SHIFT dash<br>F or CLICK throw disc, HOLD to charge a piercing throw &nbsp;·&nbsp; M mute</span>
     </div>
   </div>
 </div>
-<div id="end"><h1 id="endTitle">CHAMPION</h1><p id="endText"></p><p>PRESS ANY KEY / TAP</p></div>
+<div id="end"><h1 id="endTitle">TWEAKER SUPREME</h1><p id="endText"></p><p>PRESS ANY KEY / TAP</p></div>
 <div id="touch">
   <div id="stick"><div id="knob"></div></div>
   <div id="bJump" class="tbtn">FLY</div>

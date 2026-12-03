@@ -1,6 +1,9 @@
-// VALOR QUEST: Chain of Deldya — Rygar-style action platformer using Valor Quest art as-is.
+// TWEAKERQUEST — side-scrolling action platformer. Original art, layered parallax stages.
 import * as THREE from 'three';
 import Snd from './audio.js';
+import { createScenery, SCENE_URLS } from './scenery.js';
+import { buildSprites } from './sprites.js';
+const FRAMES = {};
 
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -16,8 +19,9 @@ const camera = new THREE.OrthographicCamera(-8, 8, viewH / 2 + 1.6, -viewH / 2 +
 camera.position.set(0, 2.8, 30);
 camera.lookAt(0, 2.8, 0);
 
-scene.add(new THREE.DirectionalLight(0xfff2d8, 1.2).translateX(6).translateY(12).translateZ(16));
-scene.add(new THREE.AmbientLight(0x8899aa, 0.75));
+const dirLight = new THREE.DirectionalLight(0xfff2d8, 1.2); dirLight.position.set(6, 12, 16); scene.add(dirLight);
+const ambLight = new THREE.AmbientLight(0x8899aa, 0.75); scene.add(ambLight);
+let scenery = null;
 scene.add(new THREE.PointLight(0xffcc77, 0.4, 20, 2));
 
 const loader = new THREE.TextureLoader();
@@ -74,39 +78,35 @@ function buildDisc(scale = 1) {
 }
 
 const KINDS = {
-  rat:            { file: './assets/mobs/rat.png',            w: 1.15, h: 1.2,  hp: 18, dmg: 8,  spd: 1.6, valor: 2,  gold: 8,  name: 'Rat' },
-  'fat-rat':      { file: './assets/mobs/fat-rat.png',        w: 1.3,  h: 1.05, hp: 30, dmg: 10, spd: 1.2, valor: 3,  gold: 12, name: 'Fat Rat' },
-  mosquito:       { file: './assets/mobs/mosquito-swarm.png', w: 1.5,  h: 1.4,  hp: 14, dmg: 6,  spd: 2.4, valor: 2,  gold: 6,  name: 'Mosquito Swarm', fly: true },
-  snake:          { file: './assets/mobs/snake.png',          w: 1.15, h: 1.2,  hp: 26, dmg: 10, spd: 2.0, valor: 3,  gold: 10, name: 'Snake' },
-  spider:         { file: './assets/mobs/spider.png',         w: 1.6,  h: 1.4,  hp: 36, dmg: 12, spd: 1.8, valor: 4,  gold: 16, name: 'Spider' },
-  beetle:         { file: './assets/mobs/beetle.png',         w: 1.5,  h: 1.7,  hp: 44, dmg: 14, spd: 1.3, valor: 6,  gold: 22, name: 'Berserker Beetle' },
-  eyeball:        { file: './assets/mobs/eyeball.png',        w: 1.2,  h: 1.1,  hp: 24, dmg: 11, spd: 1.5, valor: 4,  gold: 14, name: 'Watching Eye', fly: true },
-  bug:            { file: './assets/mobs/armored-bug.png',    w: 1.3,  h: 1.45, hp: 34, dmg: 12, spd: 1.4, valor: 4,  gold: 15, name: 'Armored Bug' },
-  insectoid:      { file: './assets/mobs/insectoid.png',      w: 1.15, h: 1.9,  hp: 40, dmg: 13, spd: 1.7, valor: 5,  gold: 18, name: 'Insectoid' },
-  slime:          { file: './assets/mobs/slime.png',          w: 1.3,  h: 1.2,  hp: 28, dmg: 9,  spd: 1.1, valor: 3,  gold: 11, name: 'Slime' },
-  demon:          { file: './assets/mobs/red-demon.png',      w: 1.4,  h: 1.25, hp: 52, dmg: 16, spd: 1.9, valor: 8,  gold: 28, name: 'Red Demon' },
-  plant:          { file: './assets/mobs/plant-beast.png',    w: 1.7,  h: 1.8,  hp: 48, dmg: 14, spd: 0.9, valor: 6,  gold: 20, name: 'Plant Beast' },
-  serpents:       { file: './assets/mobs/serpents.png',       w: 1.6,  h: 1.9,  hp: 46, dmg: 15, spd: 1.6, valor: 6,  gold: 20, name: 'Twin Serpents' },
-  horror:         { file: './assets/mobs/winged-horror.png',  w: 2.4,  h: 2.05, hp: 70, dmg: 18, spd: 1.5, valor: 12, gold: 40, name: 'Winged Horror', fly: true },
-  'green-drake':  { file: './assets/mobs/green-drake.png',    w: 2.0,  h: 2.0,  hp: 80, dmg: 18, spd: 1.4, valor: 14, gold: 45, name: 'Green Drake' },
-  'pink-drake':   { file: './assets/mobs/pink-drake.png',     w: 1.7,  h: 1.3,  hp: 42, dmg: 13, spd: 2.1, valor: 7,  gold: 24, name: 'Pink Drake', fly: true },
-  lizard:         { file: './assets/mobs/fire-lizard.png',    w: 1.6,  h: 0.8,  hp: 28, dmg: 11, spd: 2.2, valor: 4,  gold: 13, name: 'Fire Lizard' },
-  crab:           { file: './assets/mobs/tentacle-crab.png',  w: 1.35, h: 1.15, hp: 32, dmg: 11, spd: 1.5, valor: 4,  gold: 14, name: 'Tentacle Crab' },
-  'fire-drake':   { file: './assets/mobs/fire-drake.png',     w: 4.4,  h: 4.0,  hp: 220,dmg: 22, spd: 1.35,valor: 80, gold: 250,name: 'Fire Drake', boss: true, fly: true },
+  rat:            { w: 1.15, hp: 18, dmg: 8,  spd: 1.6, valor: 2,  gold: 8,  name: 'Rust Rat' },
+  'fat-rat':      { w: 1.4,  hp: 30, dmg: 10, spd: 1.2, valor: 3,  gold: 12, name: 'Chonk Rat' },
+  mosquito:       { w: 1.3,  hp: 14, dmg: 6,  spd: 2.4, valor: 2,  gold: 6,  name: 'Buzz Swarm', fly: true },
+  snake:          { w: 1.35, hp: 26, dmg: 10, spd: 2.0, valor: 3,  gold: 10, name: 'Cable Snake' },
+  spider:         { w: 1.6,  hp: 36, dmg: 12, spd: 1.8, valor: 4,  gold: 16, name: 'Red-Eye Crawler' },
+  beetle:         { w: 1.6,  hp: 44, dmg: 14, spd: 1.3, valor: 6,  gold: 22, name: 'Berserk Boiler' },
+  eyeball:        { w: 1.15, hp: 24, dmg: 11, spd: 1.5, valor: 4,  gold: 14, name: 'Peeper Orb', fly: true },
+  bug:            { w: 1.4,  hp: 34, dmg: 12, spd: 1.4, valor: 4,  gold: 15, name: 'Tin Tick' },
+  insectoid:      { w: 1.25, hp: 40, dmg: 13, spd: 1.7, valor: 5,  gold: 18, name: 'Mantis Unit' },
+  slime:          { w: 1.35, hp: 28, dmg: 9,  spd: 1.1, valor: 3,  gold: 11, name: 'Grease Slime' },
+  demon:          { w: 1.05, hp: 52, dmg: 16, spd: 1.9, valor: 8,  gold: 28, name: 'Hot Head' },
+  plant:          { w: 1.8,  hp: 48, dmg: 14, spd: 0.9, valor: 6,  gold: 20, name: 'Crystal Lurker' },
+  serpents:       { w: 1.5,  hp: 46, dmg: 15, spd: 1.6, valor: 6,  gold: 20, name: 'Twin Hoses' },
+  horror:         { w: 2.5,  hp: 70, dmg: 18, spd: 1.5, valor: 12, gold: 40, name: 'Void Bat', fly: true },
+  'green-drake':  { w: 2.6,  hp: 80, dmg: 18, spd: 1.4, valor: 14, gold: 45, name: 'Moss Drake' },
+  'pink-drake':   { w: 1.8,  hp: 42, dmg: 13, spd: 2.1, valor: 7,  gold: 24, name: 'Kite Wyrmling', fly: true },
+  lizard:         { w: 1.7,  hp: 28, dmg: 11, spd: 2.2, valor: 4,  gold: 13, name: 'Spark Lizard' },
+  crab:           { w: 1.4,  hp: 32, dmg: 11, spd: 1.5, valor: 4,  gold: 14, name: 'Dock Crab' },
+  'fire-drake':   { w: 5.4,  hp: 220,dmg: 22, spd: 1.35,valor: 80, gold: 250,name: 'The Junk Wyrm', boss: true, fly: true },
 };
+for (const [key, k] of Object.entries(KINDS)) { k.file = 'spr:' + key; k.h = k.w; }
 
 const STAGES = [
   {
-    id: 'siddun', name: 'SIDDUN', sub: 'THE TREE OF LIFE',
-    length: 78, bg: './assets/bg/siddun-tree.jpg', bg2: './assets/bg/siddun-market.jpg',
-    map: './assets/maps/siddun-city.png', tint: 0x87a0b8,
+    id: 'harbor', theme: 'harbor', name: 'STORM HARBOR', sub: 'THE RAIDERS ARE TWEAKING',
+    length: 80,
     platforms: [
-      { x: 16, y: 1.7, w: 4.8, h: 0.4 },
-      { x: 24, y: 3.4, w: 3.6, h: 0.4 },
-      { x: 32, y: 5.0, w: 3.4, h: 0.35 },
-      { x: 42, y: 2.2, w: 5.2, h: 0.4 },
-      { x: 52, y: 4.2, w: 3.8, h: 0.35 },
-      { x: 62, y: 2.6, w: 4.6, h: 0.4 },
+      { x: 16, y: 1.7, w: 4.8, h: 0.4 }, { x: 24, y: 3.4, w: 3.6, h: 0.4 }, { x: 32, y: 5.0, w: 3.4, h: 0.35 },
+      { x: 42, y: 2.2, w: 5.2, h: 0.4 }, { x: 52, y: 4.2, w: 3.8, h: 0.35 }, { x: 62, y: 2.6, w: 4.6, h: 0.4 },
       { x: 70, y: 4.8, w: 3.2, h: 0.35 },
     ],
     enemies: [
@@ -119,16 +119,11 @@ const STAGES = [
     ],
   },
   {
-    id: 'nelvo', name: 'GREAT NELVO DESERT', sub: 'IMPASSE POINT',
-    length: 86, bg: './assets/bg/red-ocean.jpg', bg2: './assets/bg/castle-vale.jpg',
-    map: './assets/maps/nelvo-desert.png', tint: 0xc9a070,
+    id: 'launch', theme: 'wasteland', name: 'LAUNCH PAD #1', sub: 'LIFTOFF: STILL TOMORROW',
+    length: 86,
     platforms: [
-      { x: 14, y: 1.8, w: 4.0, h: 0.4 },
-      { x: 22, y: 3.6, w: 3.4, h: 0.35 },
-      { x: 32, y: 5.2, w: 3.2, h: 0.35 },
-      { x: 42, y: 2.4, w: 5.0, h: 0.4 },
-      { x: 52, y: 4.4, w: 3.6, h: 0.35 },
-      { x: 64, y: 2.2, w: 4.8, h: 0.4 },
+      { x: 14, y: 1.8, w: 4.0, h: 0.4 }, { x: 22, y: 3.6, w: 3.4, h: 0.35 }, { x: 32, y: 5.2, w: 3.2, h: 0.35 },
+      { x: 42, y: 2.4, w: 5.0, h: 0.4 }, { x: 52, y: 4.4, w: 3.6, h: 0.35 }, { x: 64, y: 2.2, w: 4.8, h: 0.4 },
       { x: 74, y: 4.8, w: 3.4, h: 0.35 },
     ],
     enemies: [
@@ -141,16 +136,11 @@ const STAGES = [
     ],
   },
   {
-    id: 'mines', name: 'THE MINES', sub: 'FUNGUS TOWN & THE RIFT',
-    length: 88, bg: './assets/bg/stone-gate.jpg', bg2: './assets/bg/dungeon-den.jpg',
-    map: './assets/maps/fungus-town.png', tint: 0x6a5a48,
+    id: 'deep', theme: 'cavern', name: 'THE CRYSTAL DEEP', sub: 'A CITY THAT GLOWS BACK',
+    length: 88,
     platforms: [
-      { x: 12, y: 1.9, w: 4.2, h: 0.4 },
-      { x: 20, y: 3.8, w: 3.4, h: 0.35 },
-      { x: 30, y: 5.4, w: 3.2, h: 0.35 },
-      { x: 40, y: 2.6, w: 4.8, h: 0.4 },
-      { x: 50, y: 4.6, w: 3.6, h: 0.35 },
-      { x: 62, y: 2.2, w: 5.0, h: 0.4 },
+      { x: 12, y: 1.9, w: 4.2, h: 0.4 }, { x: 20, y: 3.8, w: 3.4, h: 0.35 }, { x: 30, y: 5.4, w: 3.2, h: 0.35 },
+      { x: 40, y: 2.6, w: 4.8, h: 0.4 }, { x: 50, y: 4.6, w: 3.6, h: 0.35 }, { x: 62, y: 2.2, w: 5.0, h: 0.4 },
       { x: 74, y: 4.4, w: 3.8, h: 0.35 },
     ],
     enemies: [
@@ -163,20 +153,34 @@ const STAGES = [
     ],
   },
   {
-    id: 'arena', name: 'COLOSSAL ARENA', sub: 'THE FIRE DRAKE',
-    length: 52, bg: './assets/bg/fire-beast.jpg', bg2: './assets/bg/dragon-gate.jpg',
-    map: './assets/maps/mt-mushroom.png', tint: 0xaa5530,
+    id: 'orbit', theme: 'orbit', name: 'HIGH ORBIT', sub: 'MIND THE GAP (IT IS SPACE)',
+    length: 84,
     platforms: [
-      { x: 10, y: 2.0, w: 3.6, h: 0.4 },
-      { x: 18, y: 3.8, w: 3.2, h: 0.35 },
-      { x: 28, y: 5.2, w: 3.0, h: 0.35 },
-      { x: 38, y: 2.4, w: 4.4, h: 0.4 },
+      { x: 13, y: 2.0, w: 3.6, h: 0.4 }, { x: 21, y: 3.9, w: 3.2, h: 0.35 }, { x: 30, y: 5.6, w: 3.0, h: 0.35 },
+      { x: 39, y: 3.0, w: 4.0, h: 0.4 }, { x: 48, y: 5.0, w: 3.2, h: 0.35 }, { x: 58, y: 2.6, w: 4.4, h: 0.4 },
+      { x: 68, y: 4.6, w: 3.4, h: 0.35 }, { x: 76, y: 2.4, w: 3.6, h: 0.4 },
+    ],
+    enemies: [
+      { kind: 'eyeball', x: 12, y: 3.5 }, { kind: 'bug', x: 17 },
+      { kind: 'mosquito', x: 22, y: 5.0 }, { kind: 'insectoid', x: 27 },
+      { kind: 'pink-drake', x: 33, y: 4.6 }, { kind: 'beetle', x: 39 },
+      { kind: 'horror', x: 45, y: 5.8 }, { kind: 'spider', x: 51 },
+      { kind: 'eyeball', x: 57, y: 4.0 }, { kind: 'demon', x: 63 },
+      { kind: 'horror', x: 70, y: 5.0 }, { kind: 'serpents', x: 76 },
+    ],
+  },
+  {
+    id: 'wreck', theme: 'wreck', name: 'THE DRIFTING WRECK', sub: 'SOMETHING BIG IS NESTING',
+    length: 54,
+    platforms: [
+      { x: 10, y: 2.0, w: 3.6, h: 0.4 }, { x: 18, y: 3.8, w: 3.2, h: 0.35 },
+      { x: 28, y: 5.2, w: 3.0, h: 0.35 }, { x: 38, y: 2.4, w: 4.4, h: 0.4 },
     ],
     enemies: [
       { kind: 'lizard', x: 10 }, { kind: 'demon', x: 16 },
       { kind: 'pink-drake', x: 22, y: 4.8 },
     ],
-    boss: { kind: 'fire-drake', x: 36, y: 1.6 },
+    boss: { kind: 'fire-drake', x: 38, y: 1.6 },
   },
 ];
 
@@ -195,7 +199,7 @@ const hero = {
   landSquash: 0, bob: 0, lean: 0, stretch: 1,
   w: 1.35, h: 1.6,
 };
-// Recolored VQ pink drake (mobs/000008). Knight sits on its back. Hurtbox is the body+rider, not the full wings/tail.
+// Sprocket, the clockwork dragon. The Tweaker rides on its back. Hurtbox is the body+rider, not the full wings/tail.
 const MOUNT = {
   dw: 2.36, dh: 1.76, kw: 0.52, kh: 1.16,
   knightX: 0.14, knightY: 1.02, wingX: -0.10, wingY: 1.04,
@@ -317,8 +321,8 @@ function hud() {
   stEl.style.width = Math.max(0, 100 * hero.sta / hero.maxSta) + '%';
   stEl.classList.toggle('fly', hero.flying);
   stEl.classList.toggle('low', hero.sta < 18);
-  document.getElementById('gold').textContent = 'GOLD ' + G.gold;
-  document.getElementById('valor').textContent = 'VALOR ' + G.valor;
+  document.getElementById('gold').textContent = String(G.gold);
+  document.getElementById('valor').textContent = String(G.valor);
   const st = STAGES[G.stage] || STAGES[0];
   document.getElementById('stageName').textContent = st.name;
   document.getElementById('stageSub').textContent = st.sub;
@@ -349,13 +353,18 @@ function clearStage() {
   G.enemies = []; G.platforms = [];
 }
 
+function surfMesh(tex, w, h, x, y, z, texW, texH, ro) {
+  const t = tex.clone(); t.needsUpdate = true;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / texW, h / texH);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false }));
+  m.position.set(x, y, z); m.renderOrder = ro; stageRoot.add(m); return m;
+}
 function addPlatform(p) {
-  const mat = new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.9, metalness: 0.05 });
-  const m = new THREE.Mesh(new THREE.BoxGeometry(p.w, p.h, 1.4), mat);
-  m.position.set(p.x, p.y - p.h / 2, 0);
-  const top = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.05, 0.08, 1.5), new THREE.MeshStandardMaterial({ color: 0x8a7349, roughness: 0.8 }));
-  top.position.set(p.x, p.y, 0);
-  stageRoot.add(m, top);
+  const S = scenery.surfaces(STAGES[G.stage].theme);
+  // walkable top band (seen slightly from above), then the front face below it
+  surfMesh(S.ptop, p.w, 0.36, p.x, p.y + 0.06, -0.4, 2, 0.36, -5);
+  const fh = p.h + 0.8;
+  surfMesh(S.pfront, p.w, fh, p.x, p.y - 0.12 - fh / 2, -0.3, 2, 1.2, -4);
   G.platforms.push(p);
 }
 
@@ -377,20 +386,11 @@ function spawnEnemy(spec) {
   return e;
 }
 
-function buildGround(length, tint) {
-  const g = new THREE.Mesh(new THREE.BoxGeometry(length + 20, 1.2, 6), new THREE.MeshStandardMaterial({ color: tint || 0x3a3228, roughness: 0.95 }));
-  g.position.set(length / 2, -0.6, 0); stageRoot.add(g);
-  const strip = new THREE.Mesh(new THREE.BoxGeometry(length + 20, 0.08, 6.1), new THREE.MeshStandardMaterial({ color: 0x6a5a40, roughness: 0.8 }));
-  strip.position.set(length / 2, 0.0, 0); stageRoot.add(strip);
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x1a1510, roughness: 1 });
-  const L = new THREE.Mesh(new THREE.BoxGeometry(1.2, 14, 6), wallMat); L.position.set(-1.2, 5, 0); stageRoot.add(L);
-  const R = new THREE.Mesh(new THREE.BoxGeometry(1.2, 14, 6), wallMat); R.position.set(length + 1.2, 5, 0); stageRoot.add(R);
-}
-
-function addBackdrop(texUrl, x, y, w, h, z) {
-  const tex = TEX[texUrl]; if (!tex) return;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, depthWrite: false }));
-  m.position.set(x, y, z); stageRoot.add(m);
+function buildGround(length) {
+  const S = scenery.surfaces(STAGES[G.stage].theme);
+  const W = length + 40;
+  surfMesh(S.top, W, 0.9, length / 2, 0.05, -0.5, 4, 0.9, -6);
+  surfMesh(S.front, W, 5, length / 2, -0.4 - 2.5, 0.5, 4, 5, 20);
 }
 
 function resetHeroMotion() {
@@ -405,11 +405,8 @@ function loadStage(i, resetHero = true) {
   const st = STAGES[i]; if (!st) return;
   G.stage = i; G.length = st.length;
   clearStage();
-  buildGround(st.length, st.tint);
-  const span = st.length + 16;
-  addBackdrop(st.bg, span * 0.28, 4.6, span * 0.7, 12, -8);
-  addBackdrop(st.bg2, span * 0.72, 4.6, span * 0.7, 12, -8.2);
-  if (st.map) addBackdrop(st.map, st.length * 0.5, 7.4, 8.4, 4.5, -6);
+  scenery.setTheme(st.theme, st.length);
+  buildGround(st.length);
   st.platforms.forEach(addPlatform);
   st.enemies.forEach(spawnEnemy);
   if (st.boss) {
@@ -605,7 +602,8 @@ function killEnemy(e) {
   e.dead = true; e.hp = 0; e.mesh.visible = false;
   G.gold += e.gold; G.valor += e.valor;
   Snd.pickup();
-  showMsg(e.name.toUpperCase() + ' FELLED', '+' + e.gold + ' gold   +' + e.valor + ' valor', 1.4);
+  const QUIPS = ['TWEAKED', 'DECOMMISSIONED', 'SCRAPPED', 'UNPLUGGED', 'RECALLED', 'PATCHED OUT', 'BONKED'];
+  showMsg(e.name.toUpperCase() + ' ' + QUIPS[(Math.random() * QUIPS.length) | 0], '+' + e.gold + ' scrap   +' + e.valor + ' xp', 1.4);
 }
 
 function hurtHero(dmg, fromX) {
@@ -750,6 +748,8 @@ function updateEnemies(dt) {
     e.x = Math.max(1, Math.min(G.length - 1, e.x));
     e.mesh.position.set(e.x, e.y + e.h / 2, 0);
     e.mesh.scale.x = (e.dir < 0 ? -1 : 1);
+    const fr = FRAMES[KINDS[e.kind].file];
+    if (fr) { e.anim = (e.anim || Math.random() * 4) + dt * (e.fly ? 9 : 2.2 + Math.abs(e.vx) * 2.2); e.mesh.material.map = fr[Math.floor(e.anim) % fr.length]; }
     if (!hero.dead && hero.hurtT <= 0 && hero.dashI <= 0) {
       if (aabbOverlap(hero.x - hero.w / 2, hero.y, hero.w, hero.h * 0.85, e.x - e.w / 2, e.y, e.w, e.h * 0.8)) {
         hurtHero(e.dmg, e.x);
@@ -768,8 +768,8 @@ function checkAdvance() {
     else {
       G.mode = 'end'; G.win = true; Snd.win();
       document.getElementById('end').style.display = 'flex';
-      document.getElementById('endTitle').textContent = 'CHAMPION OF DELDYA';
-      document.getElementById('endText').textContent = 'The Fire Drake is unmade. Valor ' + G.valor + '   ·   Gold ' + G.gold;
+      document.getElementById('endTitle').textContent = 'TWEAKER SUPREME';
+      document.getElementById('endText').textContent = 'The Junk Wyrm is officially scrap. XP ' + G.valor + '   ·   Scrap ' + G.gold;
     }
   }
 }
@@ -980,7 +980,7 @@ function snapshot() {
 }
 
 function makeWings() {
-  const tex = TEX['./assets/hero/dragon-wing.png'];
+  const tex = TEX['spr:wing'];
   const ww = 1.55, hh = 1.22;
   function one(scaleX, scaleY, z) {
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.08, side: THREE.DoubleSide, depthWrite: false });
@@ -1025,7 +1025,16 @@ function presentHero(dt) {
   if (dragonMesh) dragonMesh.material.opacity = blink;
   // knight seated on the saddle; tiny rider bob independent of the mount squash
   heroMesh.position.set(MOUNT.knightX, MOUNT.knightY + MOUNT.kh / 2 + (hero.flying ? Math.sin(G.time * 9) * 0.02 : 0), 0.12);
-  if (dragonMesh) dragonMesh.position.set(0, MOUNT.dh / 2, 0);
+  if (dragonMesh) {
+    dragonMesh.position.set(0, MOUNT.dh / 2, 0);
+    const mf = FRAMES.mount;
+    if (mf) {
+      let idx = 0;
+      if (hero.flying || (!hero.onGround && G.mode === 'play')) idx = 4;
+      else if (hero.onGround && spd > 0.4) idx = Math.floor(hero.bob / (Math.PI / 2)) % 4;
+      dragonMesh.material.map = mf[idx];
+    }
+  }
 
   const flapSpd = hero.flying ? 14 : (hero.onGround && spd > 0.5 ? 9 : 3.2);
   const flapAmt = hero.flying ? 0.48 : (hero.onGround && spd > 0.5 ? 0.12 : 0.06);
@@ -1093,17 +1102,23 @@ function presentCam(dt) {
 }
 
 async function boot() {
-  const urls = new Set(['./assets/hero/knight.png', './assets/hero/black-dragon.png', './assets/hero/dragon-wing.png']);
-  for (const k of Object.values(KINDS)) urls.add(k.file);
-  for (const s of STAGES) { urls.add(s.bg); urls.add(s.bg2); if (s.map) urls.add(s.map); }
+  const urls = new Set(SCENE_URLS);
+  const art = buildSprites(KINDS);
+  for (const [key, frames] of Object.entries(art.mobs)) {
+    const k = KINDS[key]; k.w = art.dims[key].w; k.h = art.dims[key].h;
+    TEX[k.file] = frames[0]; FRAMES[k.file] = frames;
+  }
+  TEX['spr:rider'] = art.rider;
+  TEX['spr:mount'] = art.mount[0]; FRAMES.mount = art.mount;
+  TEX['spr:wing'] = art.wing;
   await Promise.all([...urls].map(async (u) => {
     TEX[u] = await loadTex(u, u.includes('/mobs/') || u.includes('/hero/'));
   }));
 
   heroRoot = new THREE.Group();
-  dragonMesh = billboard(TEX['./assets/hero/black-dragon.png'], MOUNT.dw, MOUNT.dh);
+  dragonMesh = billboard(TEX['spr:mount'], MOUNT.dw, MOUNT.dh);
   dragonMesh.position.set(0, MOUNT.dh / 2, 0);
-  heroMesh = billboard(TEX['./assets/hero/knight.png'], MOUNT.kw, MOUNT.kh);
+  heroMesh = billboard(TEX['spr:rider'], MOUNT.kw, MOUNT.kh);
   heroMesh.position.set(MOUNT.knightX, MOUNT.knightY + MOUNT.kh / 2, 0.12);
   heroMesh.renderOrder = 3;
   dragonMesh.renderOrder = 1;
@@ -1111,7 +1126,7 @@ async function boot() {
   makeWings();
   heroRoot.add(heroMesh);
   scene.add(heroRoot);
-  introRat = billboard(TEX['./assets/mobs/rat.png'], 1.05, 1.08);
+  introRat = billboard(TEX['spr:rat'], KINDS.rat.w * 0.9, KINDS.rat.h * 0.9);
   introRat.visible = false;
   scene.add(introRat);
   shadowMesh = new THREE.Mesh(new THREE.CircleGeometry(0.55, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
@@ -1119,10 +1134,12 @@ async function boot() {
   discMesh = buildDisc(1); scene.add(discMesh);
   makeChain(); makeTrail(); makeSparks();
   stageRoot = new THREE.Group(); scene.add(stageRoot);
+  scenery = createScenery(scene, camera, renderer, TEX, { amb: ambLight, dir: dirLight });
+  scenery.setTheme('harbor', 80);
 
   bindInput();
   G.loaded = true; window.__ready = true;
-  window.__dbg = { snapshot, get mode() { return G.mode; }, get H() { return { root: heroRoot }; }, camera, project };
+  window.__dbg = { scene, snapshot, loadStage: (i) => { loadStage(i, true); beginPlay(); }, G, hero, get mode() { return G.mode; }, get H() { return { root: heroRoot }; }, camera, project };
   window.__THREE = THREE;
   hud();
   loop(performance.now());
@@ -1135,19 +1152,21 @@ function project(x, y, z) {
 }
 
 let last = performance.now();
-function loop(now) {
-  requestAnimationFrame(loop);
-  let dt = Math.min(0.033, (now - last) / 1000); last = now;
-  if (G.hitStop > 0) {
-    G.hitStop -= dt;
-    updateSparks(dt);
-    renderer.render(scene, camera);
-    return;
-  }
+// Dynamic resolution: if frames are slow for a while, render fewer pixels (and recover when fast again).
+const basePR = Math.min(devicePixelRatio, 2);
+let curPR = basePR, perfAcc = 0, perfN = 0;
+function adaptResolution(realDt) {
+  perfAcc += realDt; perfN++;
+  if (perfAcc < 1) return;
+  const avg = perfAcc / perfN; perfAcc = 0; perfN = 0;
+  let next = curPR;
+  if (avg > 0.026 && curPR > 0.6) next = Math.max(0.6, curPR - 0.2);
+  else if (avg < 0.0145 && curPR < basePR) next = Math.min(basePR, curPR + 0.1);
+  if (next !== curPR) { curPR = next; renderer.setPixelRatio(curPR); layout(); }
+}
+function step(dt) {
   G.time += dt;
   if (G.msgT > 0) { G.msgT -= dt; if (G.msgT <= 0) { document.getElementById('msg').textContent = ''; document.getElementById('sub').textContent = ''; } }
-  if (G.mode === 'title' || G.mode === 'end') Snd.setScene('title');
-  else Snd.setScene('game');
   Snd.update(dt);
   if (G.mode === 'play') {
     updateHero(dt);
@@ -1161,9 +1180,32 @@ function loop(now) {
     updateDisc(dt);
     hero.vy -= 20 * dt; hero.y = Math.max(0, hero.y + hero.vy * dt);
   }
-  if (heroRoot) presentHero(dt);
   updateSparks(dt);
-  presentCam(dt);
+}
+function loop(now) {
+  requestAnimationFrame(loop);
+  const realDt = Math.max(0, (now - last) / 1000); last = now;
+  adaptResolution(Math.min(0.25, realDt));
+  // Fixed-size sub-steps keep the game running at real-time speed even when frames are slow.
+  const frameDt = Math.min(0.1, realDt);
+  const n = Math.max(1, Math.ceil(frameDt / 0.0334));
+  const dt = frameDt / n;
+  if (G.hitStop > 0) {
+    G.hitStop -= frameDt;
+    updateSparks(frameDt);
+    renderer.render(scene, camera);
+    return;
+  }
+  if (G.mode === 'title' || G.mode === 'end') Snd.setScene('title');
+  else Snd.setScene('game');
+  for (let k = 0; k < n; k++) {
+    step(dt);
+    if (G.hitStop > 0) break;
+    input.jumpPressed = false; input.throwPressed = false; input.throwReleased = false; input.dashPressed = false;
+  }
+  if (heroRoot) presentHero(frameDt);
+  presentCam(frameDt);
+  if (scenery) scenery.update(frameDt, camera.position.x, camera.position.y, G.time);
   hud();
   renderer.render(scene, camera);
   input.jumpPressed = false; input.throwPressed = false; input.throwReleased = false; input.dashPressed = false;

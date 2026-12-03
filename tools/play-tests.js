@@ -121,8 +121,9 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   await page.keyboard.down('ArrowDown');
   await page.waitForTimeout(50);
   await page.keyboard.press('KeyF');
-  await page.waitForTimeout(90);
-  const t6 = await st(page);
+  // poll every frame: a downward throw can hit the ground and start returning within a few frames
+  const t6 = await page.waitForFunction(() => { const s = window.__dbg.snapshot(); return (s.disc === 'fly' || s.disc === 'return') && s.discVY < -2 ? s : null; }, null, { timeout: 1500, polling: 'raf' })
+    .then(h => h.jsonValue()).catch(() => st(page));
   if ((t6.disc === 'fly' || t6.disc === 'return') && t6.discVY < -2) pass('throw downward while flying', 'disc=' + t6.disc + ' vy=' + t6.discVY.toFixed(2));
   else fail('throw downward while flying', JSON.stringify({ disc: t6.disc, vx: t6.discVX, vy: t6.discVY, flying: t6.flying }));
   await snap(page, '07-throw-down');

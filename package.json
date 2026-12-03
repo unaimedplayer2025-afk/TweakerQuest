@@ -1,7 +1,7 @@
 {
-  "name": "valorquest-rygar",
+  "name": "tweakerquest",
   "version": "1.0.0",
-  "description": "VALOR QUEST: Chain of Deldya — a Rygar-style action platformer using Valor Quest artwork",
+  "description": "TWEAKERQUEST: a side-scrolling action platformer with original art and layered parallax stages",
   "scripts": {
     "start": "python3 -m http.server 8788",
     "play-tests": "node tools/play-tests.js",
