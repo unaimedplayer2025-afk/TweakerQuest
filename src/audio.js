@@ -8,7 +8,7 @@
 const MUSIC = {
   title: null, // e.g. 'audio/title-theme'
   game: 'audio/gameplay', // "The Basement Ritual" (cropped), loops during stages
-  boss: 'audio/boss', // JMS's boss-fight track, crossfades in when a boss shows up
+  boss: 'audio/boss2', // JMS's boss-fight track (v2), crossfades in when a boss shows up
 };
 const Snd = {
   ctx: null, muted: false, ready: false, unlocked: false,
