@@ -208,7 +208,7 @@ function drawRider(ctx, pose = 0, stand = false, stride = 0) {
   drawOrbBot(ctx, { pose, legs: stand ? 'stand' : 'seat', stride, pal: ORB_PAL.green, seed: 11 });
 }
 
-// ---------- the mount: "Brine", a chained walrus that drips toxic slime ----------
+// ---------- the mount: "Garf", a chained walrus that drips toxic slime ----------
 // mode: 'walk' (p = gait phase), 'air' (front flippers swept back), 'hurt'
 const SLIME = '#5dff3a';
 function chainLinks(ctx, pts, size = 0.035) {
@@ -326,6 +326,26 @@ function drawMount(ctx, p, f, mode = 'walk') {
   ctx.save(); ctx.translate(hurt ? -0.04 : 0, (air ? 0.04 : g * 0.015)); if (hurt) ctx.rotate(0.12);
   ctx.translate(0.75 - 0.06, 0.5); ctx.scale(1.15, 1.15); ctx.translate(-0.75, -0.5);
   ell(ctx, 0.76, 0.9, 0.34, 0.31); fillStroke(ctx, hide(0.7, 1.12, 0.8, 0.6));
+  // battle helmet: a dented iron dome with a riveted brim and a stubby spike (the chains wrap over it)
+  ctx.save(); ctx.translate(0.75, 1.08); ctx.rotate(-0.12);
+  ctx.beginPath(); ctx.moveTo(-0.32, 0.0); ctx.bezierCurveTo(-0.32, 0.22, -0.16, 0.32, 0.0, 0.32); ctx.bezierCurveTo(0.18, 0.32, 0.32, 0.2, 0.31, 0.0); ctx.closePath();
+  fillStroke(ctx, rad(ctx, -0.08, 0.2, 0.42, [[0, '#b8bec6'], [0.35, '#6e747c'], [0.8, '#2e3238'], [1, '#16181c']]));
+  // dents and scratches
+  ctx.save(); ctx.clip();
+  ell(ctx, 0.12, 0.17, 0.05, 0.035, 0.4); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fill();
+  ell(ctx, -0.14, 0.1, 0.04, 0.03); ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(230,235,240,0.35)'; ctx.lineWidth = 0.006; for (const [a, b, c, d] of [[-0.2, 0.2, -0.1, 0.24], [0.05, 0.08, 0.16, 0.12], [-0.05, 0.27, 0.04, 0.25]]) { ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+  ell(ctx, 0.0, 0.05, 0.3, 0.06); ctx.fillStyle = 'rgba(120,60,20,0.3)'; ctx.fill(); // rust along the rim
+  ctx.restore();
+  shine(ctx, -0.12, 0.22, 0.09, 0.035, 0.45, 0.5);
+  // ridge down the middle + spike
+  ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 0.014; ctx.beginPath(); ctx.moveTo(0.0, 0.32); ctx.quadraticCurveTo(0.04, 0.16, 0.06, 0.0); ctx.stroke();
+  path(ctx, [[-0.04, 0.31], [0.0, 0.45], [0.04, 0.31]]); fillStroke(ctx, lin(ctx, -0.04, 0.4, 0.04, 0.3, [[0, '#d0d6dc'], [1, '#4a4e56']]), LW * 0.6);
+  // brim band with rivets
+  ctx.beginPath(); ctx.moveTo(-0.35, 0.03); ctx.quadraticCurveTo(0.0, -0.03, 0.35, 0.03); ctx.lineTo(0.34, -0.04); ctx.quadraticCurveTo(0.0, -0.1, -0.34, -0.04); ctx.closePath();
+  fillStroke(ctx, lin(ctx, 0, 0.03, 0, -0.08, [[0, '#8a9098'], [1, '#2a2e34']]), LW * 0.7);
+  rivets(ctx, [[-0.26, -0.01], [-0.1, -0.035], [0.08, -0.035], [0.24, -0.01]], 0.014, '#d0d6dc');
+  ctx.restore();
   // chains wrapped over the head: one over the crown, one around the muzzle, joined at an iron ring
   chainLinks(ctx, [[0.52, 1.0], [0.7, 1.26, 0.92, 1.12]], 0.038);
   chainLinks(ctx, [[0.58, 1.04], [0.72, 0.9, 0.7, 0.62]], 0.038);

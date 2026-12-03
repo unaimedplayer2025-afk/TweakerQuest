@@ -2,22 +2,22 @@
 
 **Nothing works. Fix it with violence.**
 
-A side-scrolling action platformer in the browser (Three.js). You play a one-eyed orb robot riding **Brine**, a round, chained-up walrus with chains over its head, glowing purple eyes and a drip of toxic slime. You hurl a bladed shield on a chain, gore enemies with tusk combos, blast slime, and fight your way from a storm-wrecked harbor up to Doomslab, the iron giant waiting in orbit.
+A side-scrolling action platformer in the browser (Three.js). You play a one-eyed orb robot riding **Garf**, a round, chained-up walrus wearing a spiked iron helmet, with chains over its head, glowing purple eyes and a drip of toxic slime. You hurl a bladed shield on a chain, gore enemies with tusk combos, blast slime, and fight your way from a storm-wrecked harbor up to Doomslab, the iron giant waiting in orbit.
 
 ## Controls
 
 - **WASD** or **arrow keys**: move, and aim the shield in eight directions
-- **Space**: jump. On Brine, hold **Space** or **Up** to fly (drains the Steam bar). On foot you get a double jump instead
+- **Space**: jump. On Garf, hold **Space** or **Up** to fly (drains the Steam bar). On foot you get a double jump instead
 - **Shift**: dash
 - **F** or **left click**: throw the bladed shield on its chain. Hold to charge a piercing throw. Press F as it comes back to catch it
-- **J**, **X** or **right click**: 3-hit combo (tusk jabs on Brine, claw swipes on foot). Hold it to charge a slime blast, which costs 40 slime
-- **E**: hop off Brine, or climb back on when you're next to it
+- **J**, **X** or **right click**: 3-hit combo (tusk jabs on Garf, claw swipes on foot). Hold it to charge a slime blast, which costs 40 slime
+- **E**: hop off Garf, or climb back on when you're next to it
 - **M**: mute
 - **Phone**: left thumb stick to move, plus HIT, JUMP, DISC, DASH and RIDE buttons. Play sideways
 
 ## How it plays
 
-- **Brine** soaks up part of every hit, but after 4 hits in a row it bucks you off and runs. Defeat 4 enemies to call it back. Its grit regrows one point every 8 seconds
+- **Garf** soaks up part of every hit, but after 4 hits in a row it bucks you off and runs. Defeat 4 enemies to call it back. Its grit regrows one point every 8 seconds
 - The **slime meter** fills as you land hits and defeat enemies
 - Each stage has a **checkpoint lantern** halfway, and a **boss** guarding the exit:
   1. Storm Harbor: **Professor Hazzard**, a wild-haired lab scientist in a yellow hazmat suit

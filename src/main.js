@@ -308,7 +308,7 @@ const hero = {
   landSquash: 0, bob: 0, lean: 0, stretch: 1,
   w: 1.35, h: 1.6,
 };
-// Brine, the chained slime walrus. The orb robot rides on its back. Hurtbox is the body+rider.
+// Garf, the chained slime walrus. The orb robot rides on its back. Hurtbox is the body+rider.
 const MOUNT = {
   dw: 2.6, dh: 1.76, kw: 0.8, kh: 1.16,
   knightX: 0.14, knightY: 1.0, wingX: 0.42, wingY: 0.6,
@@ -317,8 +317,8 @@ const intro = {
   t: 0, phase: '', ratX: 0, ratY: 0, lunge: 0, gulp: 0, ratScale: 1,
   chomped: false, gulped: false, ratVisible: false, facing: 1,
 };
-// Brine can be ridden, parked (you hopped off), gone (it bucked you off and ran) or returning (you earned it back).
-const GRIT = 4; // hits Brine takes before bucking you off; one point regrows every 8s without a hit
+// Garf can be ridden, parked (you hopped off), gone (it bucked you off and ran) or returning (you earned it back).
+const GRIT = 4; // hits Garf takes before bucking you off; one point regrows every 8s without a hit
 const walrus = { state: 'ridden', x: 0, y: 0, facing: 1, grit: GRIT, earn: 0, need: 4, t: 0, regen: 0, root: null };
 const mounted = () => walrus.state === 'ridden';
 function setHeroBox() { if (mounted()) { hero.w = 1.35; hero.h = 1.6; } else { hero.w = 0.6; hero.h = 1.15; } }
@@ -635,7 +635,7 @@ function dismount(bucked) {
     walrus.state = 'gone'; walrus.earn = 0;
     hero.vy = 7.5; hero.vx = -hero.facing * 3;
     Snd.walrus(); G.shake = 0.4;
-    showMsg('BRINE BUCKED YOU OFF', 'Defeat ' + walrus.need + ' enemies to call it back', 2.6);
+    showMsg('GARF BUCKED YOU OFF', 'Defeat ' + walrus.need + ' enemies to call it back', 2.6);
   } else {
     walrus.state = 'parked';
     hero.vy = 6.5; hero.vx = -hero.facing * 1.5;
@@ -671,8 +671,8 @@ function updateWalrus(dt) {
     walrus.x += Math.sign(d) * Math.min(Math.abs(d), 11 * dt);
     if (Math.abs(d) < 1.2) {
       walrus.grit = GRIT;
-      if (hero.onGround && hero.y < 0.3 && !hero.dead) { remount(); showMsg('BRINE IS BACK!', 'Back in the saddle', 1.6); }
-      else { walrus.state = 'parked'; showMsg('BRINE IS BACK!', 'Press E (or RIDE) next to it to climb on', 2); }
+      if (hero.onGround && hero.y < 0.3 && !hero.dead) { remount(); showMsg('GARF IS BACK!', 'Back in the saddle', 1.6); }
+      else { walrus.state = 'parked'; showMsg('GARF IS BACK!', 'Press E (or RIDE) next to it to climb on', 2); }
     }
   }
 }
@@ -684,9 +684,9 @@ function tryRide() {
   }
   if (walrus.state === 'parked') {
     if (Math.abs(hero.x - walrus.x) < 2.2 && Math.abs(hero.y - walrus.y) < 1.3) remount();
-    else popText(hero.x, hero.y + 1.6, 'GET CLOSER TO BRINE', '#9fe');
+    else popText(hero.x, hero.y + 1.6, 'GET CLOSER TO GARF', '#9fe');
   } else if (walrus.state === 'gone') {
-    popText(hero.x, hero.y + 1.6, 'BRINE RAN OFF! ' + walrus.earn + '/' + walrus.need, '#9fe');
+    popText(hero.x, hero.y + 1.6, 'GARF RAN OFF! ' + walrus.earn + '/' + walrus.need, '#9fe');
   }
 }
 
@@ -2033,10 +2033,10 @@ function killEnemy(e) {
       const halfW = (camera.right - camera.left) / 2;
       walrus.x = Math.max(1, G.camX - halfW - 1.5); walrus.y = 0; walrus.t = 0;
       Snd.walrus();
-      showMsg('BRINE IS COMING BACK!', 'Hold your ground', 1.8);
+      showMsg('GARF IS COMING BACK!', 'Hold your ground', 1.8);
       return;
     }
-    popText(hero.x, hero.y + 1.8, 'BRINE ' + walrus.earn + '/' + walrus.need, '#9fe');
+    popText(hero.x, hero.y + 1.8, 'GARF ' + walrus.earn + '/' + walrus.need, '#9fe');
   }
   if (e.mini) return;
   if (!e.boss && e.kind !== 'drone') comedicDeath(e);

@@ -146,7 +146,7 @@ const Snd = {
   fly() { this.noise(0.08, 0.04, 500, 'lowpass'); },
   chomp() { this.noise(0.22, 0.22, 500, 'lowpass'); this.tone(90, 0.22, 'sawtooth', 0.14, 40); this.tone(180, 0.12, 'square', 0.06, 70); },
   gulp() { this.tone(140, 0.2, 'sine', 0.08, 60); this.noise(0.12, 0.08, 300, 'lowpass'); },
-  // Brine's bellow: a low, wobbling sawtooth growl with a breathy noise tail
+  // Garf's bellow: a low, wobbling sawtooth growl with a breathy noise tail
   walrus() {
     const c = this._out(); if (!c) return;
     const t = c.currentTime;

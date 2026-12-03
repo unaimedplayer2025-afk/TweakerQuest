@@ -243,8 +243,8 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   await page.keyboard.press('Space');
   const djOk = await waitFor(() => window.__dbg.snapshot().vy > 5, 600);
   const dj1 = await st(page);
-  if (off && offS.walrus === 'parked' && offS.heroW < 1) pass('E hops off Brine', 'walrus=' + offS.walrus);
-  else fail('E hops off Brine', JSON.stringify({ mounted: offS.mounted, walrus: offS.walrus }));
+  if (off && offS.walrus === 'parked' && offS.heroW < 1) pass('E hops off Garf', 'walrus=' + offS.walrus);
+  else fail('E hops off Garf', JSON.stringify({ mounted: offS.mounted, walrus: offS.walrus }));
   if (!dj1.flying && djOk) pass('double jump on foot', 'vy ' + dj0.vy.toFixed(1) + ' -> ' + dj1.vy.toFixed(1));
   else fail('double jump on foot', JSON.stringify({ dj0: dj0.vy, dj1: dj1.vy, flying: dj1.flying }));
   await waitFor(() => window.__dbg.snapshot().onGround, 3000);
@@ -255,18 +255,18 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   if (on) pass('E climbs back on'); else fail('E climbs back on', JSON.stringify(await st(page)));
   await page.waitForTimeout(700);
 
-  // three hits while riding: Brine bucks you off; 4 kills call it back
+  // three hits while riding: Garf bucks you off; 4 kills call it back
   await dbg('ride');
   for (let i = 0; i < 4; i++) { await dbg('hurt', 4); await page.waitForTimeout(60); }
   const bk = await st(page);
-  if (!bk.mounted && bk.walrus === 'gone') pass('Brine bucks you off after 4 hits', 'grit=' + bk.grit);
-  else fail('Brine bucks you off after 4 hits', JSON.stringify({ mounted: bk.mounted, walrus: bk.walrus, grit: bk.grit }));
+  if (!bk.mounted && bk.walrus === 'gone') pass('Garf bucks you off after 4 hits', 'grit=' + bk.grit);
+  else fail('Garf bucks you off after 4 hits', JSON.stringify({ mounted: bk.mounted, walrus: bk.walrus, grit: bk.grit }));
   await waitFor(() => window.__dbg.snapshot().onGround, 3000);
-  // three kills already counted; the fourth calls Brine back (enemy count varies with the real-time fight above)
+  // three kills already counted; the fourth calls Garf back (enemy count varies with the real-time fight above)
   await page.evaluate(() => { window.__dbg.walrus.earn = 3; });
   await dbg('killOne');
   const ret = await waitFor(() => { const s = window.__dbg.snapshot(); return s.mounted || s.walrus === 'parked'; }, 5000);
-  if (ret) pass('4 kills earn Brine back', (await st(page)).walrus); else fail('4 kills earn Brine back', JSON.stringify(await st(page)));
+  if (ret) pass('4 kills earn Garf back', (await st(page)).walrus); else fail('4 kills earn Garf back', JSON.stringify(await st(page)));
   await page.evaluate(() => { const d = window.__dbg; if (d.walrus.state === 'parked') { d.hero.x = d.walrus.x; } });
   if (!(await st(page)).mounted) { await page.keyboard.press('KeyE'); await page.waitForTimeout(100); }
 
