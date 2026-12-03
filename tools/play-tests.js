@@ -178,6 +178,27 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   await snap(page, '09-dash');
   await page.waitForTimeout(300);
 
+  // Garf's belly slide: run, tap Down, whoosh
+  await page.evaluate(() => { const d = window.__dbg; d.hero.sta = 100; d.hero.hurtT = 0; if (!d.snapshot().mounted) d.ride(); });
+  await page.waitForTimeout(100);
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(450);
+  await page.keyboard.down('ArrowDown');
+  await page.waitForTimeout(60);
+  await page.keyboard.up('ArrowDown');
+  const sl = await st(page);
+  if (sl.slides > 0 && Math.abs(sl.vx) > 8) pass('belly slide on Garf (run + Down)', 'vx=' + sl.vx.toFixed(1) + ' slideT=' + sl.slideT.toFixed(2));
+  else fail('belly slide on Garf', JSON.stringify({ slides: sl.slides, vx: sl.vx, slideT: sl.slideT, mounted: sl.mounted }));
+  await page.waitForTimeout(700);
+  // quick turn: from a full run right, holding left reverses within a quarter second
+  await page.keyboard.up('ArrowRight'); await page.keyboard.down('ArrowRight'); await page.waitForTimeout(400);
+  await page.keyboard.up('ArrowRight'); await page.keyboard.down('ArrowLeft');
+  await page.waitForTimeout(250);
+  const tn = await st(page);
+  await page.keyboard.up('ArrowLeft');
+  if (tn.vx < -2) pass('Garf turns around fast', 'vx after 0.25s=' + tn.vx.toFixed(1)); else fail('Garf quick turn', JSON.stringify({ vx: tn.vx }));
+  await page.waitForTimeout(300);
+
   // Combat stretch
   await page.keyboard.down('ArrowRight');
   await page.waitForTimeout(700);

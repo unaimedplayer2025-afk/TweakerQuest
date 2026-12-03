@@ -305,7 +305,7 @@ const hero = {
   hurtT: 0, invT: 0, dead: false, flying: false, airJumps: 1,
   coyote: 0, jumpBuf: 0, jumpTime: 0, jumpHeld: false,
   dashT: 0, dashCool: 0, dashI: 0, jumpCut: false,
-  landSquash: 0, bob: 0, lean: 0, stretch: 1,
+  landSquash: 0, bob: 0, lean: 0, stretch: 1, slideT: 0, slideHit: null, downWas: false, skidT: 0,
   w: 1.35, h: 1.6,
 };
 // Garf, the chained slime walrus. The orb robot rides on its back. Hurtbox is the body+rider.
@@ -325,8 +325,10 @@ function setHeroBox() { if (mounted()) { hero.w = 1.35; hero.h = 1.6; } else { h
 // melee combo + charged slime special
 const atk = { combo: 0, window: 0, cool: 0, active: 0, buffer: 0, hits: new Set(), holdT: 0, charging: false, slashT: 0, slashN: 1, best: 0 };
 const slimes = [];
-function handX() { return hero.x + hero.facing * (mounted() ? 0.82 : 0.45); }
-function handY() { return hero.y + (mounted() ? 1.42 : 0.72); }
+// the shield rides in the rear hand, so it no longer hides Garf's head
+function handX() { return hero.x - hero.facing * (mounted() ? 0.42 : 0.38); }
+function handY() { return hero.y + (mounted() ? 1.62 : 0.78); }
+const SHIELD_S = 0.72; // visual size of the ROLEZ shield
 const disc = {
   state: 'held', x: 0, y: 0, vx: 0, vy: 0, hits: new Set(), t: 0,
   charged: false, charge: 0, charging: false, pierce: false, caught: false,
@@ -1877,14 +1879,14 @@ function updateDisc(dt) {
       if (disc.charge >= 1) throwDisc(1);
     }
     disc.x = hx; disc.y = hy;
-    const pulse = disc.charging ? 1 + disc.charge * 0.55 : 1;
-    discMesh.position.set(disc.x, disc.y, 0.35);
+    const pulse = (disc.charging ? 1 + disc.charge * 0.55 : 1) * SHIELD_S;
+    discMesh.position.set(disc.x, disc.y, 0.08);
     discMesh.scale.setScalar(pulse);
     discMesh.userData.spin.rotateZ(dt * (disc.charging ? 14 + disc.charge * 18 : 7));
     discMesh.userData.tick(dt, disc.charging ? 1 + disc.charge * 3 : 0);
     discMesh.userData.halo.material.opacity = disc.charging ? 0.35 + disc.charge * 0.55 : 0.5;
     discMesh.userData.halo.material.color.set(disc.charging && disc.charge > 0.35 ? 0xffffff : DIAL_HEX[dialTier()]);
-    if (discMesh.userData.flashT > 0) { discMesh.userData.flashT -= dt; discMesh.userData.halo.material.opacity = 0.95; discMesh.scale.setScalar(1 + discMesh.userData.flashT * 0.5); }
+    if (discMesh.userData.flashT > 0) { discMesh.userData.flashT -= dt; discMesh.userData.halo.material.opacity = 0.95; discMesh.scale.setScalar((1 + discMesh.userData.flashT * 0.5) * SHIELD_S); }
     chain.visible = false; trailMesh.visible = false; discMesh.visible = true;
     return;
   }
@@ -1915,7 +1917,7 @@ function updateDisc(dt) {
   disc.t += dt;
   disc.x += disc.vx * dt; disc.y += disc.vy * dt;
   discMesh.position.set(disc.x, disc.y, 0.35);
-  discMesh.scale.setScalar(disc.charged ? 1.55 : 1.05);
+  discMesh.scale.setScalar((disc.charged ? 1.55 : 1.05) * SHIELD_S);
   discMesh.userData.spin.rotateZ(dt * (disc.charged ? 28 : 24));
   discMesh.userData.tick(dt, 2);
   discMesh.userData.halo.material.opacity = disc.charged ? 0.85 : 0.62;
@@ -2081,22 +2083,53 @@ function updateHero(dt) {
   if (hero.dashT > 0) hero.dashT = Math.max(0, hero.dashT - dt);
 
   const move = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  if (move !== 0 && hero.dashT <= 0) hero.facing = move;
+  const riding = mounted();
+  if (move !== 0 && hero.dashT <= 0 && hero.slideT <= 0) hero.facing = move;
 
-  // dash
+  // dash (on Garf it's a longer, faster tusk charge)
   if (input.dashPressed && hero.dashCool <= 0 && hero.sta >= 14 && (hero.onGround || hero.coyote > 0) && !hero.flying) {
-    hero.vx = hero.facing * 16.5;
-    hero.dashT = 0.15; hero.dashCool = 0.48; hero.dashI = 0.16;
-    hero.sta -= 14; hero.coyote = 0; hero.landSquash = 0.28;
-    Snd.dash(); burst(hero.x, hero.y + 0.5, 8, 4, [1, 0.85, 0.5]);
+    hero.vx = hero.facing * (riding ? 19 : 16.5);
+    hero.dashT = riding ? 0.2 : 0.15; hero.dashCool = riding ? 0.42 : 0.48; hero.dashI = riding ? 0.22 : 0.16;
+    hero.sta -= 14; hero.coyote = 0; hero.landSquash = 0.28; hero.slideT = 0;
+    Snd.dash(); burst(hero.x, hero.y + 0.5, 8, 4, riding ? [0.45, 1, 0.3] : [1, 0.85, 0.5]);
+  }
+
+  // belly slide: on Garf, tap Down while running to whoosh along on his slimy belly, plowing through enemies
+  const downTap = input.down && !hero.downWas; hero.downWas = input.down;
+  if (riding && downTap && hero.onGround && hero.slideT <= 0 && hero.dashT <= 0 && Math.abs(hero.vx) > 3.5 && hero.sta >= 10 && !disc.charging) {
+    hero.slideT = 0.62; hero.slideHit = new Set(); hero.sta -= 10; hero.dashI = Math.max(hero.dashI, 0.3);
+    hero.facing = Math.sign(hero.vx) || hero.facing;
+    hero.vx = hero.facing * Math.max(Math.abs(hero.vx), 13.5);
+    hero.landSquash = 0.2; Snd.thwoop ? Snd.thwoop() : Snd.dash();
+    popText(hero.x, hero.y + 2.0, 'BELLY SLIDE!', '#7dff4a');
+    G.slides = (G.slides || 0) + 1;
+  }
+  if (hero.slideT > 0) {
+    hero.slideT = Math.max(0, hero.slideT - dt);
+    if (!hero.onGround || !riding) hero.slideT = 0;
+    hero.vx = hero.facing * Math.max(6.5, Math.abs(hero.vx) * Math.pow(0.35, dt));
+    if (Math.random() < 30 * dt) burst(hero.x - hero.facing * 0.9, 0.08, 1, 2.5, [0.4, 1, 0.3]);
+    for (const e of G.enemies) {
+      if (e.dead || hero.slideHit.has(e)) continue;
+      if (aabbOverlap(hero.x - hero.w / 2 - 0.3, hero.y, hero.w + 0.6, 1.1, e.x - e.w / 2, e.y, e.w, e.h * 0.8)) {
+        hero.slideHit.add(e); damageEnemy(e, e.boss ? 14 : 26, hero.facing, 9, { color: '#7dff4a' }); Snd.bonk();
+      }
+    }
   }
 
   const onG = hero.onGround;
-  const max = mounted() ? (onG ? 8.0 : 7.3) : 7.0;
-  const accel = onG ? 58 : 32;
-  if (hero.dashT <= 0) {
+  const max = riding ? (onG ? 9.2 : 8.3) : 7.0;
+  let accel = riding ? (onG ? 82 : 46) : (onG ? 58 : 32);
+  // snappy turns: reversing direction bites much harder, with a little skid of dust
+  const turning = move !== 0 && hero.vx * move < -0.5;
+  if (turning) {
+    accel *= riding ? 2.6 : 1.6;
+    if (onG && riding && hero.skidT <= 0) { hero.skidT = 0.12; burst(hero.x + move * 0.6, 0.08, 3, 3, [0.75, 0.6, 0.4]); }
+  }
+  hero.skidT = Math.max(0, hero.skidT - dt);
+  if (hero.dashT <= 0 && hero.slideT <= 0) {
     if (move !== 0) hero.vx += move * accel * dt;
-    else hero.vx *= Math.pow(onG ? 0.001 : 0.18, dt);
+    else hero.vx *= Math.pow(onG ? (riding ? 0.0004 : 0.001) : 0.18, dt);
     hero.vx = Math.max(-max, Math.min(max, hero.vx));
   }
 
@@ -2107,7 +2140,8 @@ function updateHero(dt) {
   const airJump = !mounted() && !groundJump && hero.airJumps > 0 && input.jumpPressed;
   if (hero.jumpBuf > 0 && (groundJump || airJump) && hero.sta >= 3) {
     if (airJump) { hero.airJumps--; burst(hero.x, hero.y + 0.1, 6, 3, [1, 0.4, 0.8]); }
-    hero.vy = mounted() ? 11.4 : (airJump ? 10.5 : 12); hero.onGround = false; hero.coyote = 0; hero.jumpBuf = 0;
+    hero.vy = mounted() ? 11.8 : (airJump ? 10.5 : 12); hero.onGround = false; hero.coyote = 0; hero.jumpBuf = 0;
+    if (hero.slideT > 0) { hero.slideT = 0; hero.vx = hero.facing * Math.min(12, Math.abs(hero.vx)); popText(hero.x, hero.y + 2.0, 'SLIDE JUMP!', '#7dff4a'); }
     hero.jumpTime = 0; hero.jumpCut = airJump; hero.sta = Math.max(0, hero.sta - 4);
     hero.stretch = 1.18; Snd.jump();
   }
@@ -2779,7 +2813,7 @@ function snapshot() {
     charged: disc.charged, charging: disc.charging, charge: disc.charge, pierce: disc.pierce, caught: disc.caught,
     gold: G.gold, valor: G.valor, stage: G.stage, stageName: (STAGES[G.stage] || {}).name,
     enemies: G.enemies.filter(e => !e.dead).length, totalEnemies: G.enemies.length,
-    dead: hero.dead, win: G.win, length: G.length, dashT: hero.dashT, dashCool: hero.dashCool,
+    dead: hero.dead, win: G.win, length: G.length, dashT: hero.dashT, dashCool: hero.dashCool, slideT: hero.slideT, slides: G.slides || 0,
     aimX: hero.aimX, aimY: hero.aimY, camX: G.camX, camY: G.camY,
     introPhase: intro.phase, introT: intro.t, ratVisible: intro.ratVisible, ratScale: intro.ratScale,
     mounted: mounted(), walrus: walrus.state, grit: walrus.grit, earn: walrus.earn, walrusX: walrus.x,
@@ -2809,15 +2843,17 @@ function makeWings() {
 }
 
 function presentHero(dt) {
-  const spd = Math.abs(hero.vx);
-  if (hero.onGround && spd > 0.4) hero.bob += dt * (8 + spd * 1.4);
-  const walkBob = (hero.onGround && !hero.dashT ? Math.abs(Math.sin(hero.bob)) * 0.06 * Math.min(1, spd / 5) : 0);
+  const spd = Math.abs(hero.vx), ridingP = mounted();
+  if (hero.onGround && spd > 0.4 && hero.slideT <= 0) hero.bob += dt * (8 + spd * (ridingP ? 1.9 : 1.4));
+  // Garf gallops: a bigger, bouncier blubber bob than walking on foot
+  const walkBob = (hero.onGround && !hero.dashT && hero.slideT <= 0 ? Math.abs(Math.sin(hero.bob)) * (ridingP ? 0.11 : 0.06) * Math.min(1, spd / 5) : 0);
   const flyBob = hero.flying ? Math.sin(G.time * 9) * 0.06 : 0;
   const gulp = (G.mode === 'intro' ? intro.gulp : 0);
-  const wantLean = hero.dead ? 0.7 : (hero.dashT > 0 ? hero.facing * 0.28 : hero.vx * 0.03 + (hero.flying ? -hero.facing * 0.05 : 0));
+  const wantLean = hero.dead ? 0.7 : hero.slideT > 0 ? -hero.facing * 0.1 : (hero.dashT > 0 ? hero.facing * 0.28 : hero.vx * 0.03 + (hero.flying ? -hero.facing * 0.05 : 0) + (ridingP && hero.skidT > 0 ? hero.facing * 0.12 : 0));
   hero.lean += (wantLean - hero.lean) * Math.min(1, 14 * dt);
   let sy = 1, sx = 1;
-  if (hero.landSquash > 0) { sy = 1 - hero.landSquash * 0.28; sx = 1 + hero.landSquash * 0.22; }
+  if (hero.slideT > 0) { sy = 0.8 + Math.sin(G.time * 30) * 0.02; sx = 1.16; }
+  else if (hero.landSquash > 0) { sy = 1 - hero.landSquash * 0.28; sx = 1 + hero.landSquash * 0.22; }
   else if (hero.dashT > 0) { sy = 0.92; sx = 1.12; }
   else if (!hero.onGround && hero.vy > 2 && !hero.flying) { sy = 1.08; sx = 0.92; }
   else if (hero.flying) { sy = 1.02 + Math.sin(G.time * 10) * 0.02; sx = 0.98; }
