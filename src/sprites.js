@@ -625,6 +625,82 @@ E.santa = (ctx, p, f) => {
   // steel claw-hand wrapped round the grip
   ell(ctx, 0.72, 0.68, 0.1, 0.09); fillStroke(ctx, steel(0.68, 0.76, 0.78, 0.6), LW * 0.6);
 };
+// SGT. WHISKERS-9 (stage 2 boss): a cyborg alley cat on four legs. A red headband is pulled down over
+// its eyes, its tails flapping behind; the fur is torn away to steel at the jaw, shoulder and hind leg.
+// A fish-pill launcher is bolted to its back.
+E.cat = (ctx, p, f) => {
+  ctx.translate(-0.1, 0);
+  const b = sw(p, 0.025), step = sw(p, 0.07);
+  const fur = (x0, y0, x1, y1) => lin(ctx, x0, y0, x1, y1, [[0, '#c8a070'], [0.5, '#8a6440'], [1, '#3e2a18']]);
+  const steel = (x0, y0, x1, y1) => lin(ctx, x0, y0, x1, y1, [[0, '#dfe3e8'], [0.5, '#80868e'], [1, '#2a2e34']]);
+  // tail: a segmented steel tail with a tuft
+  ctx.save();
+  const tw = sw(p, 0.12);
+  ctx.strokeStyle = O; ctx.lineWidth = 0.16; ctx.beginPath(); ctx.moveTo(-0.95, 0.9); ctx.quadraticCurveTo(-1.35, 1.1 + tw, -1.2, 1.6 + tw); ctx.stroke();
+  ctx.strokeStyle = '#80868e'; ctx.lineWidth = 0.1; ctx.stroke();
+  ctx.strokeStyle = '#2a2e34'; ctx.lineWidth = 0.1; ctx.setLineDash([0.02, 0.08]); ctx.stroke(); ctx.setLineDash([]);
+  ell(ctx, -1.2, 1.64 + tw, 0.1, 0.12); fillStroke(ctx, '#8a6440', LW * 0.6);
+  ctx.restore();
+  // far legs
+  const leg = (x, s, col, front) => {
+    const kx = x + s + (front ? 0.06 : -0.08);
+    limb(ctx, [[x, 0.8], [kx, 0.4], [x + s * 1.3, 0.1]], 0.2, col);
+    ell(ctx, x + s * 1.3 + 0.06, 0.06, 0.15, 0.07); fillStroke(ctx, col, LW * 0.7);
+    // claws
+    ctx.fillStyle = '#e8e4da'; for (let i = 0; i < 3; i++) { path(ctx, [[x + s * 1.3 + 0.1 + i * 0.05, 0.02], [x + s * 1.3 + 0.16 + i * 0.05, -0.02], [x + s * 1.3 + 0.13 + i * 0.05, 0.04]]); ctx.fill(); }
+  };
+  leg(-0.6, step, '#4a3220', false); leg(0.55, -step, '#4a3220', true);
+  ctx.translate(0, b);
+  // body: long, muscular, low
+  path(ctx, [[-0.98, 0.7], [-1.05, 1.15, -0.7, 1.28], [0.0, 1.32, 0.55, 1.3], [0.85, 1.2, 0.9, 0.85], [0.7, 0.5, 0.2, 0.52], [-0.5, 0.48, -0.98, 0.7]]);
+  fillStroke(ctx, fur(-0.2, 1.3, 0, 0.5));
+  // tabby stripes
+  ctx.strokeStyle = 'rgba(40,24,12,0.55)'; ctx.lineWidth = 0.05;
+  for (let i = 0; i < 5; i++) { const x = -0.75 + i * 0.28; ctx.beginPath(); ctx.moveTo(x, 1.27); ctx.quadraticCurveTo(x + 0.08, 1.0, x - 0.02, 0.82); ctx.stroke(); }
+  // belly fur
+  path(ctx, [[-0.6, 0.56], [0.0, 0.5, 0.55, 0.56], [0.3, 0.7, -0.1, 0.68]]); fillStroke(ctx, '#e8d8bc', LW * 0.5);
+  // torn hip: steel thigh piston
+  path(ctx, [[-0.82, 0.62], [-0.7, 0.98], [-0.52, 0.86], [-0.46, 1.02], [-0.36, 0.66]]); fillStroke(ctx, steel(-0.7, 1.0, -0.4, 0.6), LW * 0.6);
+  ctx.strokeStyle = '#2a2e34'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(-0.66, 0.9); ctx.lineTo(-0.5, 0.7); ctx.stroke();
+  rivets(ctx, [[-0.7, 0.72], [-0.42, 0.8]], 0.02, '#3a3e44');
+  // fish-pill launcher bolted to the back: a drum magazine and a stubby barrel pointing forward
+  path(ctx, [[-0.35, 1.28], [-0.32, 1.42], [0.2, 1.42], [0.24, 1.28]]); fillStroke(ctx, '#3a3e44', LW * 0.6);
+  ell(ctx, -0.2, 1.58, 0.2, 0.18); fillStroke(ctx, steel(-0.3, 1.74, -0.1, 1.42));
+  ctx.fillStyle = '#ff8a2a'; for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + p * TAU; ell(ctx, -0.2 + Math.cos(a) * 0.1, 1.58 + Math.sin(a) * 0.09, 0.03, 0.03); ctx.fill(); }
+  path(ctx, [[-0.05, 1.5], [0.42, 1.5], [0.42, 1.64], [-0.05, 1.64]]); fillStroke(ctx, steel(0, 1.64, 0, 1.5), LW * 0.6);
+  path(ctx, [[0.42, 1.47], [0.5, 1.47], [0.5, 1.67], [0.42, 1.67]]); fillStroke(ctx, '#2a2e34', LW * 0.5);
+  // near legs
+  leg(-0.42, -step, fur(0, 0.8, 0, 0.1), false); leg(0.68, step, fur(0, 0.8, 0, 0.1), true);
+  // shoulder: torn to steel
+  path(ctx, [[0.5, 1.1], [0.62, 1.24], [0.78, 1.16], [0.8, 0.92], [0.64, 0.86]]); fillStroke(ctx, steel(0.6, 1.24, 0.8, 0.86), LW * 0.6);
+  rivets(ctx, [[0.66, 1.1], [0.72, 0.96]], 0.02, '#3a3e44');
+  // head (drawn big: the headband is the star)
+  ctx.save(); ctx.translate(0.95, 1.25); ctx.scale(1.3, 1.3); ctx.translate(-0.95, -1.25);
+  ell(ctx, 1.02, 1.38, 0.36, 0.32); fillStroke(ctx, fur(1.0, 1.7, 1.0, 1.06));
+  // ears (one is bent steel)
+  path(ctx, [[0.78, 1.6], [0.8, 1.9], [0.98, 1.68]]); fillStroke(ctx, '#8a6440');
+  path(ctx, [[0.83, 1.64], [0.84, 1.82], [0.94, 1.68]]); ctx.fillStyle = '#d88a7a'; ctx.fill();
+  path(ctx, [[1.06, 1.68], [1.2, 1.92], [1.28, 1.6]]); fillStroke(ctx, steel(1.1, 1.9, 1.3, 1.6), LW * 0.7);
+  // muzzle with a torn steel jaw
+  ell(ctx, 1.3, 1.24, 0.17, 0.13); fillStroke(ctx, '#e8d8bc', LW * 0.7);
+  path(ctx, [[1.12, 1.18], [1.42, 1.14], [1.4, 1.06], [1.16, 1.04]]); fillStroke(ctx, steel(1.2, 1.18, 1.3, 1.04), LW * 0.6);
+  ctx.fillStyle = '#f2f0ea'; for (let i = 0; i < 4; i++) { const x = 1.2 + i * 0.05; path(ctx, [[x, 1.16], [x + 0.02, 1.1], [x + 0.04, 1.16]]); ctx.fill(); }
+  ell(ctx, 1.44, 1.3, 0.04, 0.03); ctx.fillStyle = '#d06070'; ctx.fill(); // nose
+  // wire whiskers
+  ctx.strokeStyle = '#c8cdd2'; ctx.lineWidth = 0.012;
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(1.36, 1.24 - i * 0.03); ctx.lineTo(1.62, 1.3 - i * 0.07); ctx.stroke(); }
+  // the headband: red, pulled down over the eyes, knot and tails streaming behind the head
+  path(ctx, [[0.68, 1.36], [0.72, 1.52], [1.36, 1.5], [1.38, 1.34]]); fillStroke(ctx, lin(ctx, 0, 1.52, 0, 1.34, [[0, '#ff3a2a'], [1, '#a8100c']]), LW * 0.7);
+  ctx.strokeStyle = 'rgba(80,0,0,0.5)'; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.moveTo(0.72, 1.44); ctx.lineTo(1.37, 1.42); ctx.stroke();
+  glow(ctx, 1.2, 1.43, 0.3, '255,40,30', 0.7 + sw(p * 2, 0.2)); // the eye-laser glowing through
+  ell(ctx, 0.68, 1.44, 0.06, 0.06); fillStroke(ctx, '#c41a14', LW * 0.6);
+  const flap = sw(p, 0.06);
+  path(ctx, [[0.66, 1.46], [0.4, 1.56 + flap, 0.18, 1.5 + flap], [0.24, 1.42 + flap], [0.44, 1.46 + flap, 0.64, 1.4]]); fillStroke(ctx, '#d42418', LW * 0.6);
+  path(ctx, [[0.66, 1.42], [0.44, 1.36 - flap, 0.26, 1.24 - flap], [0.34, 1.2 - flap], [0.5, 1.3 - flap, 0.66, 1.38]]); fillStroke(ctx, '#b81a12', LW * 0.6);
+  // scar
+  ctx.strokeStyle = '#5a2a1a'; ctx.lineWidth = 0.02; ctx.beginPath(); ctx.moveTo(0.95, 1.66); ctx.lineTo(1.05, 1.52); ctx.moveTo(0.96, 1.6); ctx.lineTo(1.02, 1.62); ctx.stroke();
+  ctx.restore();
+};
 // Reindeer drone: a robot reindeer head on a rotor, red nose lamp
 E.drone = (ctx, p) => {
   const b = sw(p, 0.03); ctx.translate(0, b);
@@ -717,7 +793,7 @@ export function buildSprites(KINDS) {
     const sc = k.w / auth.w, pad = 1.06;
     const W = auth.w * sc * pad, H = auth.h * sc * pad;
     dims[key] = { w: W, h: H };
-    mobs[key] = sprite(W, H, key === 'fire-drake' || key === 'santa' ? 90 : 130, (ctx, p, f, d) => {
+    mobs[key] = sprite(W, H, key === 'fire-drake' || key === 'santa' || key === 'cat' ? 90 : 130, (ctx, p, f, d) => {
       ctx.translate(0, auth.h * sc * (pad - 1) / 2);
       ctx.scale(sc, sc);
       fn(ctx, p, f, d);
@@ -742,5 +818,5 @@ const AUTHOR = {
   insectoid: { w: 1.2, h: 1.9 }, slime: { w: 1.3, h: 0.95 }, demon: { w: 0.95, h: 1.45 }, plant: { w: 1.45, h: 1.7 },
   serpents: { w: 1.5, h: 1.8 }, horror: { w: 2.35, h: 1.6 }, 'green-drake': { w: 2.1, h: 1.4 }, 'pink-drake': { w: 1.8, h: 1.35 },
   lizard: { w: 1.6, h: 0.5 }, crab: { w: 1.3, h: 0.9 }, 'fire-drake': { w: 4.9, h: 3.9 },
-  santa: { w: 2.6, h: 2.95 }, drone: { w: 1.1, h: 1.08 },
+  santa: { w: 2.6, h: 2.95 }, cat: { w: 3.4, h: 2.3 }, drone: { w: 1.1, h: 1.08 },
 };

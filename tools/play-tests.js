@@ -312,6 +312,19 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   if (adv && sc.score > 0) pass('beat mini-boss, advance, score counts', 'stage=' + sc.stageName + ' score=' + sc.score);
   else fail('beat mini-boss, advance, score counts', JSON.stringify({ stage: sc.stage, score: sc.score }));
 
+  // Sgt. Whiskers-9 on Launch Pad: drop-in intro, then every attack
+  await page.waitForTimeout(300);
+  await dbg('tp', 68);
+  await page.evaluate(() => { window.__dbg.hero.invT = 60; });
+  const catIntro = await waitFor(() => /WHISKERS/.test(document.getElementById('msg').textContent), 4000);
+  await page.waitForTimeout(1500);
+  await snap(page, '15b-cat-intro');
+  const catMoves = await waitFor(() => { const s = window.__dbg.G.catStats; return s.pills && s.pounce && s.hairball && s.laser; }, 22000);
+  const cs = await page.evaluate(() => window.__dbg.G.catStats);
+  if (catIntro && catMoves) pass('Sgt. Whiskers-9 intro + all 4 attacks', JSON.stringify(cs));
+  else fail('Sgt. Whiskers-9 intro + all 4 attacks', JSON.stringify({ catIntro, cs }));
+  await page.evaluate(() => { window.__dbg.hero.invT = 0; });
+
   // game over when the last life is lost
   await page.waitForTimeout(500);
   await page.evaluate(() => { window.__dbg.G.lives = 1; window.__dbg.hero.hp = 1; });

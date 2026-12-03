@@ -156,6 +156,18 @@ const Snd = {
     setTimeout(() => { this.tone(330, 1.2, 'sawtooth', 0.1, 60); this.roar(); }, tune.length * 150 + 80);
     setTimeout(() => this.walrus && this.noise(0.6, 0.12, 200, 'lowpass'), tune.length * 150 + 500);
   },
+  // a gravelly robot meow: a sliding square wave through a growl
+  cat() {
+    const c = this._out(); if (!c) return;
+    const t = c.currentTime;
+    const o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(720, t + 0.18); o.frequency.exponentialRampToValueAtTime(240, t + 0.7);
+    f.type = 'bandpass'; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(1800, t + 0.2); f.frequency.linearRampToValueAtTime(600, t + 0.7); f.Q.value = 3;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+    o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.8);
+    this.tone(70, 0.6, 'square', 0.06, 40);
+  },
   gameOver() { [392, 330, 262, 196].forEach((f, i) => setTimeout(() => this.tone(f, 0.38, 'triangle', 0.08), i * 230)); },
 };
 export default Snd;

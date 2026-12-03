@@ -114,6 +114,7 @@ const KINDS = {
   lizard:         { w: 1.7,  hp: 28, dmg: 11, spd: 2.2, valor: 4,  gold: 13, name: 'Spark Lizard' },
   crab:           { w: 1.4,  hp: 32, dmg: 11, spd: 1.5, valor: 4,  gold: 14, name: 'Dock Crab' },
   santa:          { w: 4.6,  hp: 380,dmg: 18, spd: 1.3, valor: 30, gold: 100,name: 'Mecha-Claus' },
+  cat:            { w: 5.0,  hp: 400,dmg: 18, spd: 1.6, valor: 35, gold: 110,name: 'Sgt. Whiskers-9' },
   drone:          { w: 1.05, hp: 14, dmg: 9,  spd: 3.4, valor: 1,  gold: 2,  name: 'Reindeer Drone', fly: true },
   'fire-drake':   { w: 5.4,  hp: 220,dmg: 22, spd: 1.35,valor: 80, gold: 250,name: 'The Junk Wyrm', boss: true, fly: true },
 };
@@ -146,14 +147,14 @@ const STAGES = [
       { x: 42, y: 2.4, w: 5.0, h: 0.4 }, { x: 52, y: 4.4, w: 3.6, h: 0.35 }, { x: 64, y: 2.2, w: 4.8, h: 0.4 },
       { x: 74, y: 4.8, w: 3.4, h: 0.35 },
     ],
-    mini: { kind: 'crab', x: 79, scale: 2.3, hp: 200, name: 'Dock Dreadnought' },
+    mini: { kind: 'cat', x: 78, name: 'Sgt. Whiskers-9' },
     enemies: [
       { kind: 'snake', x: 11 }, { kind: 'lizard', x: 17 },
       { kind: 'mosquito', x: 20, y: 4.0 }, { kind: 'crab', x: 24 },
       { kind: 'eyeball', x: 32, y: 5.8 }, { kind: 'beetle', x: 36 },
       { kind: 'pink-drake', x: 44, y: 5.0 }, { kind: 'crab', x: 50 },
       { kind: 'serpents', x: 58 }, { kind: 'horror', x: 66, y: 5.4 },
-      { kind: 'beetle', x: 70 }, { kind: 'eyeball', x: 78, y: 4.2 },
+      { kind: 'beetle', x: 70 },
     ],
   },
   {
@@ -251,7 +252,7 @@ const G = {
   mode: 'title', stage: 0, gold: 0, valor: 0, time: 0,
   enemies: [], platforms: [], shake: 0, hitStop: 0, msgT: 0,
   camX: 3, camY: 2.8, length: 80, deadT: 0, win: false, loaded: false,
-  santaStats: {}, score: 0, lives: 3, nextLife: 20000, slime: 0, cp: null, cpX: 0, cpHit: false, cpMesh: null, gateMsgT: 0,
+  santaStats: {}, catStats: {}, score: 0, lives: 3, nextLife: 20000, slime: 0, cp: null, cpX: 0, cpHit: false, cpMesh: null, gateMsgT: 0,
   hi: (() => { try { return +localStorage.getItem('tq-hi') || 0; } catch (e) { return 0; } })(),
 };
 
@@ -431,7 +432,7 @@ function spawnEnemy(spec) {
     hp, maxHp: hp, dmg: Math.round(k.dmg * (mini ? 1.4 : 1)), spd: k.spd, valor: k.valor * (mini ? 8 : 1), gold: k.gold * (mini ? 6 : 1),
     hurtT: 0, dead: false, fly, boss: !!k.boss || mini, mini, home: spec.x, homeY: y, homeY0: y, dir: Math.random() < 0.5 ? -1 : 1,
     kbT: 0, kbV: 0, atkT: 2.2, phase: '', announced: false,
-    santa: spec.kind === 'santa',
+    santa: spec.kind === 'santa', cat: spec.kind === 'cat',
   };
   G.enemies.push(e);
   return e;
@@ -800,12 +801,13 @@ function throwPresent(e) {
   stageRoot.add(g); hazards.push(h);
   Snd.throw();
 }
-function explodeAt(x, y) {
-  burst(x, y + 0.2, 26, 9, [1, 0.5, 0.2]); burst(x, y + 0.2, 14, 6, [0.4, 1, 0.4]);
+function explodeAt(x, y, big = false) {
+  burst(x, y + 0.2, 26, 9, big ? [0.7, 0.5, 0.3] : [1, 0.5, 0.2]); burst(x, y + 0.2, 14, 6, big ? [1, 0.6, 0.3] : [0.4, 1, 0.4]);
   Snd.hit(); Snd.noise(0.35, 0.2, 500, 'lowpass');
   G.shake = Math.max(G.shake, 0.35);
   const dx = hero.x - x, dy = (hero.y + 0.6) - y;
-  if (dx * dx + dy * dy < 1.9 * 1.9) hurtHero(14, x);
+  const r = big ? 2.3 : 1.9;
+  if (dx * dx + dy * dy < r * r) hurtHero(big ? 16 : 14, x);
 }
 function shockwave(x, dir) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 1.1), new THREE.MeshBasicMaterial({ color: 0xfff0d0, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -821,7 +823,13 @@ function updateHazards(dt) {
       h.mesh.position.set(h.x, h.y, 0.3); h.mesh.rotation.z += dt * 6; h.mesh.rotation.x += dt * 3;
       h.fuse.material.color.setHex(Math.sin(h.t * 30) > 0 ? 0xffffff : 0xff6a00);
       const dx = hero.x - h.x, dy = (hero.y + 0.6) - h.y;
-      if (h.y <= 0.2 || dx * dx + dy * dy < 0.8 || h.t > 3) { explodeAt(h.x, Math.max(0.2, h.y)); done = true; }
+      if (h.y <= 0.2 || dx * dx + dy * dy < 0.8 || h.t > 3) { explodeAt(h.x, Math.max(0.2, h.y), h.big); done = true; }
+    } else if (h.type === 'pill') {
+      h.x += h.vx * dt; h.y += h.vy * dt;
+      h.mesh.position.set(h.x, h.y, 0.35);
+      const dx = hero.x - h.x, dy = (hero.y + hero.h * 0.45) - h.y;
+      if (dx * dx + dy * dy < 0.6 * 0.6 + hero.w * 0.15) { hurtHero(10, h.x); burst(h.x, h.y, 8, 4, [1, 0.6, 0.2]); done = true; }
+      if (h.y < 0.05 || h.t > 2.4) { burst(h.x, Math.max(0.1, h.y), 5, 3, [1, 0.6, 0.2]); done = true; }
     } else if (h.type === 'wave') {
       h.x += h.dir * 10 * dt;
       h.mesh.position.x = h.x; h.mesh.scale.y = 1 + Math.sin(h.t * 30) * 0.15;
@@ -913,7 +921,11 @@ function updateSanta(e, dt) {
     }
     if (S.mode !== 'intro') e.mesh.material.color.setRGB(1, e.hurtT > 0 ? 0.45 : 1, e.hurtT > 0 ? 0.45 : 1);
   }
-  // gravity, ground only (he is far too heavy for the platforms)
+  bossBody(e, dt);
+}
+
+// shared big-boss physics: ground only (too heavy for platforms), mesh, animation, contact damage
+function bossBody(e, dt) {
   e.vy -= 28 * dt; e.y += e.vy * dt;
   if (e.y <= 0) { e.y = 0; e.vy = 0; e.onGround = true; } else e.onGround = false;
   e.x = Math.max(2, Math.min(G.length - 2, e.x + e.vx * dt));
@@ -924,6 +936,130 @@ function updateSanta(e, dt) {
   if (!hero.dead && hero.hurtT <= 0 && hero.invT <= 0 && hero.dashI <= 0) {
     if (aabbOverlap(hero.x - hero.w / 2, hero.y, hero.w, hero.h * 0.85, e.x - e.w * 0.4, e.y, e.w * 0.8, e.h * 0.85)) hurtHero(e.dmg, e.x);
   }
+}
+
+// ---------- SGT. WHISKERS-9: fish-pill spray, pounce, hairball grenade, headband laser ----------
+function fishPill(x, y, ang, spd = 11) {
+  const g = new THREE.Group();
+  const capA = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.18, 4, 8), new THREE.MeshBasicMaterial({ color: 0xff8a2a }));
+  capA.rotation.z = Math.PI / 2;
+  const half = new THREE.Mesh(new THREE.SphereGeometry(0.112, 8, 6, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0xf8f4ea }));
+  half.rotation.y = -Math.PI / 2; half.position.x = 0.09;
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.2, 3), new THREE.MeshBasicMaterial({ color: 0xff6a1a }));
+  tail.rotation.z = Math.PI / 2; tail.position.x = -0.25;
+  const eyeM = new THREE.Mesh(new THREE.CircleGeometry(0.025, 6), new THREE.MeshBasicMaterial({ color: 0x111111 }));
+  eyeM.position.set(0.14, 0.03, 0.12);
+  g.add(capA, half, tail, eyeM);
+  g.rotation.z = ang;
+  g.position.set(x, y, 0.35);
+  stageRoot.add(g);
+  hazards.push({ type: 'pill', mesh: g, x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, t: 0 });
+}
+function hairball(e) {
+  const g = new THREE.Group();
+  const ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.32, 1), new THREE.MeshBasicMaterial({ color: 0x6a5032 }));
+  const fuzz = new THREE.Mesh(new THREE.IcosahedronGeometry(0.4, 0), new THREE.MeshBasicMaterial({ color: 0x8a6a44, wireframe: true }));
+  const pin = new THREE.Mesh(new THREE.SphereGeometry(0.08, 6, 5), new THREE.MeshBasicMaterial({ color: 0xff3020 }));
+  pin.position.y = 0.36;
+  g.add(ball, fuzz, pin);
+  const x = e.x + e.dir * e.w * 0.45, y = e.y + e.h * 0.6;
+  const T = 1.0 + Math.random() * 0.3;
+  const tx = hero.x + hero.vx * 0.4;
+  g.position.set(x, y, 0.3); stageRoot.add(g);
+  hazards.push({ type: 'present', big: true, mesh: g, x, y, vx: (tx - x) / T, vy: (0 - y) / T + 14 * T, t: 0, fuse: pin });
+  Snd.noise(0.2, 0.12, 300, 'lowpass');
+}
+function updateCat(e, dt) {
+  const toward = hero.x - e.x;
+  if (!e.laser) {
+    makeLaser(e);
+    const L = e.laser.userData;
+    L.beam.material.map = null; L.beam.material.color.set(0xff2a1a); L.beam.material.needsUpdate = true;
+    L.beam.scale.y = 0.5;
+  }
+  const sc = e.h / 2.3;
+  const head = () => ({ x: e.x + e.dir * 1.15 * sc, y: e.y + 1.5 * sc });
+  if (!e.announced) {
+    e.vx = 0; e.mesh.visible = false;
+    if (Math.abs(toward) < 13 && !hero.dead) {
+      // drops in from the sky
+      e.announced = true; e.mesh.visible = true;
+      e.y = 9; e.vy = -4; e.st = { mode: 'intro', t: 2.6, i: 0, n: 0 };
+      Snd.cat();
+      showMsg('SGT. WHISKERS-9 HAS ENTERED THE MISSION', 'Nine lives. Zero mercy.', 3);
+    }
+    e.mesh.position.set(e.x, e.y + e.h / 2, 0);
+    return;
+  }
+  const S = e.st;
+  const rage = e.hp < e.maxHp * 0.5 ? 1.4 : 1;
+  if (rage > 1 && !e.raged) { e.raged = true; Snd.cat(); popText(e.x, e.y + e.h + 0.4, 'NOW IT\'S PERSONAL', '#ff4a3a', true); }
+  S.t -= dt * (S.mode === 'laser' ? 1 : rage);
+  const L = e.laser.userData;
+  e.laser.visible = false;
+  e.mesh.scale.y = 1;
+  if (S.mode === 'intro') {
+    e.vx = 0; e.dir = Math.sign(toward) || e.dir;
+    if (e.onGround && S.n === 0) {
+      S.n = 1; G.shake = Math.max(G.shake, 0.6); burst(e.x, 0.2, 30, 8, [0.85, 0.75, 0.6]); Snd.roar();
+      setTimeout(() => { if (!e.dead) { popText(e.x + e.dir, e.y + e.h + 0.2, 'MEOW.', '#ff4a3a', true); Snd.cat(); } }, 500);
+    }
+    if (S.t <= 0) { S.mode = 'walk'; S.t = 1.0; }
+  } else if (S.mode === 'walk') {
+    e.dir = Math.sign(toward) || e.dir;
+    e.vx = Math.abs(toward) < 3.6 ? -e.dir * e.spd * 0.7 : e.dir * e.spd * rage;
+    if (S.t <= 0) {
+      S.mode = ['pills', 'pounce', 'hairball', 'laser'][S.i++ % 4]; S.n = 0; S.face = e.dir;
+      S.t = { pills: 1.4, pounce: 1.7, hairball: 1.4, laser: 1.6 }[S.mode];
+      G.catStats[S.mode] = (G.catStats[S.mode] || 0) + 1;
+    }
+  } else if (S.mode === 'pills') {
+    e.vx = 0; e.dir = Math.sign(toward) || e.dir;
+    // fan of fish pills from the back-mounted launcher, aimed at you
+    if (S.n < 6 && S.t < 1.25 - S.n * 0.14) {
+      const mx = e.x + e.dir * 0.4 * sc, my = e.y + 1.58 * sc;
+      const base = Math.atan2(hero.y + 0.7 - my, hero.x - mx);
+      fishPill(mx, my, base + (S.n - 2.5) * 0.09);
+      Snd.tone(900 - S.n * 60, 0.06, 'square', 0.04, 400);
+      S.n++;
+    }
+    if (S.t <= 0) { S.mode = 'walk'; S.t = 1.6; }
+  } else if (S.mode === 'pounce') {
+    if (S.n === 0) { e.vx = 0; e.mesh.scale.y = 0.86; e.dir = Math.sign(toward) || e.dir; if (S.t < 1.3) { S.n = 1; e.vy = 12; e.vx = Math.max(-11, Math.min(11, (hero.x - e.x) / 0.85)); Snd.dash(); popText(e.x, e.y + e.h, 'HSSS!', '#ff4a3a'); } }
+    else if (S.n === 1 && e.onGround && e.vy <= 0) {
+      S.n = 2; e.vx = 0; shockwave(e.x - 1.4, -1); shockwave(e.x + 1.4, 1);
+      G.shake = Math.max(G.shake, 0.55); Snd.roar(); burst(e.x, 0.2, 24, 7, [0.85, 0.75, 0.6]);
+    }
+    if (S.t <= 0 && S.n === 2) { S.mode = 'walk'; S.t = 1.6; }
+  } else if (S.mode === 'hairball') {
+    e.vx = 0; e.dir = Math.sign(toward) || e.dir;
+    if (S.n === 0 && S.t < 1.1) { S.n = 1; hairball(e); e.mesh.scale.y = 0.92; }
+    if (S.n === 1 && S.t < 0.6) { S.n = 2; hairball(e); }
+    if (S.t <= 0) { S.mode = 'walk'; S.t = 1.6; }
+  } else if (S.mode === 'laser') {
+    e.vx = 0; e.dir = S.face;
+    const h = head();
+    if (S.n === 0) { S.n = 1; S.tx = hero.x; S.ty = hero.y + 0.6; Snd.charge(); popText(h.x, h.y + 0.6, 'TARGET LOCKED', '#ff4a3a'); }
+    const ang = Math.atan2(S.ty - h.y, S.tx - h.x);
+    e.laser.position.set(h.x, h.y, 0.45); e.laser.scale.x = 1; e.laser.rotation.z = ang;
+    e.laser.visible = true;
+    const firing = S.t < 0.7;
+    L.tell.visible = !firing; L.beam.visible = L.glowM.visible = firing;
+    if (!firing) L.tell.material.opacity = 0.3 + 0.6 * Math.abs(Math.sin(G.time * 25));
+    else {
+      if (S.n === 1) { S.n = 2; Snd.roar(); G.shake = Math.max(G.shake, 0.3); }
+      L.glowM.material.opacity = 0.25 + Math.random() * 0.2;
+      // distance from the hero's middle to the beam ray
+      const px = hero.x - h.x, py = hero.y + hero.h * 0.45 - h.y;
+      const along = px * Math.cos(ang) + py * Math.sin(ang);
+      const perp = Math.abs(-px * Math.sin(ang) + py * Math.cos(ang));
+      if (along > 0 && perp < 0.3 + hero.h * 0.35) hurtHero(18, e.x);
+      if (Math.random() < 0.5) { const d = Math.min(24, Math.max(0, (0 - h.y) / Math.sin(ang || 1e-3))); if (d > 0 && d < 24) burst(h.x + Math.cos(ang) * d, 0.1, 2, 3, [1, 0.4, 0.2]); }
+    }
+    if (S.t <= 0) { S.mode = 'walk'; S.t = 1.6; e.laser.rotation.z = 0; }
+  }
+  if (S.mode !== 'intro') e.mesh.material.color.setRGB(1, e.hurtT > 0 ? 0.45 : 1, e.hurtT > 0 ? 0.45 : 1);
+  bossBody(e, dt);
 }
 
 function aabbOverlap(ax, ay, aw, ah, bx, by, bw, bh) {
@@ -1116,6 +1252,11 @@ function killEnemy(e) {
   G.hitStop = Math.max(G.hitStop, e.boss ? 0.18 : 0.06);
   G.shake = Math.max(G.shake, e.boss ? 0.6 : 0.22);
   Snd.pop(); Snd.pickup();
+  if (e.cat) {
+    clearHazards(); if (e.laser) e.laser.visible = false;
+    for (let i = 0; i < 6; i++) setTimeout(() => { burst(e.x + (Math.random() - 0.5) * 3.5, e.y + 0.5 + Math.random() * 2.5, 24, 9, i % 2 ? [1, 0.55, 0.2] : [1, 0.9, 0.6]); G.shake = Math.max(G.shake, 0.5); Snd.hit(); }, i * 140);
+    popText(e.x, e.y + e.h, 'mrrow... 8 lives left', '#ff8a5a', true);
+  }
   if (e.santa) {
     clearHazards(); if (e.laser) e.laser.visible = false;
     for (let i = 0; i < 6; i++) setTimeout(() => { burst(e.x + (Math.random() - 0.5) * 3, e.y + 0.5 + Math.random() * 3, 24, 9, i % 2 ? [1, 0.3, 0.2] : [1, 0.9, 0.6]); G.shake = Math.max(G.shake, 0.5); Snd.hit(); }, i * 140);
@@ -1284,6 +1425,7 @@ function updateEnemies(dt) {
       continue;
     }
     if (e.santa) { updateSanta(e, dt); continue; }
+    if (e.cat) { updateCat(e, dt); continue; }
     const toward = hero.x - e.x;
     const aggro = Math.abs(toward) < (e.boss ? 18 : 11);
     let spdMul = 1;

@@ -19,7 +19,7 @@ A side-scrolling action platformer in the browser (Three.js). You play a one-eye
 
 - **Brine** soaks up part of every hit, but after 4 hits in a row it bucks you off and runs. Defeat 4 enemies to call it back. Its grit regrows one point every 8 seconds
 - The **slime meter** fills as you land hits and defeat enemies
-- Each stage has a **checkpoint lantern** halfway, and a **mini-boss** guarding the exit: **Mecha-Claus** (a towering cyborg Santa), Dock Dreadnought, Broodmother and Void Mother, then the Junk Wyrm
+- Each stage has a **checkpoint lantern** halfway, and a **mini-boss** guarding the exit: **Mecha-Claus** (a towering cyborg Santa), **Sgt. Whiskers-9** (a commando cyborg cat), Broodmother and Void Mother, then the Junk Wyrm
 - You start with **3 lives** and get an extra one every 20,000 points. Your best score is saved in the browser
 
 ## Stages
@@ -58,3 +58,12 @@ The first boss, at the end of Storm Harbor. A towering cyborg Santa with half hi
 - **Candy-cane laser**: a red line warns you, then a striped beam sweeps along the ground. Jump or fly over it
 - **Sack slam**: leaps and lands with shockwaves running both ways along the ground. Be in the air when they reach you
 - **Reindeer drones**: launches robot reindeer that dive at you
+
+## Sgt. Whiskers-9
+
+The Launch Pad boss. A cyborg alley cat with a red headband pulled down over its eyes and a fish-pill launcher bolted to its back. It drops in from the sky, then cycles through:
+
+- **Fish-pill spray**: a fan of fish-shaped pills fired at you
+- **Pounce**: crouches, leaps at you, and lands with ground shockwaves
+- **Hairball grenades**: two lobbed hairballs with a big blast
+- **Headband laser**: locks on to where you're standing, then fires a beam through the headband. Move after the red line appears
