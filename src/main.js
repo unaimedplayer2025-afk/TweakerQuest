@@ -172,6 +172,7 @@ const KINDS = {
   'pink-drake':   { w: 1.8,  hp: 42, dmg: 13, spd: 2.1, valor: 7,  gold: 24, name: 'Kite Wyrmling', fly: true },
   lizard:         { w: 1.7,  hp: 28, dmg: 11, spd: 2.2, valor: 4,  gold: 13, name: 'Spark Lizard' },
   crab:           { w: 1.4,  hp: 32, dmg: 11, spd: 1.5, valor: 4,  gold: 14, name: 'Dock Crab' },
+  prof:           { w: 3.9,  hp: 320,dmg: 16, spd: 1.5, valor: 28, gold: 90, name: 'Professor Hazzard' },
   santa:          { w: 4.6,  hp: 380,dmg: 18, spd: 1.3, valor: 30, gold: 100,name: 'Santa Claws 9000' },
   cat:            { w: 5.0,  hp: 400,dmg: 18, spd: 1.6, valor: 35, gold: 110,name: 'Clawmando' },
   mech:           { w: 5.6,  hp: 460,dmg: 20, spd: 1.1, valor: 40, gold: 130,name: 'Sir Shields-a-Lot' },
@@ -189,7 +190,8 @@ const STAGES = [
       { x: 42, y: 2.2, w: 5.2, h: 0.4 }, { x: 52, y: 4.2, w: 3.8, h: 0.35 }, { x: 62, y: 2.6, w: 4.6, h: 0.4 },
       { x: 70, y: 4.8, w: 3.2, h: 0.35 },
     ],
-    mini: { kind: 'spider', x: 74, scale: 2.0, hp: 200, name: 'Itsy Bitsy 3000' },
+    // Itsy Bitsy 3000 is benched for now: { kind: 'spider', x: 74, scale: 2.0, hp: 200, name: 'Itsy Bitsy 3000' }
+    mini: { kind: 'prof', x: 74, name: 'Professor Hazzard' },
     enemies: [
       { kind: 'rat', x: 12 }, { kind: 'rat', x: 17 },
       { kind: 'mosquito', x: 20, y: 3.6 }, { kind: 'fat-rat', x: 26 },
@@ -311,7 +313,7 @@ const G = {
   mode: 'title', stage: 0, gold: 0, valor: 0, time: 0,
   enemies: [], platforms: [], shake: 0, hitStop: 0, msgT: 0,
   camX: 3, camY: 2.8, length: 80, deadT: 0, win: false, loaded: false,
-  santaStats: {}, catStats: {}, mechStats: {}, score: 0, lives: 3, nextLife: 20000, slime: 0, cp: null, cpX: 0, cpHit: false, cpMesh: null, gateMsgT: 0,
+  profStats: {}, santaStats: {}, catStats: {}, mechStats: {}, score: 0, lives: 3, nextLife: 20000, slime: 0, cp: null, cpX: 0, cpHit: false, cpMesh: null, gateMsgT: 0,
   hi: (() => { try { return +localStorage.getItem('tq-hi') || 0; } catch (e) { return 0; } })(),
 };
 
@@ -491,7 +493,7 @@ function spawnEnemy(spec) {
     hp, maxHp: hp, dmg: Math.round(k.dmg * (mini ? 1.4 : 1)), spd: k.spd, valor: k.valor * (mini ? 8 : 1), gold: k.gold * (mini ? 6 : 1),
     hurtT: 0, dead: false, fly, boss: !!k.boss || mini, mini, home: spec.x, homeY: y, homeY0: y, dir: Math.random() < 0.5 ? -1 : 1,
     kbT: 0, kbV: 0, atkT: 2.2, phase: '', announced: false,
-    santa: spec.kind === 'santa', cat: spec.kind === 'cat', mech: spec.kind === 'mech',
+    prof: spec.kind === 'prof', santa: spec.kind === 'santa', cat: spec.kind === 'cat', mech: spec.kind === 'mech',
   };
   G.enemies.push(e);
   return e;
@@ -879,10 +881,11 @@ function updateHazards(dt) {
     let done = false;
     if (h.type === 'present') {
       h.vy -= 28 * dt; h.x += h.vx * dt; h.y += h.vy * dt;
-      h.mesh.position.set(h.x, h.y, 0.3); h.mesh.rotation.z += dt * 6; h.mesh.rotation.x += dt * 3;
+      h.mesh.position.set(h.x, h.y, 0.3); h.mesh.rotation.z += dt * (h.flask || h.cake ? 9 : 6); if (!h.flask && !h.cake) h.mesh.rotation.x += dt * 3;
       if (h.fuse) h.fuse.material.color.setHex(Math.sin(h.t * 30) > 0 ? 0xffffff : 0xff6a00);
       const dx = hero.x - h.x, dy = (hero.y + 0.6) - h.y;
-      if (h.cake && h.y <= 0.2 && !h.bounced && h.vy < 0) { h.bounced = true; h.y = 0.2; h.vy = 6.5; h.vx *= 0.5; Snd.boing(); }
+      if (h.flask && (h.y <= 0.2 || dx * dx + dy * dy < 0.6)) { Snd.glass(); burst(h.x, Math.max(0.2, h.y), 14, 6, [0.4, 1, 0.3]); gooPuddle(h.x); if (dx * dx + dy * dy < 0.6) hurtHero(10, h.x); done = true; }
+      else if (h.cake && h.y <= 0.2 && !h.bounced && h.vy < 0) { h.bounced = true; h.y = 0.2; h.vy = 6.5; h.vx *= 0.5; Snd.boing(); }
       else if (h.y <= 0.2 || dx * dx + dy * dy < 0.8 || h.t > 3) {
         if (h.cake) { explodeAt(h.x, Math.max(0.2, h.y), false, 10); burst(h.x, Math.max(0.3, h.y), 18, 7, [0.55, 0.3, 0.12]); popText(h.x, Math.max(0.6, h.y) + 0.8, pick(['FRUITCAKE!', 'KA-CAKE!', 'HAPPY HOLIDAYS', 'REGIFTED!']), '#ffcf6a', true); }
         else explodeAt(h.x, Math.max(0.2, h.y), h.big);
@@ -908,6 +911,8 @@ function updateHazards(dt) {
       const dx = hero.x - h.x, dy = (hero.y + hero.h * 0.45) - h.y;
       if (dx * dx + dy * dy < (h.r2 || 1.0) + hero.w * 0.2) { if (h.dmg && hero.hurtT <= 0 && hero.invT <= 0 && hero.dashI <= 0 && !hero.dead && G.mode === 'play') { Snd.bonk(); popText(hero.x, hero.y + hero.h + 0.5, 'BONK!', '#d8dce2', true); } hurtHero(h.dmg || 16, h.x); }
       if (h.t > 1.9) done = true;
+    } else if (h.type === 'goo' || h.type === 'strike') {
+      done = updateLabHazard(h, dt);
     } else if (h.type === 'plunger' || h.type === 'flail') {
       done = updateJokeHazard(h, dt);
     } else if (h.type === 'wave') {
@@ -996,6 +1001,152 @@ function updateSanta(e, dt) {
         }
         Snd.alarm();
         popText(e.x, e.y + e.h + 0.3, 'ON, DASHER!', '#ff4a3a', true);
+      }
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 2.0; }
+    }
+    if (S.mode !== 'intro') e.mesh.material.color.setRGB(1, e.hurtT > 0 ? 0.45 : 1, e.hurtT > 0 ? 0.45 : 1);
+  }
+  bossBody(e, dt);
+}
+
+// ---------- PROFESSOR HAZZARD: grappling hook, goo flasks, glitchy time-skip gadget, lab-experiment minions ----------
+const PROF_MOVES = ['hook', 'flasks', 'glitch', 'minions'];
+function profU(e) { return e.h / 3.18; } // world units per authoring unit
+function makeRope() {
+  const g = new THREE.Group();
+  const rope = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.07), new THREE.MeshBasicMaterial({ color: 0x8a9098 }));
+  rope.geometry.translate(0.5, 0, 0);
+  const head = propMesh('hook', 1.6);
+  g.add(rope, head); g.userData = { rope, head }; g.visible = false;
+  stageRoot.add(g);
+  return g;
+}
+function throwFlask(e, tx) {
+  const g = new THREE.Group(); g.add(propMesh('flask', 1.5));
+  const u = profU(e), x = e.x + e.dir * 0.4 * u, y = e.y + 2.3 * u;
+  const T = 0.9 + Math.random() * 0.25;
+  g.position.set(x, y, 0.3); stageRoot.add(g);
+  hazards.push({ type: 'present', flask: true, mesh: g, x, y, vx: (tx - x) / T, vy: (0 - y) / T + 14 * T, t: 0 });
+  Snd.throw();
+}
+function gooPuddle(x) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.3), new THREE.MeshBasicMaterial({ color: 0x5dff3a, transparent: true, opacity: 0.75, depthWrite: false }));
+  m.position.set(x, 0.1, 0.3); stageRoot.add(m);
+  hazards.push({ type: 'goo', mesh: m, x, t: 0 });
+}
+function zapStrike(x) {
+  const g = new THREE.Group();
+  const tell = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.18), new THREE.MeshBasicMaterial({ color: 0x9ad8ff, transparent: true, opacity: 0.6, depthWrite: false }));
+  tell.position.y = 0.09;
+  const bolt = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 9), new THREE.MeshBasicMaterial({ color: 0xcfeeff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+  bolt.position.y = 4.5; bolt.visible = false;
+  g.add(tell, bolt); g.position.set(x, 0, 0.4); stageRoot.add(g);
+  hazards.push({ type: 'strike', mesh: g, x, t: 0, tell, bolt });
+}
+function updateLabHazard(h, dt) {
+  if (h.type === 'goo') {
+    h.mesh.scale.y = 1 + Math.sin(h.t * 12) * 0.2; h.mesh.material.opacity = Math.max(0, 0.75 - Math.max(0, h.t - 2.2) * 1.5);
+    if (Math.random() < 10 * dt) burst(h.x + (Math.random() - 0.5) * 2, 0.2, 1, 2, [0.4, 1, 0.3]);
+    if (hero.onGround && hero.y < 0.3 && Math.abs(hero.x - h.x) < 1.1 && h.t < 2.4) hurtHero(8, h.x);
+    return h.t > 2.7;
+  }
+  if (h.type === 'strike') {
+    const fire = h.t > 0.7;
+    h.tell.material.opacity = fire ? 0 : 0.3 + 0.6 * Math.abs(Math.sin(h.t * 25));
+    h.bolt.visible = fire && h.t < 0.95; h.bolt.scale.x = 0.6 + Math.random() * 0.8;
+    if (fire && !h.boom) { h.boom = true; Snd.zap(); G.shake = Math.max(G.shake, 0.25); burst(h.x, 0.2, 12, 6, [0.7, 0.9, 1]); }
+    if (fire && h.t < 0.95 && Math.abs(hero.x - h.x) < 0.75 && hero.y < 6) hurtHero(14, h.x);
+    return h.t > 1.0;
+  }
+  return true;
+}
+function updateProf(e, dt) {
+  const toward = hero.x - e.x, u = profU(e);
+  if (!e.rope) e.rope = makeRope();
+  if (!e.announced) {
+    e.vx = 0;
+    if (Math.abs(toward) < 14 && !hero.dead) {
+      e.announced = true; e.st = { mode: 'intro', t: 3.0, i: 0, n: 0 };
+      Snd.prof();
+      showMsg('PROFESSOR HAZZARD HAS ENTERED THE LAB', 'Safety third!', 3);
+      const fl = document.getElementById('flash'); fl.style.background = '#fff27a'; fl.style.opacity = '0.4';
+      setTimeout(() => { fl.style.opacity = '0'; setTimeout(() => { fl.style.background = ''; }, 200); }, 140);
+      ['SCIENCE!', 'MORE SCIENCE!!', 'VIOLENT SCIENCE!!!'].forEach((t, k) => setTimeout(() => { if (!e.dead) { say(e, t, 0.9); Snd.zap(); G.shake = Math.max(G.shake, 0.2); } }, k * 900));
+    }
+  } else {
+    const S = e.st;
+    const rage = e.hp < e.maxHp * 0.5 ? 1.35 : 1;
+    if (rage > 1 && !e.raged) { e.raged = true; Snd.prof(); say(e, 'MY HAIR IS ON FIRE. ALSO YOU\'RE DOOMED.', 2); }
+    S.t -= dt * rage;
+    e.rope.visible = false;
+    if (S.mode === 'intro') {
+      e.vx = 0; e.dir = Math.sign(toward) || e.dir;
+      const k = 0.75 + 0.25 * Math.abs(Math.sin(G.time * 8)); e.mesh.material.color.setRGB(1, 1, k);
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 1.2; }
+    } else if (S.mode === 'walk') {
+      e.dir = Math.sign(toward) || e.dir;
+      e.vx = Math.abs(toward) < 3 ? -e.dir * e.spd * 0.6 : e.dir * e.spd * rage;
+      if (S.t <= 0) {
+        S.mode = PROF_MOVES[S.i++ % PROF_MOVES.length]; S.n = 0; S.face = e.dir;
+        S.t = { hook: 1.6, flasks: 1.7, glitch: 2.0, minions: 1.2 }[S.mode];
+        G.profStats[S.mode] = (G.profStats[S.mode] || 0) + 1;
+      }
+    } else if (S.mode === 'hook') {
+      // wind up, fling the hook along the ground-ish line, reel in whatever it caught
+      e.vx = 0; e.dir = S.face;
+      const ox = e.x + e.dir * 0.6 * u, oy = e.y + 2.05 * u;
+      const reach = 8.5, el = 1.6 - S.t;
+      let len = 0;
+      if (el < 0.35) { if (S.n === 0) { S.n = 1; say(e, 'COME HERE, SPECIMEN!', 1.2); Snd.charge(); } }
+      else if (el < 0.7) { len = reach * (el - 0.35) / 0.35; if (S.n === 1) { S.n = 2; Snd.throw(); } }
+      else len = Math.max(0, reach * (1 - (el - 0.7) / 0.6));
+      const ty = Math.max(0.7, oy - len * 0.25);
+      if (len > 0) {
+        const hx = ox + e.dir * len, ang = Math.atan2(ty - oy, hx - ox);
+        e.rope.visible = true; e.rope.position.set(ox, oy, 0.38);
+        const L = Math.hypot(hx - ox, ty - oy);
+        e.rope.userData.rope.scale.x = L; e.rope.userData.rope.rotation.z = ang;
+        e.rope.userData.head.position.set(Math.cos(ang) * L, Math.sin(ang) * L, 0.01); e.rope.userData.head.rotation.z = ang; e.rope.userData.head.scale.y = e.dir;
+        const dx = hero.x - hx, dy = (hero.y + hero.h * 0.5) - ty;
+        if (!S.caught && el < 1.0 && dx * dx + dy * dy < 1.1 && hero.hurtT <= 0 && hero.invT <= 0 && hero.dashI <= 0 && !hero.dead) {
+          S.caught = true; hurtHero(12, hx + e.dir); hero.vx = -e.dir * 13; hero.vy = Math.max(hero.vy, 4);
+          popText(hero.x, hero.y + hero.h + 0.6, 'YOINK!', '#d8dce2', true); Snd.catch();
+        }
+      }
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 1.6; S.caught = false; }
+    } else if (S.mode === 'flasks') {
+      e.vx = 0; e.dir = Math.sign(toward) || e.dir;
+      if (S.n < 3 && S.t < 1.5 - S.n * 0.4) { throwFlask(e, hero.x + (S.n - 1) * 1.8 + hero.vx * 0.3); S.n++; if (S.n === 1) say(e, 'TASTE-TEST TIME!', 1.2); }
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 1.8; }
+    } else if (S.mode === 'glitch') {
+      // the chest gadget malfunctions: he flickers, skips through time to behind you, then calls down zaps
+      e.vx = 0;
+      if (S.n === 0) { S.n = 1; say(e, 'UH OH. NOT AGAIN.', 1.0); Snd.zap(); }
+      if (S.t > 1.4) e.mesh.visible = Math.floor(G.time * 30) % 2 === 0;
+      else if (S.n === 1) {
+        S.n = 2; e.mesh.visible = true;
+        burst(e.x, e.y + e.h * 0.5, 24, 8, [0.6, 0.85, 1]);
+        const side = hero.facing || 1, nx = hero.x - side * 4.5;
+        e.x = Math.max(3, Math.min(G.length - 3, nx)); e.dir = Math.sign(hero.x - e.x) || 1;
+        burst(e.x, e.y + e.h * 0.5, 24, 8, [0.6, 0.85, 1]); Snd.zap();
+        popText(e.x, e.y + e.h + 0.3, 'TIME SKIP!', '#9ad8ff', true);
+      } else if (S.n === 2 && S.t < 1.1) {
+        S.n = 3;
+        for (let k = 0; k < 3; k++) setTimeout(() => { if (!e.dead && G.mode === 'play') zapStrike(Math.max(1, Math.min(G.length - 1, hero.x + (k - 1) * 2.2 + (Math.random() - 0.5)))); }, k * 220);
+      }
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 2.0; e.mesh.visible = true; }
+    } else if (S.mode === 'minions') {
+      e.vx = 0;
+      if (S.n === 0) {
+        S.n = 1;
+        const alive = G.enemies.filter(d => d.labPet && !d.dead).length;
+        const kinds = ['slime', 'eyeball', 'rat'];
+        for (let k = 0; k < Math.min(2, 4 - alive); k++) {
+          const kind = kinds[(S.i + k) % kinds.length];
+          const d = spawnEnemy({ kind, x: e.x + (k ? 1 : -1) * 1.6, y: kind === 'eyeball' ? 2.6 : undefined });
+          if (d) { d.labPet = true; d.dir = Math.sign(toward) || 1; burst(d.x, d.y + 0.5, 10, 5, [0.4, 1, 0.3]); }
+        }
+        Snd.alarm(); say(e, 'RISE, MY LAB EXPERIMENTS!', 1.3);
       }
       if (S.t <= 0) { S.mode = 'walk'; S.t = 2.0; }
     }
@@ -1455,6 +1606,12 @@ function killEnemy(e) {
     for (let i = 0; i < 6; i++) setTimeout(() => { burst(e.x + (Math.random() - 0.5) * 3.5, e.y + 0.5 + Math.random() * 2.5, 24, 9, i % 2 ? [1, 0.55, 0.2] : [1, 0.9, 0.6]); G.shake = Math.max(G.shake, 0.5); Snd.hit(); }, i * 140);
     popText(e.x, e.y + e.h, 'mrrow... 8 lives left', '#ff8a5a', true);
   }
+  if (e.prof) {
+    clearHazards(); if (e.rope) e.rope.visible = false;
+    for (let i = 0; i < 6; i++) setTimeout(() => { burst(e.x + (Math.random() - 0.5) * 2.5, e.y + 0.5 + Math.random() * 4, 24, 9, i % 2 ? [0.4, 1, 0.3] : [1, 0.95, 0.4]); G.shake = Math.max(G.shake, 0.5); Snd.zap(); }, i * 140);
+    G.enemies.filter(d => d.labPet && !d.dead).forEach(d => setTimeout(() => killEnemy(d), 300 + Math.random() * 500));
+    say({ x: e.x, y: e.y, h: e.h, dead: false }, 'I SHOULD HAVE READ THE MANUAL...', 2.2);
+  }
   if (e.santa) {
     clearHazards(); if (e.laser) e.laser.visible = false;
     for (let i = 0; i < 6; i++) setTimeout(() => { burst(e.x + (Math.random() - 0.5) * 3, e.y + 0.5 + Math.random() * 3, 24, 9, i % 2 ? [1, 0.3, 0.2] : [1, 0.9, 0.6]); G.shake = Math.max(G.shake, 0.5); Snd.hit(); }, i * 140);
@@ -1849,6 +2006,7 @@ function updateEnemies(dt) {
       e.mesh.position.set(e.x, e.y + e.h / 2, 0);
       continue;
     }
+    if (e.prof) { updateProf(e, dt); continue; }
     if (e.santa) { updateSanta(e, dt); continue; }
     if (e.cat) { updateCat(e, dt); continue; }
     if (e.mech) { updateMech(e, dt); continue; }

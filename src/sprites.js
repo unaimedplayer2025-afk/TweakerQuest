@@ -951,6 +951,111 @@ E['fire-drake'] = (ctx, p, f, { w, h }) => {
   wing(1, false);
 };
 
+// ---------- PROFESSOR HAZZARD: wild-haired lab scientist in a yellow hazmat suit, blackout goggles, chest gadget and a steel hook ----------
+E.prof = (ctx, p, f) => {
+  const b = sw(p, 0.02), step = sw(p, 0.07);
+  const suit = (x0, y0, x1, y1) => lin(ctx, x0, y0, x1, y1, [[0, '#ffe45a'], [0.45, '#e8c020'], [1, '#9a7408']]);
+  const rub = (x0, y0, x1, y1) => lin(ctx, x0, y0, x1, y1, [[0, '#9aa0a6'], [0.5, '#5a6066'], [1, '#26292c']]);
+  const steel = (x0, y0, x1, y1) => lin(ctx, x0, y0, x1, y1, [[0, '#e8ecf0'], [0.45, '#8a9098'], [1, '#33373c']]);
+  const fold = (pts, a = 0.35) => { ctx.strokeStyle = `rgba(110,80,0,${a})`; ctx.lineWidth = 0.022; path(ctx, pts, false); ctx.stroke(); };
+  // boots: grey rubber with yellow toe caps
+  const boot = (x, lift) => {
+    path(ctx, [[x - 0.17, 0.0 + lift], [x + 0.2, 0.0 + lift], [x + 0.21, 0.1 + lift], [x + 0.12, 0.14 + lift], [x + 0.12, 0.38 + lift], [x - 0.15, 0.38 + lift]]); fillStroke(ctx, rub(x - 0.15, 0.38, x + 0.1, 0));
+    path(ctx, [[x + 0.02, 0.0 + lift], [x + 0.2, 0.0 + lift], [x + 0.21, 0.1 + lift], [x + 0.08, 0.15 + lift], [x + 0.0, 0.08 + lift]]); fillStroke(ctx, suit(x, 0.15, x + 0.2, 0), LW * 0.6);
+    ctx.fillStyle = '#1c1e20'; ctx.fillRect(x - 0.17, 0.0 + lift, 0.38, 0.03);
+    ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.fillRect(x - 0.11, 0.2 + lift, 0.03, 0.15);
+  };
+  // legs: baggy hazmat trousers
+  const leg = (x, s, far) => {
+    const lift = Math.max(0, s) * 0.5;
+    path(ctx, [[x - 0.17, 1.25], [x + 0.17, 1.25], [x + 0.14 + s, 0.34 + lift], [x - 0.13 + s, 0.34 + lift]]);
+    fillStroke(ctx, far ? lin(ctx, 0, 1.2, 0, 0.3, [[0, '#c8a010'], [1, '#7a5a04']]) : suit(x - 0.2, 1.2, x + 0.2, 0.3));
+    fold([[x - 0.1 + s * 0.5, 0.9], [x + 0.02 + s * 0.6, 0.78], [x + 0.12 + s * 0.6, 0.86]]);
+    fold([[x - 0.12 + s * 0.8, 0.55], [x + 0.06 + s * 0.8, 0.46]]);
+    path(ctx, [[x - 0.15 + s, 0.42 + lift], [x + 0.16 + s, 0.42 + lift], [x + 0.15 + s, 0.34 + lift], [x - 0.14 + s, 0.34 + lift]]); fillStroke(ctx, '#3a3e42', LW * 0.5);
+    boot(x + s, lift);
+  };
+  leg(-0.16, -step, true);
+  ctx.save(); ctx.translate(0, b);
+  // far arm hanging, grey glove
+  limb(ctx, [[-0.42, 2.0], [-0.55, 1.55], [-0.5, 1.2]], 0.22, '#c8a010');
+  path(ctx, [[-0.6, 1.26], [-0.4, 1.26], [-0.38, 1.0], [-0.46, 0.92], [-0.6, 0.98]]); fillStroke(ctx, rub(-0.6, 1.26, -0.4, 0.92));
+  ctx.restore();
+  leg(0.16, step, false);
+  ctx.save(); ctx.translate(0, b);
+  // torso
+  path(ctx, [[-0.36, 1.18], [-0.44, 1.6, -0.4, 2.02], [-0.1, 2.16], [0.3, 2.16], [0.46, 2.02, 0.44, 1.6], [0.38, 1.18]]);
+  fillStroke(ctx, suit(-0.3, 2.1, 0.4, 1.2));
+  ctx.save(); path(ctx, [[-0.36, 1.18], [-0.44, 1.6, -0.4, 2.02], [-0.1, 2.16], [0.3, 2.16], [0.46, 2.02, 0.44, 1.6], [0.38, 1.18]]); ctx.clip();
+  ell(ctx, 0.3, 1.55, 0.2, 0.5); ctx.fillStyle = 'rgba(255,255,210,0.18)'; ctx.fill();
+  grime(ctx, 0, 1.6, 0.5, 0.45, 50, 83, ['rgba(120,90,10,0.35)', 'rgba(60,50,20,0.25)', 'rgba(150,120,40,0.25)']);
+  ctx.restore();
+  fold([[-0.36, 1.5], [-0.24, 1.42], [-0.3, 1.32]]); fold([[0.3, 1.36], [0.4, 1.28]]);
+  // zipper
+  ctx.strokeStyle = '#3a3e42'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(0.04, 2.12); ctx.lineTo(0.04, 1.22); ctx.lineTo(0.02, 1.0); ctx.stroke();
+  ctx.strokeStyle = '#8a9098'; ctx.lineWidth = 0.008; for (let y = 1.25; y < 2.1; y += 0.05) { ctx.beginPath(); ctx.moveTo(0.025, y); ctx.lineTo(0.055, y); ctx.stroke(); }
+  // pen pocket
+  path(ctx, [[0.24, 1.86], [0.4, 1.86], [0.4, 1.74], [0.24, 1.74]]); fillStroke(ctx, '#d8b018', LW * 0.4);
+  for (const [px, c] of [[0.27, '#4a4e52'], [0.31, '#2a2e32'], [0.35, '#6a6e72']]) { ctx.fillStyle = c; ctx.fillRect(px, 1.84, 0.03, 0.09); }
+  // harness straps to the chest gadget
+  ctx.strokeStyle = O; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(-0.28, 2.08); ctx.lineTo(-0.08, 1.8); ctx.moveTo(0.3, 2.08); ctx.lineTo(0.18, 1.8); ctx.moveTo(-0.08, 1.62); ctx.lineTo(-0.46, 1.42); ctx.moveTo(0.18, 1.62); ctx.lineTo(0.48, 1.42); ctx.stroke();
+  ctx.strokeStyle = '#3a3e42'; ctx.lineWidth = 0.03; ctx.stroke();
+  // chest gadget: grey box, blinking red/green lamps, little screen; sparks on odd frames (it's malfunctioning)
+  path(ctx, [[-0.12, 1.84], [0.22, 1.84], [0.22, 1.58], [-0.12, 1.58]]); fillStroke(ctx, steel(-0.12, 1.84, 0.22, 1.58), LW * 0.7);
+  ell(ctx, -0.04, 1.77, 0.035, 0.035); ctx.fillStyle = f % 2 ? '#ff2a1a' : '#6a0a06'; ctx.fill(); if (f % 2) glow(ctx, -0.04, 1.77, 0.12, '255,40,20', 0.8);
+  ell(ctx, 0.12, 1.78, 0.022, 0.022); ctx.fillStyle = f % 2 ? '#1a5a1a' : '#40ff40'; ctx.fill(); if (!(f % 2)) glow(ctx, 0.12, 1.78, 0.1, '60,255,60', 0.7);
+  ell(ctx, 0.12, 1.7, 0.022, 0.022); ctx.fillStyle = '#40ff40'; ctx.fill();
+  path(ctx, [[-0.09, 1.68], [0.04, 1.68], [0.04, 1.61], [-0.09, 1.61]]); fillStroke(ctx, '#2a3a2a', LW * 0.35);
+  ctx.strokeStyle = '#7aff7a'; ctx.lineWidth = 0.008; ctx.beginPath(); for (let i = 0; i <= 6; i++) { const x = -0.08 + i * 0.019, y = 1.645 + Math.sin(i * 1.9 + f) * 0.02; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  if (f === 1 || f === 3) { ctx.strokeStyle = '#bfe8ff'; ctx.lineWidth = 0.014; ctx.beginPath(); ctx.moveTo(0.22, 1.8); ctx.lineTo(0.3, 1.86); ctx.lineTo(0.27, 1.9); ctx.lineTo(0.36, 1.97); ctx.stroke(); glow(ctx, 0.3, 1.9, 0.12, '150,210,255', 0.7); }
+  // hood bunched round the neck
+  path(ctx, [[-0.3, 2.04], [-0.36, 2.3, -0.1, 2.3], [0.2, 2.32, 0.36, 2.24], [0.4, 2.04], [0.1, 2.1, -0.3, 2.04]]); fillStroke(ctx, suit(-0.2, 2.3, 0.3, 2.04));
+  ctx.fillStyle = '#3a3e42'; ell(ctx, 0.04, 2.17, 0.12, 0.035); ctx.fill();
+  // head (drawn a bit oversized so the face reads in-game)
+  ctx.save(); ctx.translate(0.04, 2.26); ctx.scale(1.3, 1.3); ctx.translate(-0.04, -2.26);
+  ell(ctx, 0.04, 2.42, 0.2, 0.22); fillStroke(ctx, lin(ctx, -0.1, 2.6, 0.2, 2.2, [[0, '#d8a07a'], [1, '#8a5638']]));
+  // wrinkles, frown, scowl
+  ctx.strokeStyle = 'rgba(90,50,30,0.7)'; ctx.lineWidth = 0.012;
+  [[2.56], [2.59]].forEach(([y]) => { ctx.beginPath(); ctx.moveTo(-0.08, y); ctx.quadraticCurveTo(0.04, y + 0.015, 0.16, y); ctx.stroke(); });
+  ctx.beginPath(); ctx.moveTo(-0.03, 2.3); ctx.quadraticCurveTo(0.06, 2.33, 0.14, 2.29); ctx.stroke();
+  ctx.lineWidth = 0.018; ctx.strokeStyle = '#4a2a1a'; ctx.beginPath(); ctx.moveTo(0.0, 2.27); ctx.quadraticCurveTo(0.07, 2.3, 0.14, 2.26); ctx.stroke(); // down-turned mouth
+  ell(ctx, 0.17, 2.38, 0.04, 0.05); fillStroke(ctx, '#c08060', LW * 0.4); // nose
+  // blackout goggles
+  path(ctx, [[-0.17, 2.5], [0.26, 2.5], [0.26, 2.39], [0.14, 2.37], [0.06, 2.41], [-0.02, 2.37], [-0.17, 2.39]]); fillStroke(ctx, lin(ctx, 0, 2.5, 0, 2.37, [[0, '#3a3e44'], [1, '#08090a']]), LW * 0.7);
+  ctx.fillStyle = 'rgba(200,230,255,0.45)'; ctx.fillRect(-0.12, 2.465, 0.12, 0.018); ctx.fillRect(0.08, 2.465, 0.1, 0.018);
+  ctx.fillStyle = '#6a6e74'; ctx.fillRect(-0.21, 2.43, 0.05, 0.04);
+  // wild white hair: spiky halo, wobbling a little each frame
+  { const r = rng(17); ctx.save();
+    for (let i = 0; i < 26; i++) {
+      const a = -0.35 + (i / 25) * (Math.PI + 0.7) + (r() - 0.5) * 0.12;
+      const L = 0.16 + r() * 0.16 + Math.sin(p * TAU + i) * 0.015, cx = 0.02, cy = 2.48;
+      const bx = cx + Math.cos(a) * 0.17, by = cy + Math.sin(a) * 0.15;
+      const tx = bx + Math.cos(a) * L, ty = by + Math.sin(a) * L * 0.9;
+      path(ctx, [[bx - Math.sin(a) * 0.05, by + Math.cos(a) * 0.05], [tx, ty], [bx + Math.sin(a) * 0.05, by - Math.cos(a) * 0.05]]);
+      ctx.fillStyle = i % 3 ? '#f4f2ea' : '#c8c4b8'; ctx.fill(); ctx.strokeStyle = 'rgba(60,55,50,0.6)'; ctx.lineWidth = 0.008; ctx.stroke();
+    }
+    // side tufts behind the goggles strap
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const by = 2.3 + i * 0.06, bx = 0.04 + s * 0.19; path(ctx, [[bx, by + 0.04], [bx + s * (0.12 + r() * 0.06), by + (r() - 0.5) * 0.08], [bx, by - 0.03]]); ctx.fillStyle = '#e8e4da'; ctx.fill(); }
+    ell(ctx, 0.03, 2.6, 0.13, 0.05); ctx.fillStyle = '#c89070'; ctx.fill(); // bald-ish crown
+    ctx.restore(); }
+  ctx.restore();
+  // near arm raised, gripping the steel hook
+  limb(ctx, [[0.4, 2.0], [0.62, 1.7], [0.56, 2.08]], 0.24, '#e0b818');
+  // hook: wrapped grip, shaft up, big curve forward
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = O; ctx.lineWidth = 0.1; ctx.beginPath(); ctx.moveTo(0.58, 1.86); ctx.lineTo(0.56, 2.5); ctx.quadraticCurveTo(0.54, 2.86, 0.8, 2.86); ctx.quadraticCurveTo(1.0, 2.84, 0.98, 2.62); ctx.stroke();
+  ctx.strokeStyle = steel(0.5, 2.9, 0.9, 2.4); ctx.lineWidth = 0.06; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 0.014; ctx.beginPath(); ctx.moveTo(0.545, 2.1); ctx.lineTo(0.54, 2.5); ctx.quadraticCurveTo(0.53, 2.82, 0.78, 2.83); ctx.stroke();
+  path(ctx, [[0.95, 2.66], [1.02, 2.56], [0.94, 2.6]]); fillStroke(ctx, '#c8ccd2', LW * 0.5); // sharpened tip
+  ctx.strokeStyle = '#7a5a2a'; ctx.lineWidth = 0.075; ctx.beginPath(); ctx.moveTo(0.585, 1.84); ctx.lineTo(0.58, 1.98); ctx.stroke();
+  ctx.strokeStyle = '#3a2810'; ctx.lineWidth = 0.008; for (let y = 1.85; y < 1.98; y += 0.025) { ctx.beginPath(); ctx.moveTo(0.55, y); ctx.lineTo(0.62, y + 0.012); ctx.stroke(); }
+  // glove around the grip
+  ell(ctx, 0.57, 2.05, 0.1, 0.09); fillStroke(ctx, rub(0.5, 2.12, 0.65, 1.98));
+  ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 0.012; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(0.6 + i * 0.012, 2.12 - i * 0.04); ctx.lineTo(0.66, 2.1 - i * 0.04); ctx.stroke(); }
+  path(ctx, [[0.42, 2.06], [0.5, 2.02], [0.5, 1.94], [0.42, 1.92]]); fillStroke(ctx, '#5a6066', LW * 0.5); // glove cuff
+  ctx.restore();
+};
+
 // Returns { mobs: {key: [frames]}, dims: {key: {w,h}}, rider, mount: [frames], wing }
 export function buildSprites(KINDS) {
   const mobs = {}, dims = {};
@@ -960,7 +1065,7 @@ export function buildSprites(KINDS) {
     const sc = k.w / auth.w, pad = 1.06;
     const W = auth.w * sc * pad, H = auth.h * sc * pad;
     dims[key] = { w: W, h: H };
-    mobs[key] = sprite(W, H, key === 'fire-drake' || key === 'santa' || key === 'cat' || key === 'mech' ? 90 : 130, (ctx, p, f, d) => {
+    mobs[key] = sprite(W, H, key === 'fire-drake' || key === 'santa' || key === 'cat' || key === 'mech' || key === 'prof' ? 90 : 130, (ctx, p, f, d) => {
       ctx.translate(0, auth.h * sc * (pad - 1) / 2);
       ctx.scale(sc, sc);
       fn(ctx, p, f, d);
@@ -985,7 +1090,7 @@ const AUTHOR = {
   insectoid: { w: 1.2, h: 1.9 }, slime: { w: 1.3, h: 0.95 }, demon: { w: 0.95, h: 1.45 }, plant: { w: 1.45, h: 1.7 },
   serpents: { w: 1.5, h: 1.8 }, horror: { w: 2.35, h: 1.6 }, 'green-drake': { w: 2.1, h: 1.4 }, 'pink-drake': { w: 1.8, h: 1.35 },
   lizard: { w: 1.6, h: 0.5 }, crab: { w: 1.3, h: 0.9 }, 'fire-drake': { w: 4.9, h: 3.9 },
-  santa: { w: 2.6, h: 2.95 }, cat: { w: 3.4, h: 2.3 }, mech: { w: 3.8, h: 3.35 }, drone: { w: 1.1, h: 1.08 },
+  prof: { w: 2.2, h: 3.0 }, santa: { w: 2.6, h: 2.95 }, cat: { w: 3.4, h: 2.3 }, mech: { w: 3.8, h: 3.35 }, drone: { w: 1.1, h: 1.08 },
 };
 
 // ---------- joke weapons the regular enemies use (all face RIGHT, centred) ----------
@@ -1022,6 +1127,24 @@ export function buildProps() {
     path(ctx, [[0.3, 0.05], [0.31, 0.1], [0.34, 0.07], [0.36, 0.11], [0.37, 0.05]]); fillStroke(ctx, '#e02020', 0.012);
     path(ctx, [[0.37, 0.0], [0.44, -0.01], [0.37, -0.03]]); fillStroke(ctx, '#ff9a20', 0.012);
     ctx.strokeStyle = O; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.moveTo(0.315, 0.025); ctx.lineTo(0.335, 0.005); ctx.moveTo(0.335, 0.025); ctx.lineTo(0.315, 0.005); ctx.stroke(); // x_x eye
+  }) };
+  // a lab flask of bubbling green goo (cork up)
+  P.flask = { w: 0.5, h: 0.6, tex: at(0.5, 0.6, (ctx) => {
+    ell(ctx, 0, -0.1, 0.18, 0.17); fillStroke(ctx, 'rgba(200,230,255,0.55)', 0.02);
+    ctx.save(); ell(ctx, 0, -0.1, 0.16, 0.15); ctx.clip(); ctx.fillStyle = '#5dff3a'; ctx.fillRect(-0.2, -0.3, 0.4, 0.22); ctx.restore();
+    glow(ctx, 0, -0.14, 0.2, '93,255,58', 0.5);
+    path(ctx, [[-0.05, 0.04], [0.05, 0.04], [0.05, 0.2], [-0.05, 0.2]]); fillStroke(ctx, 'rgba(200,230,255,0.55)', 0.02);
+    path(ctx, [[-0.06, 0.19], [0.06, 0.19], [0.05, 0.26], [-0.05, 0.26]]); fillStroke(ctx, '#a0702a', 0.015);
+    ell(ctx, -0.06, -0.06, 0.03, 0.05); ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fill();
+    for (const [x, y, r] of [[0.03, -0.12, 0.02], [-0.04, -0.17, 0.015], [0.06, -0.2, 0.012]]) { ell(ctx, x, y, r, r); ctx.fillStyle = 'rgba(230,255,200,0.8)'; ctx.fill(); }
+  }) };
+  // the professor's grappling hook head (rope attaches at the LEFT)
+  P.hook = { w: 0.7, h: 0.6, tex: at(0.7, 0.6, (ctx) => {
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = O; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.moveTo(-0.32, 0); ctx.lineTo(0.05, 0); ctx.quadraticCurveTo(0.3, 0.0, 0.3, 0.16); ctx.quadraticCurveTo(0.3, 0.26, 0.16, 0.24); ctx.stroke();
+    ctx.strokeStyle = '#a8aeb6'; ctx.lineWidth = 0.05; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.moveTo(-0.3, 0.01); ctx.lineTo(0.05, 0.01); ctx.stroke();
+    path(ctx, [[0.18, 0.2], [0.1, 0.24], [0.17, 0.27]]); fillStroke(ctx, '#d8dce2', 0.015);
   }) };
   return P;
 }

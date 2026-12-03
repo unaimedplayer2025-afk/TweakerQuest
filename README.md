@@ -20,7 +20,7 @@ A side-scrolling action platformer in the browser (Three.js). You play a one-eye
 - **Brine** soaks up part of every hit, but after 4 hits in a row it bucks you off and runs. Defeat 4 enemies to call it back. Its grit regrows one point every 8 seconds
 - The **slime meter** fills as you land hits and defeat enemies
 - Each stage has a **checkpoint lantern** halfway, and a **boss** guarding the exit:
-  1. Storm Harbor: **Itsy Bitsy 3000**, a giant black spider
+  1. Storm Harbor: **Professor Hazzard**, a wild-haired lab scientist in a yellow hazmat suit
   2. Launch Pad: **Clawmando**, a commando cyborg cat
   3. The Crystal Deep: **Santa Claws 9000**, a towering cyborg Santa
   4. High Orbit: **Sir Shields-a-Lot**, a giant rusted orb mech
@@ -54,6 +54,15 @@ Tests: `npm i playwright-core && node tools/play-tests.js` (needs Chrome at `/us
 ## Music
 
 Gameplay music: "The Basement Ritual" (cropped) by groaudet. It loops during stages, starts on your first key press or click, and M or the speaker button mutes it.
+
+## Professor Hazzard
+The first boss: a wild-haired scientist in a yellow hazmat suit, blackout goggles, a malfunctioning chest gadget and a big steel hook. Safety third.
+- **Grappling hook:** flings the hook at you and yanks you in ("COME HERE, SPECIMEN!").
+- **Goo flasks:** lobs three flasks that shatter into puddles of toxic goo. Don't stand in them.
+- **Time skip:** his chest gadget glitches, he flickers, reappears behind you, and calls down three lightning zaps. Watch for the blue marks on the ground.
+- **Lab experiments:** summons slimes, rats and Purple Peepers to help. They fizzle out when he goes down.
+
+(Itsy Bitsy 3000 is benched for now and stays in the code.)
 
 ## Santa Claws 9000
 

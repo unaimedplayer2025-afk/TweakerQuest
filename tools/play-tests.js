@@ -362,7 +362,7 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
   await bp.keyboard.press('Space'); await bp.waitForTimeout(300); await bp.keyboard.press('Space');
   await bp.waitForFunction(() => window.__dbg.snapshot().mode === 'play', null, { timeout: 8000 });
   const lineup = [
-    { stage: 0, name: 'Itsy Bitsy 3000' },
+    { stage: 0, name: 'Professor Hazzard', stats: 'profStats', moves: ['hook', 'flasks', 'glitch', 'minions'], intro: /PROFESSOR HAZZARD/ },
     { stage: 1, name: 'Clawmando', stats: 'catStats', moves: ['pills', 'pounce', 'hairball', 'laser'], intro: /CLAWMANDO/ },
     { stage: 2, name: 'Santa Claws 9000', stats: 'santaStats', moves: ['bombs', 'laser', 'slam', 'drones'], intro: /SANTA CLAWS/ },
     { stage: 3, name: 'Sir Shields-a-Lot', stats: 'mechStats', moves: ['beam', 'shield', 'stomp', 'volley'], intro: /SHIELDS-A-LOT/ },
