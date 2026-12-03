@@ -77,7 +77,7 @@ The Crystal Deep boss. A towering cyborg Santa with half his face torn down to a
 
 ## Clawmando
 
-The Launch Pad boss. A cyborg alley cat with a red headband pulled down over its eyes and a fish-pill launcher bolted to its back. It drops in from the sky, then cycles through:
+The Launch Pad boss. A three-legged cyborg alley cat (the fourth leg is a capped steel stump) with a red headband pulled down over its eyes and a fish-pill launcher bolted to its back. It drops in from the sky, then cycles through:
 
 - **Fish-pill spray**: a fan of fish-shaped pills fired at you
 - **Pounce**: crouches, leaps at you, and lands with ground shockwaves
