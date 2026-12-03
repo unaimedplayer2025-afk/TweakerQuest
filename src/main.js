@@ -468,6 +468,7 @@ function hud() {
 }
 
 function clearStage() {
+  dotBeams.length = 0;
   if (stageRoot) {
     scene.remove(stageRoot);
     stageRoot.traverse(o => {
@@ -896,6 +897,30 @@ function candyStripes() {
   candyTex.wrapS = THREE.RepeatWrapping; candyTex.repeat.set(12, 1);
   return candyTex;
 }
+// lasers fire as a stream of glowing dots that race outward along the line
+const dotBeams = [];
+function dotBeam(g, cols) {
+  const L = g.userData, n = cols.length;
+  const c = document.createElement('canvas'); c.width = 128 * n; c.height = 32; const x = c.getContext('2d');
+  cols.forEach((col, i) => {
+    const cx = 64 + i * 128, gr = x.createRadialGradient(cx, 16, 1, cx, 16, 16);
+    gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.35, col); gr.addColorStop(0.75, col + '88'); gr.addColorStop(1, col + '00');
+    x.fillStyle = gr; x.beginPath(); x.arc(cx, 16, 16, 0, Math.PI * 2); x.fill();
+  });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping;
+  const h = 0.5 * L.beam.scale.y, tile = 2.6 * h * n;
+  t.userData = { tile, g };
+  L.beam.material.map = t; L.beam.material.color.set(0xffffff); L.beam.material.opacity = 1; L.beam.material.needsUpdate = true;
+  L.glowM.material.visible = false;
+  dotBeams.push(t);
+}
+function updateDotBeams(dt) {
+  for (const t of dotBeams) {
+    const sx = Math.abs(t.userData.g.scale.x) || 1;
+    t.repeat.x = 24 * sx / t.userData.tile;
+    t.offset.x = (t.offset.x - dt * 22 / t.userData.tile) % 1000;
+  }
+}
 function makeLaser(e) {
   const g = new THREE.Group();
   const tell = new THREE.Mesh(new THREE.PlaneGeometry(24, 0.06), new THREE.MeshBasicMaterial({ color: 0xff2020, transparent: true, opacity: 0.6, depthWrite: false }));
@@ -998,7 +1023,7 @@ function updateHazards(dt) {
 const SANTA_MOVES = ['bombs', 'laser', 'slash', 'slam', 'drones'];
 function updateSanta(e, dt) {
   const toward = hero.x - e.x;
-  if (!e.laser) makeLaser(e);
+  if (!e.laser) { makeLaser(e); dotBeam(e.laser, ['#ff2a1a', '#fff4ee']); }
   // festive-horror intro the first time you get close
   if (!e.announced) {
     e.vx = 0;
@@ -1043,7 +1068,6 @@ function updateSanta(e, dt) {
       if (!firing) { L.tell.material.opacity = 0.3 + 0.6 * Math.abs(Math.sin(G.time * 25)); if (S.n === 0) { S.n = 1; Snd.charge(); popText(e.x, e.y + e.h, 'NAUGHTY.', '#ff4a3a'); } }
       else {
         if (S.n === 1) { S.n = 2; Snd.roar(); G.shake = Math.max(G.shake, 0.3); }
-        L.beam.material.map.offset.x -= dt * 6 * e.dir;
         L.glowM.material.opacity = 0.25 + Math.random() * 0.2;
         const ahead = (hero.x - e.x) * e.dir > 0;
         if (ahead && hero.y < by + 0.25 && hero.y + hero.h * 0.85 > by - 0.25) hurtHero(20, e.x);
@@ -1586,8 +1610,7 @@ function updateCat(e, dt) {
   if (!e.laser) {
     makeLaser(e);
     const L = e.laser.userData;
-    L.beam.material.map = null; L.beam.material.color.set(0xff2a1a); L.beam.material.needsUpdate = true;
-    L.beam.scale.y = 0.5;
+    L.beam.scale.y = 0.5; dotBeam(e.laser, ['#ff2a1a']);
   }
   const sc = e.h / 2.3;
   const head = () => ({ x: e.x + e.dir * 1.15 * sc, y: e.y + 1.5 * sc });
@@ -1698,8 +1721,7 @@ function updateMech(e, dt) {
   if (!e.laser) {
     makeLaser(e);
     const L = e.laser.userData;
-    L.beam.material.map = null; L.beam.material.color.set(0xff2414); L.beam.material.needsUpdate = true;
-    L.glowM.material.color.set(0xff1a0a); L.beam.scale.y = 0.8; L.glowM.scale.y = 1.1;
+    L.beam.scale.y = 0.8; dotBeam(e.laser, ['#ff2414']);
   }
   const sc = e.h / 3.35;
   const eye = () => ({ x: e.x + e.dir * 0.16 * sc, y: e.y + 2.3 * sc });
@@ -2386,8 +2408,7 @@ function peeperLaser(e, dt, toward, aggro, spdMul) {
   if (!e.zapL) {
     makeLaser(e); e.zapL = e.laser;
     const L = e.zapL.userData;
-    L.beam.material.map = null; L.beam.material.color.set(0xff1a10); L.beam.material.needsUpdate = true;
-    L.beam.scale.y = 0.34; L.glowM.scale.y = 0.55; L.glowM.material.color.set(0xff2010);
+    L.beam.scale.y = 0.75; dotBeam(e.zapL, ['#ff1a10']);
   }
   const L = e.zapL.userData;
   e.zapCd = (e.zapCd === undefined ? 0.8 + Math.random() * 1.6 : e.zapCd) - dt;
@@ -2411,7 +2432,6 @@ function peeperLaser(e, dt, toward, aggro, spdMul) {
   else {
     if (Z.n === 0) { Z.n = 1; Snd.zap(); G.peeperZaps = (G.peeperZaps || 0) + 1; }
     L.glowM.material.opacity = 0.3 + Math.random() * 0.25;
-    L.beam.scale.y = 0.28 + Math.random() * 0.12;
     const px = hero.x - ex, py = hero.y + hero.h * 0.45 - ey;
     const along = px * Math.cos(ang) + py * Math.sin(ang);
     const perp = Math.abs(-px * Math.sin(ang) + py * Math.cos(ang));
@@ -3035,7 +3055,7 @@ function step(dt) {
     updateDisc(dt);
     updateEnemies(dt);
     updateSlimes(dt);
-    updateHazards(dt);
+    updateHazards(dt); updateDotBeams(dt);
     updateDying(dt);
     updateWalrus(dt);
     checkAdvance();

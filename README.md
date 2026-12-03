@@ -93,8 +93,11 @@ The High Orbit boss (formerly Sir Shields-a-Lot). A hulking gunmetal war-mech bu
 - **Triple stomp**: three stomps, each sending shockwaves along the ground
 - **Lightning volley**: a fan of purple plasma orbs
 
+## Laser dots
+Every laser in the game (the Peeper's eye, Clawmando's headband, Santa's candy cane and Major Glare's eye) now fires as a rapid stream of glowing dots racing along the line instead of a solid beam. Santa's dots alternate red and white.
+
 ## Purple Peeper
-The hovering purple orb no longer carries anything. Instead it locks on with a blinking red aim line, then fires a red laser from its eye ("PEW PEW!"). Move off the line before it fires.
+The hovering purple orb no longer carries anything. Instead it locks on with a blinking red aim line, then fires a stream of red laser dots from its eye ("PEW PEW!"). Move off the line before it fires.
 
 ## The ROLEZ shield
 The orb robot's spinning bladed shield is now a luxury watch face from the totally real brand ROLEZ ("Oyster Slimepetual, Officially Rustified"). It has a fluted gold bezel, a sunburst green dial, gold hour markers, a date window, and a little gear crown. The hands keep real time: the seconds hand ticks, and all the hands whirl when you charge a throw. The bezel and blades spin while the dial stays upright, so you can check the time while it saws through things. The dial and the glowing ring around the shield double as your health gauge: green when healthy, amber below 60%, and a throbbing red below 30%. Each change pops up a warning ("ROLEZ: AMBER WARNING", "ROLEZ: RED ALERT!") and the shield pulses.
