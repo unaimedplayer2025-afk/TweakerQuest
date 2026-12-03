@@ -375,12 +375,15 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
     if (L.cutscene) {
       const shown = await bp.waitForFunction(() => document.getElementById('cutscene').classList.contains('on') && window.__dbg.snapshot().mode === 'cutscene', null, { timeout: 4000 }).then(() => true).catch(() => false);
       await bp.waitForTimeout(1200);
-      const playing = await bp.evaluate(() => { const v = document.getElementById('cutVid'); return { t: v.currentTime, err: v.error && v.error.code }; });
+      await bp.keyboard.press('KeyJ'); await bp.keyboard.press('Space'); await bp.mouse.click(640, 360);
+      await bp.waitForTimeout(300);
+      const still = await bp.evaluate(() => { const v = document.getElementById('cutVid'); return { mode: window.__dbg.snapshot().mode, t: v.currentTime, paused: v.paused }; });
       await bp.screenshot({ path: PATH.join(SHOT, 'cutscene.png') });
-      await bp.keyboard.press('KeyJ');
-      const back = await bp.waitForFunction(() => !document.getElementById('cutscene').classList.contains('on') && window.__dbg.snapshot().mode === 'play', null, { timeout: 2000 }).then(() => true).catch(() => false);
-      if (shown && back && playing.t > 0.3) pass('final boss cutscene plays and skips', 'video t=' + playing.t.toFixed(2));
-      else fail('final boss cutscene', JSON.stringify({ shown, back, playing }));
+      // fast-forward (the local test server can't seek) and let it end by itself
+      await bp.evaluate(() => { document.getElementById('cutVid').playbackRate = 16; });
+      const back = await bp.waitForFunction(() => !document.getElementById('cutscene').classList.contains('on') && window.__dbg.snapshot().mode === 'play', null, { timeout: 12000 }).then(() => true).catch(() => false);
+      if (shown && still.mode === 'cutscene' && still.t > 0.3 && !still.paused && back) pass('final boss cutscene: unskippable, plays to the end', 'video t=' + still.t.toFixed(2));
+      else fail('final boss cutscene', JSON.stringify({ shown, still, back }));
     }
     const intro = await bp.waitForFunction((re) => new RegExp(re).test(document.getElementById('msg').textContent), L.intro.source, { timeout: 4000 }).then(() => true).catch(() => false);
     const all = await bp.waitForFunction(([k, m]) => { const s = window.__dbg.G[k]; return m.every(x => s[x]); }, [L.stats, L.moves], { timeout: 26000 }).then(() => true).catch(() => false);

@@ -1290,38 +1290,52 @@ function updateGolemHazard(h, dt) {
   }
   return true;
 }
-// the pre-fight cutscene: full-screen video over the paused game, skippable with any key or a tap
+// the pre-fight cutscene: full-screen video over the paused game. It can't be skipped: it plays to the end
+// every time the final boss fight starts. If the browser blocks autoplay, a big TAP TO PLAY button appears.
 const CUTSCENE_SRC = 'video/boss-cutscene.mp4';
 function playCutscene(done) {
-  const box = document.getElementById('cutscene'), v = document.getElementById('cutVid');
+  const box = document.getElementById('cutscene'), v = document.getElementById('cutVid'), tap = document.getElementById('cutTap');
   const prev = G.mode; G.mode = 'cutscene'; G.cutsceneShown = (G.cutsceneShown || 0) + 1;
   Snd.quiet = true; clearInput();
-  let finished = false;
+  let finished = false, lastT = -1, stuck = 0;
   const finish = () => {
     if (finished) return; finished = true;
-    v.pause(); box.classList.remove('on');
-    removeEventListener('keydown', onKey, true); box.removeEventListener('pointerdown', finish);
+    clearInterval(watch);
+    v.pause(); box.classList.remove('on'); tap.classList.remove('on');
+    removeEventListener('keydown', onKey, true); box.removeEventListener('pointerdown', onTap);
     Snd.quiet = false; clearInput();
     if (G.mode === 'cutscene') G.mode = prev;
     done();
   };
-  const onKey = (ev) => { if (ev.code === 'KeyM') return; ev.preventDefault(); ev.stopImmediatePropagation(); finish(); };
-  addEventListener('keydown', onKey, true); box.addEventListener('pointerdown', finish);
-  v.onended = finish; v.onerror = finish;
-  if (!v.src) v.src = CUTSCENE_SRC;
-  v.currentTime = 0; v.muted = Snd.muted;
+  const tryPlay = () => {
+    v.muted = Snd.muted;
+    const p = v.play();
+    if (p && p.then) p.then(() => tap.classList.remove('on')).catch(() => tap.classList.add('on'));
+  };
+  // keys are swallowed (no skipping); a tap only starts playback when the browser blocked it
+  const onKey = (ev) => { if (ev.code === 'KeyM') return; ev.preventDefault(); ev.stopImmediatePropagation(); if (v.paused) tryPlay(); };
+  const onTap = (ev) => { ev.preventDefault(); if (v.paused) tryPlay(); };
+  addEventListener('keydown', onKey, true); box.addEventListener('pointerdown', onTap);
+  v.onended = finish;
+  v.onerror = finish; // a missing or broken video must never trap the player
+  // safety net: if playback stalls (no progress for 25 s while it should be playing), carry on
+  const watch = setInterval(() => {
+    if (v.paused) { stuck = 0; return; }
+    if (v.currentTime === lastT) { stuck += 0.5; if (stuck >= 25) finish(); } else { stuck = 0; lastT = v.currentTime; }
+  }, 500);
+  if (!v.src || !v.src.includes(CUTSCENE_SRC.slice(-40))) v.src = CUTSCENE_SRC;
+  try { v.currentTime = 0; } catch (e) { /* not loaded yet */ }
   box.classList.add('on');
-  const p = v.play();
-  if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(finish); });
-  G.cutsceneSkip = finish;
+  tryPlay();
+  G.cutsceneFinish = finish; // test hook only
 }
 function updateGolem(e, dt) {
   const toward = hero.x - e.x, u = golemU(e);
   e.pose = -1; e.chestOpen = false;
   if (!e.announced) {
     e.vx = 0;
-    if (Math.abs(toward) < 16 && !hero.dead && !G.seenCutscene && !G.noCutscene) {
-      G.seenCutscene = true;
+    if (Math.abs(toward) < 16 && !hero.dead && !e.cutDone && !G.noCutscene) {
+      e.cutDone = true;
       playCutscene(() => {});
     } else if (Math.abs(toward) < 16 && !hero.dead && G.mode === 'play') {
       e.announced = true; e.st = { mode: 'intro', t: 3.6, i: 0, n: 0 };
@@ -2457,16 +2471,16 @@ function updateIntro(dt) {
   }
 }
 
-function startGame() {
+function startGame(stage = 0) {
   Snd.start();
   Snd.setScene('game');
   document.getElementById('title').style.display = 'none';
   document.getElementById('end').style.display = 'none';
   G.gold = 0; G.valor = 0; G.win = false;
-  G.score = 0; G.seenCutscene = false; G.lives = 3; G.nextLife = 20000; G.slime = 0;
-  loadStage(0, true);
-  G.mode = 'intro';
-  startIntro();
+  G.score = 0; G.lives = 3; G.nextLife = 20000; G.slime = 0;
+  loadStage(stage, true);
+  if (stage > 0) { beginPlay(); showMsg(STAGES[stage].name, STAGES[stage].sub, 2); }
+  else { G.mode = 'intro'; startIntro(); }
 }
 
 function retryOrAdvance() {
@@ -2527,7 +2541,7 @@ function bindInput() {
   addEventListener('mousedown', (e) => {
     if (Date.now() - lastTouch < 900) return; // ignore the mouse event a phone fires after a tap
     Snd.start();
-    if (G.mode !== 'play') { if (e.button === 0) retryOrAdvance(); return; }
+    if (G.mode !== 'play') { if (e.button === 0 && !(e.target.closest && (e.target.closest('#levels') || e.target.closest('#cutscene')))) retryOrAdvance(); return; }
     if (e.button === 0) { input.throwPressed = true; input.throw = true; }
     if (e.button === 2) { input.attackPressed = true; input.attack = true; }
   });
@@ -2540,9 +2554,13 @@ function bindInput() {
     document.body.classList.add('touchy');
     Snd.start();
     const t = e.target;
-    if (G.mode !== 'play' && !(t.closest && (t.closest('#touch') || t.closest('#mute') || t.closest('#playBtn')))) retryOrAdvance();
+    if (G.mode !== 'play' && !(t.closest && (t.closest('#touch') || t.closest('#mute') || t.closest('#playBtn') || t.closest('#levels') || t.closest('#cutscene')))) retryOrAdvance();
   }, { passive: true });
   document.getElementById('playBtn').addEventListener('click', (e) => { e.stopPropagation(); Snd.start(); startGame(); });
+  document.querySelectorAll('#levels button').forEach((b) => {
+    const go = (e) => { e.preventDefault(); e.stopPropagation(); Snd.start(); startGame(+b.dataset.l); };
+    b.addEventListener('click', go); b.addEventListener('touchend', go);
+  });
   document.getElementById('mute').addEventListener('click', (e) => {
     e.stopPropagation();
     Snd.start();
