@@ -47,13 +47,19 @@ function billboard(tex, w, h) {
 
 // The robot's weapon: a luxury "ROLEZ" watch face ringed with hooked blades, thrown out on a chain and reeled back in.
 // The fluted gold bezel and the blades spin; the dial stays upright so you can read the time while it saws through things.
-function watchDialTexture() {
+// the dial colour shows the hero's health: green (healthy), amber (hurt), red (critical)
+const DIAL_PAL = {
+  green: ['#3f8a55', '#1d5232', '#0a2414'],
+  amber: ['#f0c844', '#b08410', '#3a2a04'],
+  red: ['#f05040', '#9a1812', '#2a0404'],
+};
+function watchDialTexture(pal = DIAL_PAL.green) {
   const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
   const x = c.getContext('2d'), m = S / 2;
   x.translate(m, m);
   // sunburst green dial
   const g = x.createRadialGradient(-40, -60, 10, 0, 0, m);
-  g.addColorStop(0, '#3f8a55'); g.addColorStop(0.55, '#1d5232'); g.addColorStop(1, '#0a2414');
+  g.addColorStop(0, pal[0]); g.addColorStop(0.55, pal[1]); g.addColorStop(1, pal[2]);
   x.fillStyle = g; x.beginPath(); x.arc(0, 0, m, 0, Math.PI * 2); x.fill();
   for (let i = 0; i < 180; i++) { x.rotate(Math.PI / 90); x.strokeStyle = i % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)'; x.lineWidth = 3; x.beginPath(); x.moveTo(0, 20); x.lineTo(0, m); x.stroke(); }
   // minute track
@@ -79,7 +85,7 @@ function watchDialTexture() {
   x.save(); x.translate(0, -m + 150); x.fillStyle = gold; x.strokeStyle = '#3a2a08'; x.lineWidth = 2;
   x.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, r = i % 2 ? 15 : 21; x.lineTo(Math.cos(a) * r, Math.sin(a) * r + 6); } x.closePath(); x.fill(); x.stroke();
   x.beginPath(); x.moveTo(-26, -6); for (let i = 0; i < 5; i++) { x.lineTo(-26 + i * 13, -30 - (i % 2 ? -10 : 0)); x.lineTo(-20 + i * 13, -8); } x.lineTo(26, -6); x.closePath(); x.fill(); x.stroke();
-  x.fillStyle = '#1d5232'; x.beginPath(); x.arc(0, 6, 7, 0, Math.PI * 2); x.fill();
+  x.fillStyle = pal[1]; x.beginPath(); x.arc(0, 6, 7, 0, Math.PI * 2); x.fill();
   x.restore();
   x.fillStyle = '#f2e6c0'; x.font = 'bold 44px Georgia, serif'; x.fillText('ROLEZ', 0, -m + 205);
   x.font = 'italic 20px Georgia, serif'; x.fillText('Oyster Slimepetual', 0, -m + 238);
@@ -94,7 +100,8 @@ function buildDisc(scale = 1) {
   const gold = new THREE.MeshStandardMaterial({ color: 0xe0b44a, metalness: 0.95, roughness: 0.22, emissive: 0x3a2400, emissiveIntensity: 0.45 });
   const goldD = new THREE.MeshStandardMaterial({ color: 0xa07818, metalness: 0.95, roughness: 0.3, emissive: 0x241400, emissiveIntensity: 0.35 });
   // dial face (canvas-painted), facing the camera
-  const face = new THREE.Mesh(new THREE.CircleGeometry(0.3 * scale, 40), new THREE.MeshBasicMaterial({ map: watchDialTexture() }));
+  const dials = { green: watchDialTexture(DIAL_PAL.green), amber: watchDialTexture(DIAL_PAL.amber), red: watchDialTexture(DIAL_PAL.red) };
+  const face = new THREE.Mesh(new THREE.CircleGeometry(0.3 * scale, 40), new THREE.MeshBasicMaterial({ map: dials.green }));
   face.position.z = 0.03 * scale;
   // crystal glint
   const glint = new THREE.Mesh(new THREE.CircleGeometry(0.3 * scale, 40, 0.3, 0.9), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, depthWrite: false }));
@@ -148,6 +155,13 @@ function buildDisc(scale = 1) {
     secH.rotation.z = -(s / 60) * Math.PI * 2 - whirl * 4;
     minH.rotation.z = -(mi / 60) * Math.PI * 2 - whirl;
     hourH.rotation.z = -(h / 12) * Math.PI * 2 - whirl / 12;
+    // face colour follows health; critical health makes it throb
+    const f = typeof hero !== 'undefined' ? hero.hp / hero.maxHp : 1;
+    const tier = f > 0.6 ? 'green' : f > 0.3 ? 'amber' : 'red';
+    if (face.material.map !== dials[tier]) { face.material.map = dials[tier]; face.material.needsUpdate = true; }
+    const k = tier === 'red' ? 0.7 + 0.3 * Math.abs(Math.sin(performance.now() / 160)) : 1;
+    face.material.color.setScalar(k);
+    if (typeof G !== 'undefined') G.dialTier = tier;
   };
   g.userData.tick(0);
   return g;
@@ -1079,7 +1093,7 @@ function updateSanta(e, dt) {
 }
 
 // ---------- PROFESSOR HAZZARD: grappling hook, goo flasks, glitchy time-skip gadget, lab-experiment minions ----------
-const PROF_MOVES = ['hook', 'flasks', 'glitch', 'minions'];
+const PROF_MOVES = ['hook', 'chop', 'flasks', 'glitch', 'minions'];
 function profU(e) { return e.h / 3.18; } // world units per authoring unit
 function makeRope() {
   const g = new THREE.Group();
@@ -1157,7 +1171,7 @@ function updateProf(e, dt) {
       e.vx = Math.abs(toward) < 3 ? -e.dir * e.spd * 0.6 : e.dir * e.spd * rage;
       if (S.t <= 0) {
         S.mode = PROF_MOVES[S.i++ % PROF_MOVES.length]; S.n = 0; S.face = e.dir;
-        S.t = { hook: 1.6, flasks: 1.7, glitch: 2.0, minions: 1.2 }[S.mode];
+        S.t = { hook: 1.6, chop: 1.6, flasks: 1.7, glitch: 2.0, minions: 1.2 }[S.mode];
         G.profStats[S.mode] = (G.profStats[S.mode] || 0) + 1;
       }
     } else if (S.mode === 'hook') {
@@ -1183,6 +1197,28 @@ function updateProf(e, dt) {
         }
       }
       if (S.t <= 0) { S.mode = 'walk'; S.t = 1.6; S.caught = false; }
+    } else if (S.mode === 'chop') {
+      // steps in with the bloody hook raised overhead, then hacks it straight down in front of him
+      const el = 1.6 - S.t;
+      if (el < 0.65) {
+        e.dir = S.face = Math.sign(toward) || e.dir; e.pose = 4;
+        e.vx = Math.abs(toward) > 2.2 ? e.dir * 4.2 : 0;
+        if (S.n === 0) { S.n = 1; say(e, pick(['HOLD STILL, SPECIMEN!', 'THIS WON\'T HURT. MUCH.', 'TIME FOR A BIOPSY!']), 1.2); Snd.charge(); }
+        const k = 0.6 + 0.4 * Math.abs(Math.sin(G.time * 22)); e.mesh.material.color.setRGB(1, k, k);
+      } else {
+        e.vx = 0; e.dir = S.face; e.pose = el < 1.25 ? 5 : -1;
+        if (S.n === 1) {
+          S.n = 2; Snd.land(); Snd.bonk(); G.shake = Math.max(G.shake, 0.35);
+          const gx = e.x + e.dir * 1.05 * u;
+          burst(gx, 0.15, 14, 6, [0.75, 0.05, 0.05]); burst(gx, 0.15, 8, 5, [0.9, 0.9, 0.95]);
+          const near = (hero.x - e.x) * e.dir;
+          if (near > -0.2 && near < 1.55 * u + hero.w * 0.5 && hero.y < e.y + 1.6 * u) {
+            hurtHero(16, e.x); hero.vx = e.dir * 9; hero.vy = Math.max(hero.vy, 5);
+            popText(hero.x, hero.y + hero.h + 0.6, 'CHOP!', '#ff3a2a', true);
+          }
+        }
+      }
+      if (S.t <= 0) { S.mode = 'walk'; S.t = 1.6; e.pose = -1; }
     } else if (S.mode === 'flasks') {
       e.vx = 0; e.dir = Math.sign(toward) || e.dir;
       if (S.n < 3 && S.t < 1.5 - S.n * 0.4) { throwFlask(e, hero.x + (S.n - 1) * 1.8 + hero.vx * 0.3); S.n++; if (S.n === 1) say(e, 'TASTE-TEST TIME!', 1.2); }
@@ -1219,9 +1255,12 @@ function updateProf(e, dt) {
       }
       if (S.t <= 0) { S.mode = 'walk'; S.t = 2.0; }
     }
-    if (S.mode !== 'intro') e.mesh.material.color.setRGB(1, e.hurtT > 0 ? 0.45 : 1, e.hurtT > 0 ? 0.45 : 1);
+    if (S.mode !== 'intro' && S.mode !== 'chop') e.mesh.material.color.setRGB(1, e.hurtT > 0 ? 0.45 : 1, e.hurtT > 0 ? 0.45 : 1);
+    if (S.mode !== 'chop') e.pose = -1;
   }
   bossBody(e, dt);
+  const fr = FRAMES[KINDS[e.kind].file];
+  if (fr) e.mesh.material.map = fr[e.pose >= 0 ? e.pose : Math.floor(e.anim || 0) % 4];
 }
 
 // ---------- DOOMSLAB (final boss): blade-stab ground shock, spider-bot swarm, falling slabs, low blade sweep ----------
@@ -2132,7 +2171,7 @@ const pick = (a) => a[(Math.random() * a.length) | 0];
 const WEAPON = {
   rat: 'wrench', 'fat-rat': 'wrench', crab: 'wrench',
   snake: 'plunger', slime: 'plunger', 'pink-drake': 'plunger', serpents: 'plunger',
-  beetle: 'cake', bug: 'cake', demon: 'cake', eyeball: 'cake', plant: 'cake', 'green-drake': 'cake', horror: 'cake',
+  beetle: 'cake', bug: 'cake', demon: 'cake', plant: 'cake', 'green-drake': 'cake', horror: 'cake',
   spider: 'chicken', insectoid: 'chicken', lizard: 'chicken',
 };
 const TAUNTS = {
@@ -2331,8 +2370,50 @@ function updateDying(dt) {
   }
 }
 
+// Purple Peeper: locks on with a blinking red aim line, then fires a red laser from its eye
+const PEW = ['PEW PEW!', 'EYE-BEAM!', 'I SEE YOU', 'say cheese!', 'laser eyes, baby'];
+function peeperLaser(e, dt, toward, aggro, spdMul) {
+  if (!e.zapL) {
+    makeLaser(e); e.zapL = e.laser;
+    const L = e.zapL.userData;
+    L.beam.material.map = null; L.beam.material.color.set(0xff1a10); L.beam.material.needsUpdate = true;
+    L.beam.scale.y = 0.34; L.glowM.scale.y = 0.55; L.glowM.material.color.set(0xff2010);
+  }
+  const L = e.zapL.userData;
+  e.zapCd = (e.zapCd === undefined ? 0.8 + Math.random() * 1.6 : e.zapCd) - dt;
+  if (!e.zap) {
+    const d = Math.abs(toward);
+    if (!(aggro && !e.gag && e.zapCd <= 0 && d > 1.4 && d < 9.5 && !hero.dead && G.mode === 'play')) return spdMul;
+    e.zap = { t: 1.3, n: 0 }; e.dir = Math.sign(toward) || e.dir; Snd.charge();
+    if (Math.random() < 0.45) say(e, pick(PEW), 1.2, '#c01a10');
+  }
+  const Z = e.zap; Z.t -= dt;
+  const ex = e.x + e.dir * e.w * 0.17, ey = e.y + e.h * 0.56;
+  if (Z.t > 0.5) { Z.tx = hero.x; Z.ty = hero.y + hero.h * 0.45; e.dir = Math.sign(Z.tx - e.x) || e.dir; } // tracks, then locks
+  const ang = Math.atan2(Z.ty - ey, Z.tx - ex);
+  // stop the beam where it meets the ground
+  const len = Math.sin(ang) < -0.01 ? Math.min(24, (ey - 0.05) / -Math.sin(ang)) : 24;
+  e.zapL.position.set(ex, ey, 0.45); e.zapL.rotation.z = ang; e.zapL.scale.x = len / 24; e.zapL.visible = true;
+  const firing = Z.t < 0.42;
+  L.tell.visible = !firing; L.beam.visible = L.glowM.visible = firing;
+  e.mesh.material.color.setRGB(1, firing ? 0.75 : 1, firing ? 0.75 : 1);
+  if (!firing) L.tell.material.opacity = 0.3 + 0.6 * Math.abs(Math.sin(G.time * 25));
+  else {
+    if (Z.n === 0) { Z.n = 1; Snd.zap(); G.peeperZaps = (G.peeperZaps || 0) + 1; }
+    L.glowM.material.opacity = 0.3 + Math.random() * 0.25;
+    L.beam.scale.y = 0.28 + Math.random() * 0.12;
+    const px = hero.x - ex, py = hero.y + hero.h * 0.45 - ey;
+    const along = px * Math.cos(ang) + py * Math.sin(ang);
+    const perp = Math.abs(-px * Math.sin(ang) + py * Math.cos(ang));
+    if (along > 0 && along < len && perp < 0.2 + hero.h * 0.33) hurtHero(e.dmg, e.x);
+    if (len < 24 && Math.random() < 0.5) burst(ex + Math.cos(ang) * len, 0.1, 2, 2.5, [1, 0.25, 0.15]);
+  }
+  if (Z.t <= 0) { e.zap = null; e.zapCd = 2.4 + Math.random() * 1.8; e.zapL.visible = false; }
+  return 0;
+}
 function updateEnemies(dt) {
   for (const e of G.enemies) {
+    if (e.zapL && (e.dead || e.kbT > 0)) { e.zapL.visible = false; e.zap = null; }
     if (e.dead) continue;
     e.hurtT = Math.max(0, e.hurtT - dt);
     e.mesh.material.color.setRGB(1, e.hurtT > 0 ? 0.45 : 1, e.hurtT > 0 ? 0.45 : 1);
@@ -2352,6 +2433,7 @@ function updateEnemies(dt) {
     const aggro = Math.abs(toward) < (e.boss ? 18 : 11);
     let spdMul = 1;
     if (!e.boss) spdMul = enemyAntics(e, dt, toward, aggro);
+    if (e.kind === 'eyeball') spdMul = peeperLaser(e, dt, toward, aggro, spdMul);
     const gagging = !!e.gag;
     if (e.mini) {
       if (!e.announced && Math.abs(toward) < 13 && !hero.dead) {

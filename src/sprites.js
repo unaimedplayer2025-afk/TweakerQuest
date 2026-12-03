@@ -83,7 +83,7 @@ const ORB_PAL = {
 };
 // pose: 0 idle, 1 breathe, 2 attack (near claw thrust forward), 3 hit
 // legs: 'seat' (straddling a saddle), 'stand' (stride -1..1), 'hang' (dangling while hovering)
-function drawOrbBot(ctx, { pose = 0, legs = 'stand', stride = 0, pal = ORB_PAL.green, seed = 7, R = 0.28 } = {}) {
+function drawOrbBot(ctx, { pose = 0, legs = 'stand', stride = 0, pal = ORB_PAL.green, seed = 7, R = 0.28, arms = true } = {}) {
   const hit = pose === 3, br = pose === 1 ? 0.01 : 0;
   const cy = (legs === 'seat' ? 0.7 : 0.74) + br;
   const cx = 0.02;
@@ -119,12 +119,14 @@ function drawOrbBot(ctx, { pose = 0, legs = 'stand', stride = 0, pal = ORB_PAL.g
     const s = stride * 0.03;
     leg([cx - 0.08, cy - R * 0.85], [cx - 0.13, cy - R - 0.12 + s], [cx - 0.1, cy - R - 0.27 + s], pal.metalD, 0.022);
   }
+  if (arms) {
   const farArm = hit ? [[cx - R * 0.95, cy - 0.02], [cx - R - 0.1, cy + 0.12], [cx - R - 0.08, cy + 0.26]] : [[cx - R * 0.95, cy - 0.02], [cx - R - 0.08, cy - 0.17], [cx - R - 0.03, cy - 0.33 + br]];
   strut(farArm.slice(0, 2), 0.024, pal.metalD); strut(farArm.slice(1), 0.03, pal.metalD);
   joint(farArm[1][0], farArm[1][1], 0.025, pal.metalD);
   claw(farArm[2][0], farArm[2][1], hit ? 1.6 : -1.5, 0.5, pal.metalD);
   // shoulder socket (far side)
   ell(ctx, cx - R * 0.96, cy - 0.01, 0.045, 0.06); ctx.fillStyle = O2; ctx.fill();
+  }
   // ---- the orb ----
   ell(ctx, cx, cy, R, R); ctx.fillStyle = O2; ctx.fill();
   ell(ctx, cx, cy, R - 0.012, R - 0.012);
@@ -175,6 +177,7 @@ function drawOrbBot(ctx, { pose = 0, legs = 'stand', stride = 0, pal = ORB_PAL.g
     glow(ctx, lx, ey, lr * 4, '255,170,60', 0.8);
     ell(ctx, lx, ey, lr, lr); ctx.fillStyle = rad(ctx, lx - lr * 0.3, ey + lr * 0.3, lr, [[0, '#fff0c0'], [0.5, '#ffb040'], [1, '#a05010']]); ctx.fill();
   }
+  if (arms) {
   // near shoulder socket + arm
   ell(ctx, cx + R * 0.93, cy - 0.03, 0.05, 0.065); ctx.fillStyle = O2; ctx.fill();
   joint(cx + R * 0.95, cy - 0.03, 0.04, pal.metal);
@@ -188,6 +191,7 @@ function drawOrbBot(ctx, { pose = 0, legs = 'stand', stride = 0, pal = ORB_PAL.g
   ell(ctx, fm[0], fm[1], 0.022, 0.022); ctx.fillStyle = '#7a6a52'; ctx.fill();
   joint(nearArm[1][0], nearArm[1][1], 0.028, pal.metal);
   claw(nearArm[2][0], nearArm[2][1], pose === 2 ? 0 : hit ? 1.6 : -1.5, pose === 2 ? 0.75 : 0.5, pal.metal);
+  }
   // near leg
   if (legs === 'stand') {
     const s = stride * 0.07;
@@ -253,26 +257,46 @@ function drawMount(ctx, p, f, mode = 'walk') {
   if (!air) { ell(ctx, 0.2, 0.03, 0.9, 0.05); ctx.fillStyle = 'rgba(93,255,58,0.18)'; ctx.fill(); }
   // hind flippers (fanned, trailing)
   ctx.save(); ctx.translate(-0.98, 0.16 + lift * 0.5); ctx.rotate(air ? 0.35 : -0.1 + g * 0.12);
-  path(ctx, [[0.1, 0.06], [-0.18, 0.12, -0.32, 0.02], [-0.3, -0.04], [-0.36, -0.1], [-0.1, -0.12, 0.1, -0.04]]); fillStroke(ctx, '#17180f');
+  ctx.beginPath(); ctx.moveTo(0.1, 0.06); ctx.bezierCurveTo(-0.08, 0.16, -0.3, 0.12, -0.38, 0.02); ctx.bezierCurveTo(-0.42, -0.06, -0.36, -0.14, -0.26, -0.12); ctx.bezierCurveTo(-0.12, -0.12, 0.04, -0.08, 0.1, -0.03); ctx.closePath(); fillStroke(ctx, '#17180f');
   ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.012; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(0.05, 0); ctx.lineTo(-0.28, 0.06 - i * 0.07); ctx.stroke(); }
   ctx.restore();
   // far front flipper
   if (!air) {
     const s = -g * 0.12;
-    path(ctx, [[0.32, 0.5], [0.3 + s, 0.25], [0.24 + s, 0.04 + Math.max(0, -g) * 0.05], [0.52 + s, 0.0 + Math.max(0, -g) * 0.05], [0.5 + s, 0.1], [0.46, 0.5]]); fillStroke(ctx, '#0f100a');
+    const u = Math.max(0, -g) * 0.05;
+    ctx.beginPath(); ctx.moveTo(0.3, 0.5); ctx.bezierCurveTo(0.26 + s, 0.34, 0.24 + s, 0.16, 0.24 + s, 0.07 + u); ctx.bezierCurveTo(0.26 + s, 0.0 + u, 0.5 + s, -0.01 + u, 0.55 + s, 0.04 + u); ctx.bezierCurveTo(0.58 + s, 0.1 + u, 0.5 + s, 0.16, 0.5 + s * 0.6, 0.26); ctx.bezierCurveTo(0.48, 0.38, 0.48, 0.46, 0.47, 0.5); ctx.closePath(); fillStroke(ctx, '#0f100a');
   }
-  // body
+  // body: a plump, rounded blubber blob with a sagging belly (no hard corners)
   ctx.save(); ctx.translate(0, lift); ctx.scale(1, hurt ? 0.94 : 1 + g * 0.02);
-  path(ctx, [[-1.0, 0.12], [-0.9, 0.36, -0.62, 0.62], [-0.3, 0.9, 0.1, 0.97], [0.42, 1.04, 0.62, 1.04], [0.9, 0.9, 0.86, 0.5], [0.8, 0.16, 0.5, 0.1], [-0.3, 0.04, -1.0, 0.12]]);
-  fillStroke(ctx, hide(-0.2, 1.0, 0.0, 0.08));
+  const blob = () => {
+    ctx.beginPath(); ctx.moveTo(-0.98, 0.2);
+    ctx.bezierCurveTo(-1.02, 0.42, -0.86, 0.66, -0.56, 0.82);   // round rump
+    ctx.bezierCurveTo(-0.28, 0.97, 0.12, 1.06, 0.46, 1.07);     // back hump
+    ctx.bezierCurveTo(0.8, 1.08, 0.98, 0.86, 0.95, 0.56);       // shoulders into a fat neck roll
+    ctx.bezierCurveTo(0.93, 0.26, 0.78, 0.08, 0.52, 0.06);      // chest
+    ctx.bezierCurveTo(0.2, 0.0, -0.2, -0.02, -0.5, 0.04);       // belly sags to the ground
+    ctx.bezierCurveTo(-0.76, 0.08, -0.92, 0.1, -0.98, 0.2);
+    ctx.closePath();
+  };
+  blob();
+  fillStroke(ctx, rad(ctx, -0.05, 0.86, 1.15, [[0, '#5e5a40'], [0.35, '#3a3826'], [0.7, '#1c1c10'], [1, '#14140b']]));
+  // soft belly underside: lighter, wet, with a toxic tint
+  ctx.save(); blob(); ctx.clip();
+  ell(ctx, -0.05, 0.08, 0.92, 0.2); ctx.fillStyle = 'rgba(70,90,40,0.35)'; ctx.fill();
+  // volume: a dark core shadow low on the flank and a broad highlight on the hump
+  ell(ctx, 0.0, 0.3, 0.8, 0.22); ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fill();
+  ell(ctx, -0.05, 0.88, 0.6, 0.14); ctx.fillStyle = 'rgba(200,210,160,0.08)'; ctx.fill();
+  ctx.restore();
   // blubber folds / wrinkles
   ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 0.016;
-  [[-0.55, 0.78, -0.62, 0.3], [-0.28, 0.92, -0.34, 0.18], [0.0, 0.96, -0.04, 0.14], [0.3, 0.96, 0.28, 0.18]].forEach(([x0, y0, x1, y1]) => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2 - 0.06, (y0 + y1) / 2, x1, y1); ctx.stroke(); });
+  ctx.save(); blob(); ctx.clip();
+  [[-0.6, 0.8, -0.66, 0.14], [-0.3, 0.95, -0.36, 0.04], [0.02, 1.02, -0.02, 0.0], [0.34, 1.05, 0.3, 0.03], [0.66, 1.02, 0.68, 0.08]].forEach(([x0, y0, x1, y1]) => { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2 - 0.14, (y0 + y1) / 2, x1, y1); ctx.stroke(); });
+  ctx.restore();
   ctx.strokeStyle = 'rgba(120,130,90,0.25)'; ctx.lineWidth = 0.01;
   for (let i = 0; i < 18; i++) { const x = -0.8 + (i * 0.37) % 1.5, y = 0.3 + ((i * 0.23) % 0.6); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 0.05, y + 0.012); ctx.stroke(); }
   shine(ctx, -0.15, 0.9, 0.42, 0.05, 0.1, 0.04);
   // toxic rim light along the belly
-  ctx.save(); path(ctx, [[-1.0, 0.12], [-0.9, 0.36, -0.62, 0.62], [-0.3, 0.9, 0.1, 0.97], [0.42, 1.04, 0.62, 1.04], [0.9, 0.9, 0.86, 0.5], [0.8, 0.16, 0.5, 0.1], [-0.3, 0.04, -1.0, 0.12]]); ctx.clip();
+  ctx.save(); blob(); ctx.clip();
   ell(ctx, -0.1, 0.06, 0.95, 0.14); ctx.fillStyle = 'rgba(93,255,58,0.22)'; ctx.fill(); ctx.restore();
   // chains wrapped around the body
   chainLinks(ctx, [[-0.4, 0.82], [-0.3, 0.4, -0.1, 0.07]], 0.045);
@@ -287,13 +311,15 @@ function drawMount(ctx, p, f, mode = 'walk') {
   ell(ctx, 0, -0.03, 0.012, 0.016); ctx.fillStyle = '#0a0806'; ctx.fill(); ctx.fillRect(-0.004, -0.06, 0.008, 0.03);
   ctx.restore();
   // wet sheen streaks from the rain
-  ctx.save(); path(ctx, [[-1.0, 0.12], [-0.9, 0.36, -0.62, 0.62], [-0.3, 0.9, 0.1, 0.97], [0.42, 1.04, 0.62, 1.04], [0.9, 0.9, 0.86, 0.5], [0.8, 0.16, 0.5, 0.1], [-0.3, 0.04, -1.0, 0.12]]); ctx.clip();
+  ctx.save(); blob(); ctx.clip();
   ctx.strokeStyle = 'rgba(200,230,200,0.22)'; ctx.lineWidth = 0.014; ctx.lineCap = 'round';
   [[-0.7, 0.62, -0.45, 0.82], [-0.35, 0.86, -0.05, 0.95], [0.05, 0.93, 0.3, 1.0], [-0.85, 0.36, -0.75, 0.5]].forEach(([a, b, c, d]) => { ctx.beginPath(); ctx.moveTo(a, b); ctx.quadraticCurveTo((a + c) / 2, (b + d) / 2 + 0.04, c, d); ctx.stroke(); });
   ctx.lineCap = 'butt'; ctx.restore();
   // saddle strapped on the back
-  path(ctx, [[-0.02, 0.98], [0.02, 1.07], [0.3, 1.07], [0.34, 0.98], [0.28, 0.92], [0.02, 0.92]]); fillStroke(ctx, lin(ctx, 0, 1.07, 0, 0.92, [[0, '#4a3a2a'], [1, '#22180f']]));
-  rivets(ctx, [[0.04, 0.98], [0.3, 0.98]], 0.02, '#9aa0a8');
+  ctx.beginPath(); ctx.moveTo(-0.04, 1.0); ctx.bezierCurveTo(-0.02, 1.13, 0.12, 1.1, 0.17, 1.08); ctx.bezierCurveTo(0.24, 1.1, 0.36, 1.14, 0.38, 1.03); ctx.bezierCurveTo(0.36, 0.96, 0.02, 0.94, -0.04, 1.0); ctx.closePath();
+  fillStroke(ctx, lin(ctx, 0, 1.12, 0, 0.95, [[0, '#5a4632'], [1, '#22180f']]));
+  ctx.strokeStyle = 'rgba(255,230,190,0.18)'; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.moveTo(0.02, 1.07); ctx.quadraticCurveTo(0.12, 1.1, 0.16, 1.07); ctx.stroke();
+  rivets(ctx, [[0.03, 1.0], [0.32, 1.01]], 0.02, '#9aa0a8');
   // slime oozing from under the chains
   drip(ctx, -0.25, 0.14, 0.06 + (f % 2) * 0.03); drip(ctx, 0.18, 0.13, 0.08 + ((f + 1) % 2) * 0.03, 0.018);
   // head
@@ -334,8 +360,9 @@ function drawMount(ctx, p, f, mode = 'walk') {
   // near front flipper
   if (!air) {
     const s = g * 0.14, up = Math.max(0, g) * 0.06;
-    path(ctx, [[0.42, 0.62], [0.44 + s, 0.3], [0.36 + s, 0.04 + up], [0.66 + s, 0.0 + up], [0.64 + s, 0.12 + up], [0.62, 0.6]]); fillStroke(ctx, hide(0.5, 0.6, 0.5, 0.0));
-    ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.012; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(0.5 + s, 0.2); ctx.lineTo(0.42 + s + i * 0.09, 0.03 + up); ctx.stroke(); }
+    // fat, tapered flipper: wide at the shoulder, rounding into a broad paddle that splays forward
+    ctx.beginPath(); ctx.moveTo(0.3, 0.6); ctx.bezierCurveTo(0.26 + s * 0.5, 0.4, 0.3 + s, 0.2, 0.32 + s, 0.09 + up); ctx.bezierCurveTo(0.3 + s, 0.0 + up, 0.62 + s, -0.03 + up, 0.76 + s, 0.03 + up); ctx.bezierCurveTo(0.84 + s, 0.08 + up, 0.72 + s, 0.16 + up, 0.62 + s, 0.2 + up * 0.5); ctx.bezierCurveTo(0.6 + s * 0.5, 0.32, 0.72, 0.48, 0.66, 0.62); ctx.bezierCurveTo(0.56, 0.7, 0.36, 0.68, 0.3, 0.6); ctx.closePath(); fillStroke(ctx, rad(ctx, 0.42, 0.5, 0.6, [[0, '#4a4632'], [0.6, '#24231a'], [1, '#14140b']]));
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 0.012; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(0.46 + s, 0.22); ctx.quadraticCurveTo(0.48 + s + i * 0.08, 0.1 + up, 0.5 + s + i * 0.1, 0.03 + up); ctx.stroke(); }
     drip(ctx, 0.62 + s, 0.1 + up, 0.05, 0.014);
   }
   if (hurt) { ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = 'rgba(255,60,60,0.35)'; ctx.fillRect(-1.3, 0, 2.6, 1.8); }
@@ -440,7 +467,7 @@ E.beetle = (ctx, p) => {
   path(ctx, [[0.42, 0.36], [0.62, 0.42, 0.68, 0.6], [0.72, 0.84], [0.58, 0.62], [0.5, 0.62], [0.42, 0.56]]); fillStroke(ctx, '#3a2016');
   eye(ctx, 0.56, 0.5, 0.045);
 };
-// Peeper Orb: a hovering sphere bot with one big red eye
+// Peeper Orb: a hovering sphere bot with one big red eye (no arms: it fights with an eye laser)
 E.eyeball = (ctx, p) => {
   // a purple cousin of the hero, hovering on two thruster jets with its legs dangling
   const bob = sw(p, 0.03);
@@ -451,7 +478,7 @@ E.eyeball = (ctx, p) => {
     glow(ctx, jx, 0.38, 0.12, '190,110,255', 0.7);
   }
   ctx.scale(1.25, 1.25); ctx.translate(0, -0.08);
-  drawOrbBot(ctx, { pose: 0, legs: 'hang', stride: sw(p, 1), pal: ORB_PAL.purple, seed: 29 });
+  drawOrbBot(ctx, { pose: 0, legs: 'hang', stride: sw(p, 1), pal: ORB_PAL.purple, seed: 29, arms: false });
 };
 // Tin Tick: armored bug
 E.bug = (ctx, p) => {
@@ -1046,7 +1073,9 @@ E.prof = (ctx, p, f) => {
     ell(ctx, 0.03, 2.6, 0.13, 0.05); ctx.fillStyle = '#c89070'; ctx.fill(); // bald-ish crown
     ctx.restore(); }
   ctx.restore();
-  // near arm raised, gripping the steel hook
+  // near arm raised, gripping the steel hook (frame 4: wound up overhead, frame 5: chopped down forward)
+  ctx.save();
+  if (f === 4 || f === 5) { ctx.translate(0.4, 2.0); ctx.rotate(f === 4 ? 0.75 : -2.15); ctx.translate(-0.4, -2.0); }
   limb(ctx, [[0.4, 2.0], [0.62, 1.7], [0.56, 2.08]], 0.24, '#e0b818');
   // hook: wrapped grip, shaft up, big curve forward
   ctx.lineCap = 'round';
@@ -1060,6 +1089,14 @@ E.prof = (ctx, p, f) => {
   ell(ctx, 0.57, 2.05, 0.1, 0.09); fillStroke(ctx, rub(0.5, 2.12, 0.65, 1.98));
   ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 0.012; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(0.6 + i * 0.012, 2.12 - i * 0.04); ctx.lineTo(0.66, 2.1 - i * 0.04); ctx.stroke(); }
   path(ctx, [[0.42, 2.06], [0.5, 2.02], [0.5, 1.94], [0.42, 1.92]]); fillStroke(ctx, '#5a6066', LW * 0.5); // glove cuff
+  // blood smeared along the curve and dripping off the sharpened tip
+  ctx.strokeStyle = 'rgba(150,8,8,0.9)'; ctx.lineWidth = 0.045; ctx.beginPath(); ctx.moveTo(0.66, 2.86); ctx.quadraticCurveTo(0.95, 2.86, 0.98, 2.64); ctx.stroke();
+  ctx.strokeStyle = 'rgba(210,30,24,0.8)'; ctx.lineWidth = 0.016; ctx.beginPath(); ctx.moveTo(0.72, 2.875); ctx.quadraticCurveTo(0.93, 2.86, 0.96, 2.7); ctx.stroke();
+  ctx.fillStyle = '#8a0606';
+  for (const [dx, dy, r] of [[0.99, 2.5, 0.022], [0.985, 2.42, 0.016], [0.6, 2.66, 0.018], [0.575, 2.42, 0.014]]) ell(ctx, dx, dy, r * 0.8, r * 1.3);
+  path(ctx, [[0.96, 2.6], [0.995, 2.47], [1.02, 2.6]]); ctx.fill();
+  ctx.fillStyle = 'rgba(160,10,10,0.85)'; path(ctx, [[0.55, 2.78], [0.585, 2.6], [0.6, 2.78]]); ctx.fill();
+  ctx.restore();
   ctx.restore();
 };
 
@@ -1180,8 +1217,8 @@ export function buildSprites(KINDS) {
     mobs[key] = sprite(W, H, key === 'fire-drake' || key === 'santa' || key === 'cat' || key === 'mech' || key === 'prof' || key === 'golem' ? 90 : 130, (ctx, p, f, d) => {
       ctx.translate(0, auth.h * sc * (pad - 1) / 2);
       ctx.scale(sc, sc);
-      fn(ctx, p, f, d);
-    }, key === 'golem' ? 7 : 4);
+      fn(ctx, key === 'prof' ? (f < 4 ? f / 4 : 0) : p, f, d);
+    }, key === 'golem' ? 7 : key === 'prof' ? 6 : 4);
   }
   // rider frames: idle, idle-breathe, throw, hit
   const rider = [0, 1, 2, 3].map(pose => sprite(0.8, 1.16, 260, (ctx) => { ctx.translate(-0.03, 0); drawRider(ctx, pose); })[0]);
@@ -1266,6 +1303,10 @@ export function buildProps() {
     ctx.strokeStyle = '#a8aeb6'; ctx.lineWidth = 0.05; ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 0.012; ctx.beginPath(); ctx.moveTo(-0.3, 0.01); ctx.lineTo(0.05, 0.01); ctx.stroke();
     path(ctx, [[0.18, 0.2], [0.1, 0.24], [0.17, 0.27]]); fillStroke(ctx, '#d8dce2', 0.015);
+    // blood on the hook
+    ctx.strokeStyle = 'rgba(150,8,8,0.92)'; ctx.lineWidth = 0.035; ctx.beginPath(); ctx.moveTo(0.12, 0.005); ctx.quadraticCurveTo(0.29, 0.02, 0.29, 0.17); ctx.stroke();
+    ctx.fillStyle = '#8a0606'; for (const [x, y, r] of [[0.2, -0.05, 0.02], [0.29, 0.06, 0.016], [0.0, -0.04, 0.014], [0.15, 0.17, 0.015]]) ell(ctx, x, y, r * 0.8, r * 1.4);
+    path(ctx, [[0.18, -0.01], [0.2, -0.12], [0.22, -0.01]]); ctx.fill();
   }) };
   return P;
 }

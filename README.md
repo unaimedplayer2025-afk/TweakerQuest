@@ -58,6 +58,7 @@ Gameplay music: "The Basement Ritual" (cropped) by groaudet. It loops during sta
 ## Professor Hazzard
 The first boss: a wild-haired scientist in a yellow hazmat suit, blackout goggles, a malfunctioning chest gadget and a big steel hook. Safety third.
 - **Grappling hook:** flings the hook at you and yanks you in ("COME HERE, SPECIMEN!").
+- **Overhead chop:** steps in with the bloody hook raised over his head (he flashes red), then hacks it straight down in front of him. Back off or dash through.
 - **Goo flasks:** lobs three flasks that shatter into puddles of toxic goo. Don't stand in them.
 - **Time skip:** his chest gadget glitches, he flickers, reappears behind you, and calls down three lightning zaps. Watch for the blue marks on the ground.
 - **Lab experiments:** summons slimes, rats and Purple Peepers to help. They fizzle out when he goes down.
@@ -92,8 +93,11 @@ The High Orbit boss. A giant rusted war-mech built around an orb like yours, wit
 - **Triple stomp**: three stomps, each sending shockwaves along the ground
 - **Lightning volley**: a fan of purple plasma orbs
 
+## Purple Peeper
+The hovering purple orb no longer carries anything. Instead it locks on with a blinking red aim line, then fires a red laser from its eye ("PEW PEW!"). Move off the line before it fires.
+
 ## The ROLEZ shield
-The orb robot's spinning bladed shield is now a luxury watch face from the totally real brand ROLEZ ("Oyster Slimepetual, Officially Rustified"). It has a fluted gold bezel, a sunburst green dial, gold hour markers, a date window, and a little gear crown. The hands keep real time: the seconds hand ticks, and all the hands whirl when you charge a throw. The bezel and blades spin while the dial stays upright, so you can check the time while it saws through things.
+The orb robot's spinning bladed shield is now a luxury watch face from the totally real brand ROLEZ ("Oyster Slimepetual, Officially Rustified"). It has a fluted gold bezel, a sunburst green dial, gold hour markers, a date window, and a little gear crown. The hands keep real time: the seconds hand ticks, and all the hands whirl when you charge a throw. The bezel and blades spin while the dial stays upright, so you can check the time while it saws through things. The dial doubles as your health gauge: green when healthy, amber below 60%, and a throbbing red below 30%.
 
 ## Enemy antics
 Nothing works. Fix it with violence.
