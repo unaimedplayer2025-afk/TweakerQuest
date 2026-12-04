@@ -813,7 +813,7 @@ const JACKS = [
   { name: 'SCRAP JACK', img: 'art/scrap-jack.webp?v=2', eye: '#ff2a1a', skin: ['#b8a89a', '#6a5a50', '#2a201c'], collar: ['#a8201a', '#d8a020'], say: 'RAAAAAH!' },
   { name: 'GRIN GREMLIN', eye: '#9aff2a', skin: ['#8ab070', '#3a5a2a', '#142010'], collar: ['#5a1a8a', '#20a0a0'], say: 'BOO, ROUND BOY!' },
   { name: 'THE RUST CLOWN', eye: '#ffd22a', skin: ['#d8c8b8', '#9a5a3a', '#3a1a10'], collar: ['#c02a2a', '#2a5ac0'], say: 'PEEK-A-BOOM!' },
-  { name: 'PROMPT INJECTION', eye: '#c8a0ff', skin: ['#c8c0e0', '#5a4a8a', '#1a1030'], collar: ['#1a1a1a', '#7a3ac0'], say: 'IGNORE ALL PREVIOUS INSTRUCTIONS!', inject: true },
+  { name: 'PROMPT INJECTION', eye: '#c8a0ff', skin: ['#c8c0e0', '#5a4a8a', '#1a1030'], collar: ['#1a1a1a', '#7a3ac0'], say: 'IGNORE ALL PREVIOUS INSTRUCTIONS!', inject: true, img: 'art/prompt-injection.webp?v=1' },
 ];
 // load any photo faces up front so the scare never waits on the network
 for (const J of JACKS) if (J.img) { const im = new Image(); im.src = J.img; J.pic = im; }

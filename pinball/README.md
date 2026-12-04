@@ -12,7 +12,7 @@ Rowblex is a rogue token loose inside a giant AI brain. Score is shown as TOKENS
 - **CONTEXT WINDOW FULL!** is the super jackpot; jackpots spray token chips.
 - **Running out of context**: the last-ball overheating robot.
 - **HALLUCINATING!** every minute or so: 3 decoy balls with flames bounce round for a few seconds. They score nothing and glitch out now and then.
-- **PROMPT INJECTION**: the 4th scare-slot monster. Surviving it swaps your flippers for 4 seconds.
+- **PROMPT INJECTION**: the 4th scare-slot monster, using JMS's photo face (art/prompt-injection.webp). Surviving it swaps your flippers for 4 seconds.
 - **NFT DROP**: an ugly pixel NFT (random original art, made-up names) appears with a price crashing from $2.4M. Hit it to sell; the sooner the better. Miss it and you get **RUG PULLED**: a rug whips out under the flippers and the table lurches sideways for a moment.
 
 The game still lives at the pinball/ URL so old links keep working.
@@ -29,7 +29,7 @@ The game still lives at the pinball/ URL so old links keep working.
 - **Two orbits** along the side walls loop the ball over the top. 3 orbits = OVERVOLT (electric ball, triple boss damage).
 - **ROLEZ pop bumpers** (top right): light all 3 for Time Warp slow-mo multiball. Hit the blinking one straight off the plunger for a skill shot.
 - **Garf** lies belly-down in the middle of the compass wheel (drawn from above), glaring up at the boss; hits and tantrums spin him round on his axle: fart boost on every hit, mega fart every 6th. The slime ramp charges his next fart.
-- **Scare slots**: three hatches in the playfield light up and rattle every so often. Roll Rowblex over a lit one and a jack-in-the-box monster (SCRAP JACK, a photo face supplied by JMS in art/scrap-jack.webp; GRIN GREMLIN; THE RUST CLOWN; PROMPT INJECTION) springs out of the machine, lunges at the screen screaming, then bites the ball and spits junk onto the table. Surviving pays 25,000.
+- **Scare slots**: three hatches in the playfield light up and rattle every so often. Roll Rowblex over a lit one and a jack-in-the-box monster (SCRAP JACK, a photo face supplied by JMS in art/scrap-jack.webp; GRIN GREMLIN; THE RUST CLOWN; PROMPT INJECTION, a photo face supplied by JMS in art/prompt-injection.webp) springs out of the machine, lunges at the screen screaming, then bites the ball and spits junk onto the table. Surviving pays 25,000.
 - **BELLY BLAST**: every 4th Garf hit makes him hungry for Rowblex. His jaws open and he turns to follow the ball for 10 seconds. Shoot into his mouth and he eats Rowblex, chews, and spits him supercharged at the boss. That starts 20 seconds of BELLY BLAST: double points, and every Garf hit fires a slime bolt at the boss.
 - The enemy (boss) music only plays while something is going off: boss attacks and entrances, scares, multiball, super jackpot, BELLY BLAST, OVERVOLT. The rest of the time the normal track plays.
 - Ramps are easier to make than before: a medium flipper shot gets up them.
