@@ -28,8 +28,16 @@ const SET = Object.assign({ music: 80, sfx: 90, shake: true, keyL: 'KeyZ', keyR:
 function saveSettings() { localStorage.setItem(SET_KEY, JSON.stringify(SET)); applySettings(); }
 function applySettings() { Snd.musicVol = SET.music / 100; Snd.sfxVol = SET.sfx / 100; }
 function loadScores() {
-  const s = JSON.parse(localStorage.getItem(HS_KEY) || 'null');
-  if (s && s.length) return s;
+  let s = JSON.parse(localStorage.getItem(HS_KEY) || 'null');
+  if (!(s && s.length)) s = DEFAULT_SCORES();
+  // the house record always sits on the board (added for players who already had a saved board too)
+  if (!s.some(e => e.n === CHAMP.n && e.s === CHAMP.s)) { s.push({ ...CHAMP }); s.sort((a, b) => b.s - a.s); s = s.slice(0, 10); }
+  return s;
+}
+const CHAMP = { n: '@sKiTTZz', s: 1000000000000 };
+const cleanName = n => String(n || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 7); // up to 7 letters/numbers, case kept
+const showName = n => n === CHAMP.n ? CHAMP.n : cleanName(n); // the house record keeps its @
+function DEFAULT_SCORES() {
   return [['GRF', 5000000], ['DOC', 3000000], ['STV', 2000000], ['SNT', 1500000], ['MAJ', 1000000], ['SLB', 750000], ['RAT', 500000], ['BOB', 250000], ['GOO', 100000], ['ZZZ', 50000]].map(([n, s]) => ({ n, s }));
 }
 function saveScores(list) { localStorage.setItem(HS_KEY, JSON.stringify(list.slice(0, 10))); }
@@ -1961,7 +1969,7 @@ function gameOver() {
   setTimeout(() => { showOnly('over'); if (qualifies) { const i = $('initials'); i.value = localStorage.getItem('rowblexPinballLast') || ''; i.focus(); i.select(); } }, 1000);
 }
 function saveInitials() {
-  const n = ($('initials').value || 'ROW').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3) || 'ROW';
+  const n = cleanName($('initials').value) || 'ROWBLEX';
   localStorage.setItem('rowblexPinballLast', n);
   const list = loadScores();
   const entry = { n, s: G.score };
@@ -1973,9 +1981,9 @@ function saveInitials() {
   refreshBest();
 }
 function fillScores(el, list) {
-  el.innerHTML = list.slice(0, 10).map((s, i) => `<tr class="${i === lastEntry ? 'me' : ''}"><td>${i + 1}.</td><td>${s.n.replace(/[^A-Z0-9]/g, '')}</td><td>${s.s.toLocaleString()}</td></tr>`).join('');
+  el.innerHTML = list.slice(0, 10).map((s, i) => `<tr class="${i === lastEntry ? 'me' : ''}"><td>${i + 1}.</td><td>${showName(s.n)}</td><td>${s.s.toLocaleString()}</td></tr>`).join('');
 }
-function refreshBest() { const l = loadScores(); $('best').textContent = 'Top score: ' + l[0].n + ' · ' + l[0].s.toLocaleString(); }
+function refreshBest() { const l = loadScores(); $('best').textContent = 'Top score: ' + showName(l[0].n) + ' · ' + l[0].s.toLocaleString(); }
 
 // ---------------- update ----------------
 function update(dt) {

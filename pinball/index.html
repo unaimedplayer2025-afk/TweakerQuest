@@ -40,7 +40,7 @@
   table.hs tr.me td { background: #ffd24a22; }
   #entry { display: flex; flex-direction: column; align-items: center; }
   #entry.hide { display: none; }
-  #initials { font: 900 40px Impact, sans-serif; width: 150px; text-align: center; letter-spacing: 10px; text-transform: uppercase; background: #000a; color: #7dff6a; border: 3px solid #7dff6a; border-radius: 10px; padding: 4px; margin: 10px 0; user-select: text; -webkit-user-select: text; }
+  #initials { font: 900 40px Impact, sans-serif; width: 250px; text-align: center; letter-spacing: 3px; background: #000a; color: #7dff6a; border: 3px solid #7dff6a; border-radius: 10px; padding: 4px; margin: 10px 0; user-select: text; -webkit-user-select: text; }
   #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font: 900 22px Impact, sans-serif; letter-spacing: 2px; background: #0c0708; z-index: 9; color: #7dff6a; }
   .touchOnly { display: none; } body.touch .touchOnly { display: list-item; } body.touch .keysOnly { display: none; }
   #pauseBtn { position: fixed; left: max(8px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); z-index: 4; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #d4a63a88; background: #0009; color: #ffd24a; font: bold 15px sans-serif; display: none; cursor: pointer; }
@@ -56,12 +56,12 @@
   #playBtn.hit { animation: titlePulse 1s ease-in-out infinite alternate; }
   @keyframes titlePulse { from { box-shadow: 0 0 6px 0 rgba(255,210,74,.25); } to { box-shadow: 0 0 26px 6px rgba(255,210,74,.7); } }
   /* covers the sample "Top score" baked into the art with the real one */
-  .titleArt .best { position: absolute; left: 31.5%; top: 70.2%; width: 24.5%; height: 3.4%; margin: 0; display: flex; align-items: center; justify-content: center; background: #050b16; border-radius: 6px; font-size: clamp(10px, 1.6vw, 17px); color: #dfe8f4; white-space: nowrap; }
+  .titleArt .best { position: absolute; left: 30%; top: 70.2%; width: 27.5%; height: 3.4%; margin: 0; display: flex; align-items: center; justify-content: center; background: #050b16; border-radius: 6px; font-size: clamp(9px, 1.35vw, 16px); color: #dfe8f4; white-space: nowrap; }
   .sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   @media (max-aspect-ratio: 4/5) {
     .titleArt { width: min(100vw, calc(100vh * 715 / 912)); aspect-ratio: 715 / 912; background-size: calc(100% * 1157 / 715) 100%; background-position: 33.94% 0; }
     .titleArt .hit { left: calc(var(--pl) * 1%); width: calc(var(--pw) * 1%); }
-    .titleArt .best { left: 28.5%; width: 43%; font-size: clamp(10px, 3.2vw, 15px); }
+    .titleArt .best { left: 25%; width: 50%; font-size: clamp(9px, 2.6vw, 14px); }
   }
 </style>
 </head>
@@ -161,8 +161,8 @@
   <h1 id="overTitle">GAME OVER<span>OUT OF CONTEXT</span></h1>
   <div class="tag" id="overText"></div>
   <div id="entry" class="hide">
-    <div style="color:#7dff6a;font:900 20px Impact,sans-serif;letter-spacing:2px">NEW HIGH SCORE! YOUR INITIALS:</div>
-    <input id="initials" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" value="">
+    <div style="color:#7dff6a;font:900 20px Impact,sans-serif;letter-spacing:2px">NEW HIGH SCORE! YOUR NAME (UP TO 7):</div>
+    <input id="initials" maxlength="7" autocomplete="off" autocapitalize="off" spellcheck="false" value="" placeholder="NAME">
     <button class="btn small" id="saveBtn">SAVE</button>
   </div>
   <div class="panel" style="max-width:360px;margin-top:10px"><table class="hs" id="hsTable2"></table></div>
@@ -171,7 +171,7 @@
     <button class="btn small" id="menuBtn">MENU</button>
   </div>
 </div>
-<script type="module" src="src/game.js?v=35"></script>
+<script type="module" src="src/game.js?v=36"></script>
 <div id="vid" class="hide"><video id="skyVid" playsinline preload="auto" src="video/sky-arena.mp4"></video><button id="vidSkip" class="skip hide">SKIP ▶</button></div>
 </body>
 </html>

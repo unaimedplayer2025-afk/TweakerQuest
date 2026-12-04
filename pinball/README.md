@@ -53,3 +53,4 @@ The game still lives at the pinball/ URL so old links keep working.
 - Settings, high scores (top 10 with initials) and the last initials are saved in the browser's localStorage.
 
 Self-contained in this folder except the music, which it borrows from `../audio/`. `src/sprites.js` and `src/audio.js` are copies of the arena game's versions (audio.js here adds separate music and effects volume).
+- **Leaderboard**: kept on each player's device (localStorage). Players enter a name of up to 7 letters/numbers (upper and lower case kept). The house record **@sKiTTZz · 1,000,000,000,000** always sits at the top, and is added to boards saved before it existed.
