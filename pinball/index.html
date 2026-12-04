@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0c0708">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🟢</text></svg>">
+<title>ROWBLEX PINBALL PANDEMONIUM</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #0c0708; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif; color: #f4ead2; }
+  canvas#game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; background: radial-gradient(ellipse at center, #1a0d0acc 0%, #0c0708f0 70%); z-index: 5; }
+  .overlay.hide { display: none; }
+  h1 { font: 900 clamp(34px, 9vw, 74px)/0.92 Impact, 'Arial Black', sans-serif; margin: 0; letter-spacing: 2px; color: #7dff6a; text-shadow: 0 4px 0 #1b5a12, 0 0 30px #5dff3a88, 0 8px 18px #000; transform: rotate(-3deg); }
+  h1 span { display: block; color: #ffd24a; text-shadow: 0 4px 0 #7a4a08, 0 0 30px #ffb02088, 0 8px 18px #000; font-size: 0.62em; transform: rotate(4deg); }
+  .tag { margin: 14px 0 18px; font-size: clamp(13px, 3.6vw, 17px); opacity: .9; max-width: 520px; }
+  .btn { font: 900 24px Impact, 'Arial Black', sans-serif; letter-spacing: 2px; padding: 14px 40px; border-radius: 14px; border: 4px solid #ffd24a; color: #1a0d04; background: linear-gradient(#ffe27a, #e0a020); box-shadow: 0 6px 0 #7a4a08, 0 0 24px #ffb02066; cursor: pointer; animation: throb 0.9s ease-in-out infinite alternate; }
+  @keyframes throb { from { transform: scale(1) rotate(-1deg); } to { transform: scale(1.06) rotate(1deg); } }
+  .how { margin-top: 20px; font-size: 13px; line-height: 1.6; opacity: .8; max-width: 520px; }
+  .how b { color: #ffd24a; }
+  .best { margin-top: 10px; font-size: 14px; color: #9ad8ff; min-height: 1em; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font: 900 22px Impact, sans-serif; letter-spacing: 2px; background: #0c0708; z-index: 9; color: #7dff6a; }
+  .touchOnly { display: none; } body.touch .touchOnly { display: inline; } body.touch .keysOnly { display: none; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="loading">GREASING THE FLIPPERS...</div>
+<div id="title" class="overlay">
+  <h1>ROWBLEX<span>PINBALL PANDEMONIUM</span></h1>
+  <div class="tag">Rowblex has been rolled into a ball. Garf is a bumper now. The bosses are on the table and they are NOT happy about it.</div>
+  <button class="btn" id="playBtn">PLUNGE!</button>
+  <div class="best" id="best"></div>
+  <div class="how">
+    <span class="keysOnly"><b>← / Z</b> left flipper · <b>→ / /</b> right flipper · hold <b>SPACE</b> to launch · <b>↑</b> shove the table · <b>M</b> mute</span>
+    <span class="touchOnly">Tap the <b>left half</b> or <b>right half</b> of the screen to flip. Hold anywhere to launch. Swipe <b>up</b> to shove the table.</span>
+    <br>Smack the boss until it breaks · light all 3 <b>ROLEZ</b> for Time Warp multiball · fart off <b>Garf</b> · chain hits to go <b>OVERVOLT</b>
+  </div>
+</div>
+<div id="over" class="overlay hide">
+  <h1 id="overTitle">GAME OVER<span>ROWBLEX HAS BEEN DRAINED</span></h1>
+  <div class="tag" id="overText"></div>
+  <button class="btn" id="againBtn">AGAIN!</button>
+  <div class="best" id="best2"></div>
+</div>
+<script type="module" src="src/game.js?v=1"></script>
+</body>
+</html>
