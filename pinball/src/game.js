@@ -377,7 +377,7 @@ function stepBall(b, dt) {
   // he spins on his axle, so his surface drags the ball sideways as it bounces off
   const gdx = b.x - g.x, gdy = b.y - g.y, gd = Math.hypot(gdx, gdy) || 1;
   const gcx = g.x + gdx / gd * g.r, gcy = g.y + gdy / gd * g.r;
-  const gi = resolve(b, g.x, g.y, BR + g.r, 0.45, 0, g.vx, 0);
+  const gi = resolve(b, g.x, g.y, BR + g.r, 0.45, 0, -g.spin * (gcy - g.y), g.spin * (gcx - g.x));
   if (gi > 0.01 && g.eat === 'hungry' && !b.held && G.snack && G.snack.dropT <= 0) {
     const a = Math.atan2(b.y - g.y, b.x - g.x);
     if (Math.abs(angDiff(g.ang, a)) < 0.75) { garfEatsBall(b); return; }
@@ -1159,16 +1159,12 @@ function update(dt) {
   const g = G.garf;
   g.cd = Math.max(0, (g.cd || 0) - dt); g.flash = Math.max(0, g.flash - dt); g.sayT = Math.max(0, g.sayT - dt);
   updateGarfEating(sdt, dt);
-  // Garf faces up the table like the robot on the flippers and slides side to side across the compass wheel
-  const px = g.x;
+  // Garf lies on his belly on the axle in the middle of the compass wheel and spins; every hit spins him faster
   if (g.eat === 'idle' || g.eat === 'chomp') {
-    const spd = g.tantrum > 0 ? 3.2 : G.intermission > 0 ? 1.6 : 1.0;
-    g.slide = (g.slide || 0) + spd * sdt;
-    g.x = CX + Math.sin(g.slide) * 1.7;
-    const want = -Math.PI / 2 + Math.sin(G.time * 2.2) * (g.tantrum > 0 ? 0.45 : 0.18);
-    g.ang += clamp(angDiff(g.ang, want), -sdt * 5, sdt * 5);
+    g.spin += ((g.tantrum > 0 ? 10 : G.intermission > 0 ? 3.4 : 2.2) - g.spin) * Math.min(1, dt * 0.8);
+    g.ang += g.spin * sdt;
   }
-  g.vx = sdt > 0 ? (g.x - px) / sdt : 0;
+  g.x = CX; g.vx = 0;
   g.chew = Math.max(0, g.chew - dt);
   g.bob += sdt * 8;
   if (G.mode === 'play' && Math.random() < sdt * 0.05) { g.say = pick(GARF_SAY); g.sayT = 1.2; if (Math.random() < 0.5) { Snd.fart(false); fartCloud(g.x + Math.cos(g.ang + Math.PI) * 1.4, g.y + Math.sin(g.ang + Math.PI) * 1.4, Math.cos(g.ang + Math.PI), 6); } }
@@ -1666,13 +1662,10 @@ function render() {
     }
     ctx.globalAlpha = 1;
   }
-  // Garf, facing up the table on his slide track
+  // Garf, lying on his belly and spinning on his axle in the compass wheel
   const g = G.garf, m = ART.mount;
   const gi = g.flash > 0 ? m.length - 1 : Math.floor(g.bob) % (m.length - 2);
   drawSlots();
-  // the slide track he rides on
-  ctx.lineCap = 'round'; ctx.strokeStyle = '#0a0606'; ctx.lineWidth = 0.42; ctx.beginPath(); ctx.moveTo(CX - 1.7, g.y); ctx.lineTo(CX + 1.7, g.y); ctx.stroke();
-  ctx.strokeStyle = '#8a7a5a'; ctx.lineWidth = 0.1; ctx.beginPath(); ctx.moveTo(CX - 1.7, g.y - 0.12); ctx.lineTo(CX + 1.7, g.y - 0.12); ctx.moveTo(CX - 1.7, g.y + 0.12); ctx.lineTo(CX + 1.7, g.y + 0.12); ctx.stroke();
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(g.x + 0.2, g.y + 0.3, g.r + 0.15, 0, TAU); ctx.fill();
   if (g.eat === 'hungry' && G.snack && G.snack.dropT <= 0) {
     const mo = garfMouth(), gl = ctx.createRadialGradient(mo.x, mo.y, 0.1, mo.x, mo.y, 1.6);
