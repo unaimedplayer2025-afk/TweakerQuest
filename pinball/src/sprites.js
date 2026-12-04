@@ -195,7 +195,7 @@ function drawOrbBot(ctx, { pose = 0, legs = 'stand', stride = 0, pal = ORB_PAL.g
     leg([cx + 0.09, cy - R * 0.85], [cx + 0.12 + s, 0.17], [cx + 0.11 + s * 1.3, 0.03], pal.metal, 0.028);
   } else if (legs === 'seat') {
     leg([cx + 0.08, cy - R * 0.85], [cx + 0.17, 0.36], [cx + 0.13, 0.23], pal.metal, 0.028);
-  } else {
+  } else if (legs !== 'none') {
     const s = stride * 0.03;
     leg([cx + 0.09, cy - R * 0.85], [cx + 0.14, cy - R - 0.12 - s], [cx + 0.12, cy - R - 0.27 - s], pal.metal, 0.024);
   }
@@ -1441,7 +1441,7 @@ export function buildBall(ppu = 220) {
     const ctx = c.getContext('2d');
     ctx.setTransform(ppu, 0, 0, -ppu, c.width / 2 - 0.02 * ppu, c.height / 2 + 0.74 * ppu);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    drawOrbBot(ctx, { pose, legs: 'hang', stride: 0.6, pal: ORB_PAL.green, seed: 11 });
+    drawOrbBot(ctx, { pose, legs: 'none', arms: false, pal: ORB_PAL.green, seed: 11 }); // no limbs: he's a pinball
     c.span = span;
     out.push(c);
   }

@@ -6,7 +6,7 @@
 // tunnel), flippers are tapered capsules that hand their real surface speed to the ball, a held-up flipper
 // soaks up energy so you can catch and cradle, and ramps are real rails: hit them too soft and the ball
 // rolls back down.
-import { buildSprites, buildProps, buildBall } from './sprites.js';
+import { buildSprites, buildProps, buildBall } from './sprites.js?v=20';
 import Snd from './audio.js';
 
 const TAU = Math.PI * 2;
