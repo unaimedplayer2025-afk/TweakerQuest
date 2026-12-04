@@ -157,7 +157,7 @@ const G = {
   shake: 0, camRot: 0, camTarget: 0, gx: 0, gy: G0, saveT: 0, chain: 0, chainT: 0, mult: 1,
   boss: null, bossIdx: 0, loop: 0, intermission: 0, warpT: 0, flipT: 0, reverseT: 0, tiltT: 0, zeroGT: 0, fogT: 0,
   plunge: 0, plunging: false, msgs: [], goons: [], shots: [], temps: [], parts: [], pops: [], beams: [], bombs: [],
-  pads: [false, false, false], padResetT: 0,
+  pads: [false, false, false], padResetT: 0, slots: [{ lit: false }, { lit: false }, { lit: false }], slotT: 12, scare: null, scareN: 0,
   bumpers: [
     { x: 12.9, y: 9.3, r: 0.95, lit: false, flash: 0, spin: 0, spinV: 1 },
     { x: 15.0, y: 9.4, r: 0.95, lit: false, flash: 0, spin: 0, spinV: 1 },
@@ -377,7 +377,7 @@ function stepBall(b, dt) {
   // he spins on his axle, so his surface drags the ball sideways as it bounces off
   const gdx = b.x - g.x, gdy = b.y - g.y, gd = Math.hypot(gdx, gdy) || 1;
   const gcx = g.x + gdx / gd * g.r, gcy = g.y + gdy / gd * g.r;
-  const gi = resolve(b, g.x, g.y, BR + g.r, 0.45, 0, -g.spin * (gcy - g.y), g.spin * (gcx - g.x));
+  const gi = resolve(b, g.x, g.y, BR + g.r, 0.45, 0, g.vx, 0);
   if (gi > 0.01 && g.eat === 'hungry' && !b.held && G.snack && G.snack.dropT <= 0) {
     const a = Math.atan2(b.y - g.y, b.x - g.x);
     if (Math.abs(angDiff(g.ang, a)) < 0.75) { garfEatsBall(b); return; }
@@ -386,6 +386,7 @@ function stepBall(b, dt) {
   // snack on the table
   const sn = G.snack;
   if (sn && sn.dropT <= 0 && Math.hypot(b.x - sn.x, b.y - sn.y) < BR + 0.5) snackStolen(b);
+  if (!G.scare && G.mode === 'play') for (let i = 0; i < SLOTS.length; i++) if (G.slots[i].lit && Math.hypot(b.x - SLOTS[i].x, b.y - SLOTS[i].y) < BR + 0.35) { triggerScare(i, b); return; }
   // boss
   const bs = G.boss;
   if (bs && bs.state === 'fight') {
@@ -753,6 +754,132 @@ function spawnGoon() {
   G.goons.push({ kind: pick(GOONS), x, y, vx: (Math.random() < 0.5 ? -1 : 1) * rand(1.2, 2.4), t: Math.random() * 5, throwT: rand(4, 8), dead: 0, enter: 0.5, say: Math.random() < 0.4 ? pick(['HEY ORB BOY!', 'nice legs, ball', 'u mad bro?', 'I have a PERMIT', 'my boss is watching', 'is that a ROLEZ? fake.']) : null });
 }
 
+// ---------------- SCARE SLOTS: jack-in-the-box monsters that burst out of the machine ----------------
+const SLOTS = [{ x: 2.7, y: 13.6 }, { x: 10.0, y: 18.5 }, { x: 15.1, y: 14.1 }];
+const JACKS = [
+  { name: 'SCRAP JACK', eye: '#ff2a1a', skin: ['#b8a89a', '#6a5a50', '#2a201c'], collar: ['#a8201a', '#d8a020'], say: 'RAAAAAH!' },
+  { name: 'GRIN GREMLIN', eye: '#9aff2a', skin: ['#8ab070', '#3a5a2a', '#142010'], collar: ['#5a1a8a', '#20a0a0'], say: 'BOO, ROUND BOY!' },
+  { name: 'THE RUST CLOWN', eye: '#ffd22a', skin: ['#d8c8b8', '#9a5a3a', '#3a1a10'], collar: ['#c02a2a', '#2a5ac0'], say: 'PEEK-A-BOOM!' },
+];
+function lightSlot() {
+  const off = G.slots.map((s, i) => s.lit ? -1 : i).filter(i => i >= 0);
+  if (!off.length) return;
+  const i = pick(off); G.slots[i].lit = true;
+  Snd.alarm(); popText(SLOTS[i].x, SLOTS[i].y - 1.2, 'SCARE SLOT LIT', '#ff5a3a');
+  tip('slot', 'A SCARE SLOT is lit. Roll Rowblex over it... if you dare. Big points for surviving.');
+}
+function triggerScare(i, b) {
+  const s = SLOTS[i]; G.slots[i].lit = false;
+  const J = JACKS[G.scareN++ % JACKS.length];
+  G.scare = { i, x: s.x, y: s.y, t0: G.time, J, ball: b, hit: false };
+  b.vx = 0; b.vy = 0;
+  G.freeze = Math.max(G.freeze, 1.5);
+  Snd.boing(); Snd.noise(0.3, 0.12, 900, 'bandpass');
+  // the scream lands right as it fills the screen
+  setTimeout(() => { if (!G.scare) return; Snd.roar(); Snd.noise(0.7, 0.3, 2600, 'bandpass'); Snd.tone(1400, 0.6, 'sawtooth', 0.12, 300); Snd.tone(90, 0.8, 'square', 0.12, 40); shake(1.6); }, 330);
+  setTimeout(() => { if (G.scare) Snd.chomp(); }, 700);
+  setTimeout(() => { if (G.scare) Snd.chomp(); }, 950);
+}
+function updateScare() {
+  const sc = G.scare; if (!sc) return;
+  const k = G.time - sc.t0;
+  if (k > 1.5 && !sc.hit) { // back in the table: it bites the ball and spits junk at you
+    sc.hit = true;
+    const b = sc.ball;
+    if (b && G.balls.includes(b) && !b.ramp && !b.layer) { b.vx = rand(-9, 9); b.vy = -rand(16, 22); b.hurt = 0.6; b.x = sc.x; b.y = sc.y - 0.8; }
+    Snd.chomp(); Snd.hit(); burst(sc.x, sc.y, 26, sc.J.eye, 10, 0.16, 0.6);
+    for (let n = 0; n < 2; n++) lob(sc.x, sc.y, clamp(sc.x + rand(-4, 4), 3, 15), rand(17, 22), pick(['hairball', 'flask', 'fruitcake']));
+    addScore(25000 * (G.loop + 1), sc.x, sc.y - 1.5, '#ff5a3a');
+    banner('YOU SURVIVED ' + sc.J.name + '!', '#ff5a3a', 'Scare bonus', 1.8);
+    G.stats.scares = (G.stats.scares || 0) + 1;
+  }
+  if (k > 2.0) G.scare = null;
+}
+function drawSlots() {
+  for (let i = 0; i < SLOTS.length; i++) {
+    const { x, y } = SLOTS[i], lit = G.slots[i].lit, open = G.scare && G.scare.i === i;
+    ctx.save(); ctx.translate(x, y);
+    // frame
+    ctx.fillStyle = '#0a0808'; ctx.beginPath(); ctx.roundRect(-0.75, -0.55, 1.5, 1.1, 0.18); ctx.fill();
+    if (lit) { // hazard stripes round the frame
+      ctx.save(); ctx.beginPath(); ctx.roundRect(-0.72, -0.52, 1.44, 1.04, 0.16); ctx.clip();
+      for (let s = -2; s < 3; s += 0.36) { ctx.fillStyle = '#ffc21a'; ctx.beginPath(); ctx.moveTo(s, -0.6); ctx.lineTo(s + 0.18, -0.6); ctx.lineTo(s - 0.3, 0.6); ctx.lineTo(s - 0.48, 0.6); ctx.fill(); }
+      ctx.restore();
+    } else { ctx.strokeStyle = '#4a4440'; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.roundRect(-0.68, -0.48, 1.36, 0.96, 0.14); ctx.stroke(); }
+    // hole
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.roundRect(-0.56, -0.38, 1.12, 0.76, 0.1); ctx.fill();
+    if (!open) { // steel lid with a grille; a lit slot rattles and glows from inside
+      const rat = lit ? Math.sin(G.time * 40) * 0.03 : 0;
+      if (lit) { const gl = ctx.createRadialGradient(0, 0, 0.05, 0, 0, 0.9); gl.addColorStop(0, `rgba(255,60,30,${0.5 + Math.sin(G.time * 8) * 0.25})`); gl.addColorStop(1, 'rgba(255,0,0,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, 0.9, 0, TAU); ctx.fill(); }
+      const lg = ctx.createLinearGradient(0, -0.36, 0, 0.36); lg.addColorStop(0, '#9a948e'); lg.addColorStop(1, '#3a3632');
+      ctx.fillStyle = lg; ctx.beginPath(); ctx.roundRect(-0.53 + rat, -0.35, 1.06, 0.7, 0.08); ctx.fill();
+      ctx.strokeStyle = '#1a1614'; ctx.lineWidth = 0.05; for (let gx = -0.33; gx <= 0.34; gx += 0.165) { ctx.beginPath(); ctx.moveTo(gx + rat, -0.22); ctx.lineTo(gx + rat, 0.22); ctx.stroke(); }
+      if (lit) { // eyes peeking through the grille
+        ctx.fillStyle = '#ff3a1a'; for (const ex of [-0.17, 0.17]) { ctx.beginPath(); ctx.ellipse(ex + rat, 0, 0.06, 0.04, 0, 0, TAU); ctx.fill(); }
+      }
+    }
+    ctx.restore();
+    if (open) { // spring + small head popping out of the table
+      const k = G.time - G.scare.t0, up = k < 0.35 ? k / 0.35 : k < 1.15 ? 1 : k < 1.45 ? 1 - (k - 1.15) / 0.3 * 0.4 : Math.max(0, 0.6 - (k - 1.45) * 1.2);
+      const ext = up * 2.2 + Math.sin(G.time * 30) * 0.08 * up;
+      ctx.strokeStyle = '#c8c0b8'; ctx.lineWidth = 0.09; ctx.beginPath();
+      for (let n = 0; n <= 12; n++) { const yy = y - ext * n / 12; ctx.lineTo(x + (n % 2 ? 0.35 : -0.35), yy); } ctx.stroke();
+      if (up > 0.05 && k < 0.4 || k > 1.1) drawJack(x, y - ext - 0.55, 0.65, k > 1.45 ? 1 : 0.3, G.scare.J);
+    }
+  }
+}
+// the monster's head: rusty dome, glowing eyes, steel teeth, and a jack-in-the-box ruff
+function drawJack(x, y, s, jaw, J) {
+  const c = ctx, jd = jaw * s * 0.55;
+  c.save(); c.translate(x, y);
+  // ruff collar
+  for (let n = 0; n < 14; n++) { const a = Math.PI * 0.08 + n / 13 * Math.PI * 0.84; c.fillStyle = J.collar[n % 2]; c.beginPath(); c.moveTo(Math.cos(a) * s * 0.55, s * 0.75 + jd); c.lineTo(Math.cos(a - 0.1) * s * 1.35, s * 1.0 + jd + Math.sin(a) * s * 0.45); c.lineTo(Math.cos(a + 0.1) * s * 1.35, s * 1.0 + jd + Math.sin(a) * s * 0.45); c.fill(); }
+  // lower jaw
+  const jg = c.createLinearGradient(0, s * 0.2, 0, s * 0.9 + jd); jg.addColorStop(0, J.skin[1]); jg.addColorStop(1, J.skin[2]);
+  c.fillStyle = jg; c.beginPath(); c.moveTo(-s * 0.7, s * 0.25); c.quadraticCurveTo(-s * 0.6, s * 0.85 + jd, 0, s * 0.92 + jd); c.quadraticCurveTo(s * 0.6, s * 0.85 + jd, s * 0.7, s * 0.25); c.closePath(); c.fill();
+  // mouth hole
+  c.fillStyle = '#1a0204'; c.beginPath(); c.moveTo(-s * 0.58, s * 0.28); c.quadraticCurveTo(0, s * 0.42, s * 0.58, s * 0.28); c.quadraticCurveTo(s * 0.45, s * 0.6 + jd, 0, s * 0.66 + jd); c.quadraticCurveTo(-s * 0.45, s * 0.6 + jd, -s * 0.58, s * 0.28); c.fill();
+  // bottom teeth
+  c.fillStyle = '#e8e4dc'; for (let n = 0; n < 7; n++) { const tx = -s * 0.42 + n * s * 0.14, ty = s * 0.6 + jd - Math.abs(n - 3) * s * 0.035; c.beginPath(); c.moveTo(tx - s * 0.06, ty); c.lineTo(tx, ty - s * 0.2); c.lineTo(tx + s * 0.06, ty); c.fill(); }
+  // dome
+  const hg = c.createRadialGradient(-s * 0.3, -s * 0.45, s * 0.1, 0, 0, s * 1.1); hg.addColorStop(0, J.skin[0]); hg.addColorStop(0.6, J.skin[1]); hg.addColorStop(1, J.skin[2]);
+  c.fillStyle = hg; c.beginPath(); c.moveTo(-s * 0.78, s * 0.3); c.bezierCurveTo(-s * 1.0, -s * 0.6, -s * 0.5, -s * 1.05, 0, -s * 1.05); c.bezierCurveTo(s * 0.5, -s * 1.05, s * 1.0, -s * 0.6, s * 0.78, s * 0.3); c.quadraticCurveTo(0, s * 0.45, -s * 0.78, s * 0.3); c.fill();
+  // top teeth
+  c.fillStyle = '#f4f0e8'; for (let n = 0; n < 8; n++) { const tx = -s * 0.49 + n * s * 0.14, ty = s * 0.33 + (Math.abs(n - 3.5) < 2 ? s * 0.05 : 0); c.beginPath(); c.moveTo(tx - s * 0.065, ty - s * 0.02); c.lineTo(tx, ty + s * 0.22); c.lineTo(tx + s * 0.065, ty - s * 0.02); c.fill(); }
+  // cracks + rivets
+  c.strokeStyle = 'rgba(20,10,8,0.7)'; c.lineWidth = s * 0.025; c.beginPath(); c.moveTo(s * 0.1, -s * 1.02); c.lineTo(s * 0.22, -s * 0.75); c.lineTo(s * 0.12, -s * 0.6); c.lineTo(s * 0.3, -s * 0.42); c.stroke();
+  c.fillStyle = J.skin[2]; for (const [rx, ry] of [[-0.62, -0.1], [0.62, -0.1], [-0.4, -0.78], [0.4, -0.78]]) { c.beginPath(); c.arc(rx * s, ry * s, s * 0.04, 0, TAU); c.fill(); }
+  // angry brow + eye sockets
+  c.fillStyle = J.skin[2]; c.beginPath(); c.moveTo(-s * 0.7, -s * 0.42); c.lineTo(-s * 0.08, -s * 0.18); c.lineTo(s * 0.08, -s * 0.18); c.lineTo(s * 0.7, -s * 0.42); c.lineTo(s * 0.62, -s * 0.28); c.lineTo(0, -s * 0.05); c.lineTo(-s * 0.62, -s * 0.28); c.closePath(); c.fill();
+  for (const ex of [-1, 1]) {
+    c.fillStyle = '#050304'; c.beginPath(); c.ellipse(ex * s * 0.33, -s * 0.05, s * 0.2, s * 0.15, ex * 0.25, 0, TAU); c.fill();
+    const eg = c.createRadialGradient(ex * s * 0.33, -s * 0.05, 0, ex * s * 0.33, -s * 0.05, s * 0.45); eg.addColorStop(0, J.eye); eg.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = eg; c.beginPath(); c.arc(ex * s * 0.33, -s * 0.05, s * 0.45, 0, TAU); c.fill();
+    c.fillStyle = '#fff8e8'; c.beginPath(); c.ellipse(ex * s * 0.33, -s * 0.05, s * 0.05, s * 0.07, 0, 0, TAU); c.fill();
+  }
+  c.restore();
+}
+// screen-space part of the scare: the head lunges out of the machine at the player
+function drawScare(cw, ch) {
+  const sc = G.scare; if (!sc) return;
+  const k = G.time - sc.t0; if (k < 0.3 || k > 1.2) return;
+  const sx = OX + (sc.x - W / 2) * SC, sy = OY + (sc.y - 2.8 - H / 2) * SC, big = Math.min(ch * 0.3, cw * 0.62);
+  let p; if (k < 0.45) p = (k - 0.3) / 0.15; else if (k < 1.0) p = 1; else p = 1 - (k - 1.0) / 0.2;
+  const e = p * p * (3 - 2 * p), s = 0.65 * SC + (big - 0.65 * SC) * e;
+  const jx = k > 0.45 && k < 1.0 ? (Math.random() - 0.5) * 18 : 0, jy = k > 0.45 && k < 1.0 ? (Math.random() - 0.5) * 18 : 0;
+  const x = sx + (cw / 2 - sx) * e + jx, y = sy + (ch / 2 - big * 0.2 - sy) * e + jy;
+  ctx.fillStyle = `rgba(60,0,0,${0.55 * e})`; ctx.fillRect(0, 0, cw, ch);
+  const vg = ctx.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.2, cw / 2, ch / 2, Math.max(cw, ch) * 0.7); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, `rgba(0,0,0,${0.85 * e})`); ctx.fillStyle = vg; ctx.fillRect(0, 0, cw, ch);
+  const jaw = k > 0.45 ? 0.6 + Math.abs(Math.sin((k - 0.45) * 14)) * 0.6 : 0.4;
+  drawJack(x, y, s, jaw, sc.J);
+  if (e > 0.8) {
+    ctx.save(); ctx.translate(cw / 2 + jx * 0.5, ch * 0.86); ctx.rotate(-0.05);
+    const fs = Math.min(cw / (sc.J.say.length * 0.6), 70); ctx.font = `900 ${fs}px Impact, Arial Black, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 8; ctx.strokeStyle = '#000'; ctx.strokeText(sc.J.say, 0, 0); ctx.fillStyle = sc.J.eye; ctx.fillText(sc.J.say, 0, 0);
+    ctx.restore();
+  }
+}
+
 // ---------------- input ----------------
 const keys = {};
 const touchSide = new Map();
@@ -859,6 +986,7 @@ function resetTable() {
   G.stats = { ramps: 0, orbits: 0, bosses: 0, sky: 0 };
   for (const p of G.bumpers) p.lit = false;
   G.pads = [false, false, false]; G.padResetT = 0; G.hoverFire = 0;
+  G.slots = [{ lit: false }, { lit: false }, { lit: false }]; G.slotT = 12; G.scare = null;
 }
 function showOnly(id) { for (const el of document.querySelectorAll('.overlay')) el.classList.toggle('hide', el.id !== id); }
 function startGame() {
@@ -927,6 +1055,7 @@ function update(dt) {
   for (const m of G.msgs) m.t += dt; G.msgs = G.msgs.filter(m => m.t < m.dur);
   G.tipT = Math.max(0, G.tipT - dt);
   if (G.mode === 'pause' || G.mode === 'over' && G.balls.length === 0) return;
+  updateScare();
   if (G.freeze > 0) { G.freeze -= dt; return; }
 
   // time scale + camera
@@ -951,6 +1080,7 @@ function update(dt) {
     G.chainT -= sdt; if (G.chainT <= 0 && G.chain) { G.chain = 0; G.mult = 1; }
     G.comboT = Math.max(0, G.comboT - sdt); if (G.comboT <= 0) G.lastShot = '';
     if (G.plunging) { G.plunge = Math.min(1.25, G.plunge + dt * 1.0); if (Math.random() < dt * 18) Snd.charge(); }
+    if (!G.tilted && (G.slotT -= sdt) <= 0) { G.slotT = rand(14, 22); lightSlot(); }
     if (G.padResetT > 0 && (G.padResetT -= sdt) <= 0) G.pads = [false, false, false];
     G.hoverFire = Math.max(0, (G.hoverFire || 0) - dt);
     if (laneBall() && G.skillLive) G.skillPop = Math.floor(G.time / 0.7) % 3;
@@ -1029,10 +1159,16 @@ function update(dt) {
   const g = G.garf;
   g.cd = Math.max(0, (g.cd || 0) - dt); g.flash = Math.max(0, g.flash - dt); g.sayT = Math.max(0, g.sayT - dt);
   updateGarfEating(sdt, dt);
+  // Garf faces up the table like the robot on the flippers and slides side to side across the compass wheel
+  const px = g.x;
   if (g.eat === 'idle' || g.eat === 'chomp') {
-    g.spin += ((g.tantrum > 0 ? 10 : G.intermission > 0 ? 3.4 : 2.2) - g.spin) * Math.min(1, dt * 0.8);
-    g.ang += g.spin * sdt;
+    const spd = g.tantrum > 0 ? 3.2 : G.intermission > 0 ? 1.6 : 1.0;
+    g.slide = (g.slide || 0) + spd * sdt;
+    g.x = CX + Math.sin(g.slide) * 1.7;
+    const want = -Math.PI / 2 + Math.sin(G.time * 2.2) * (g.tantrum > 0 ? 0.45 : 0.18);
+    g.ang += clamp(angDiff(g.ang, want), -sdt * 5, sdt * 5);
   }
+  g.vx = sdt > 0 ? (g.x - px) / sdt : 0;
   g.chew = Math.max(0, g.chew - dt);
   g.bob += sdt * 8;
   if (G.mode === 'play' && Math.random() < sdt * 0.05) { g.say = pick(GARF_SAY); g.sayT = 1.2; if (Math.random() < 0.5) { Snd.fart(false); fartCloud(g.x + Math.cos(g.ang + Math.PI) * 1.4, g.y + Math.sin(g.ang + Math.PI) * 1.4, Math.cos(g.ang + Math.PI), 6); } }
@@ -1530,9 +1666,13 @@ function render() {
     }
     ctx.globalAlpha = 1;
   }
-  // Garf, spinning on his axle in the compass wheel
+  // Garf, facing up the table on his slide track
   const g = G.garf, m = ART.mount;
   const gi = g.flash > 0 ? m.length - 1 : Math.floor(g.bob) % (m.length - 2);
+  drawSlots();
+  // the slide track he rides on
+  ctx.lineCap = 'round'; ctx.strokeStyle = '#0a0606'; ctx.lineWidth = 0.42; ctx.beginPath(); ctx.moveTo(CX - 1.7, g.y); ctx.lineTo(CX + 1.7, g.y); ctx.stroke();
+  ctx.strokeStyle = '#8a7a5a'; ctx.lineWidth = 0.1; ctx.beginPath(); ctx.moveTo(CX - 1.7, g.y - 0.12); ctx.lineTo(CX + 1.7, g.y - 0.12); ctx.moveTo(CX - 1.7, g.y + 0.12); ctx.lineTo(CX + 1.7, g.y + 0.12); ctx.stroke();
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(g.x + 0.2, g.y + 0.3, g.r + 0.15, 0, TAU); ctx.fill();
   if (g.eat === 'hungry' && G.snack && G.snack.dropT <= 0) {
     const mo = garfMouth(), gl = ctx.createRadialGradient(mo.x, mo.y, 0.1, mo.x, mo.y, 1.6);
@@ -1657,6 +1797,7 @@ function render() {
   if (G.reverseT > 0 && Math.floor(G.time * 4) % 2) { ctx.strokeStyle = '#ff6aff'; ctx.lineWidth = 6; ctx.strokeRect(3, 3, cw - 6, ch - 6); }
   if (G.tiltM >= 2.2 && !G.tilted) { ctx.strokeStyle = `rgba(255,58,40,${0.4 + Math.sin(G.time * 20) * 0.3})`; ctx.lineWidth = 8; ctx.strokeRect(4, 4, cw - 8, ch - 8); }
   drawHud(cw, ch);
+  drawScare(cw, ch);
 }
 function drawSidePanels(cw, ch) {
   const tw = SC * W, lx = (cw - tw) / 2;
@@ -1813,7 +1954,7 @@ function boot() {
   TABLE = paintTable(); RAMP_LAYER = paintRamps(); DECK_LAYER = paintDeck();
   resize(); applySettings(); wireMenus(); refreshBest();
   $('loading').style.display = 'none';
-  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp, lightPad, UPF };
+  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp, lightPad, UPF, lightSlot, triggerScare };
   window.__ready = true;
   requestAnimationFrame(frame);
 }
