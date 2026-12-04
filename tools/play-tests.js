@@ -452,7 +452,7 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
     const farted = await ap.waitForFunction(() => window.__dbg.snapshot().farts > 0, null, { timeout: 9000 }).then(() => true).catch(() => false);
     if (farted) pass('Garf farts when idle', 'farts=' + (await ap.evaluate(() => window.__dbg.snapshot().farts))); else fail('Garf idle fart', JSON.stringify(await ap.evaluate(() => { const s = window.__dbg.snapshot(); return { mounted: s.mounted, vx: s.vx, onGround: s.onGround }; })));
     // Purple Peeper: no hand weapon, fires a red eye laser that hurts
-    await ap.evaluate(() => { const d = window.__dbg; d.G.noAntics = true; d.hero.invT = 0; d.hero.hp = d.hero.maxHp; d.tp(26); });
+    await ap.evaluate(() => { const d = window.__dbg; d.G.noAntics = true; d.hero.invT = 0; d.hero.hp = d.hero.maxHp; d.tp(26); const pe = d.G.enemies.find(e => e.kind === 'eyeball' && !e.dead); if (pe) { pe.x = 30; pe.y = 3.5; } d.G.enemies.forEach(e => { if (e !== pe && !e.boss && Math.abs(e.x - 26) < 8) e.x = 70; }); });
     const zapped = await ap.waitForFunction(() => (window.__dbg.G.peeperZaps || 0) > 0, null, { timeout: 20000 }).then(() => true).catch(() => false);
     await ap.waitForTimeout(500);
     const pz = await ap.evaluate(() => { const d = window.__dbg; return { zaps: d.G.peeperZaps || 0, hurt: d.hero.hp < d.hero.maxHp }; });
@@ -460,8 +460,8 @@ async function st(page) { return page.evaluate(() => window.__dbg.snapshot()); }
     else fail('Purple Peeper eye laser', JSON.stringify(pz));
     // Rune Ruins ledges: land on a ledge, DOWN + JUMP drops through it; enemies stand on ledges; a rune pedestal heals
     await ap.evaluate(() => { const d = window.__dbg; d.G.noAntics = true; d.hero.invT = 999; d.tp(14.5); d.hero.y = 3.3; d.hero.vy = 0; });
-    await ap.waitForFunction(() => { const h = window.__dbg.hero; return h.onGround && Math.abs(h.y - 3.2) < 0.05; }, null, { timeout: 3000 }).catch(() => {});
-    const onL = await ap.evaluate(() => { const h = window.__dbg.hero; return { y: h.y, g: h.onGround }; });
+    await ap.waitForFunction(() => { const h = window.__dbg.hero; h.x = 14.5; h.vx = 0; return h.onGround && Math.abs(h.y - 3.2) < 0.05; }, null, { timeout: 3000, polling: 'raf' }).catch(() => {});
+    const onL = await ap.evaluate(() => { const h = window.__dbg.hero; return { x: h.x, y: h.y, g: h.onGround }; });
     await ap.keyboard.down('ArrowDown'); await ap.keyboard.press('Space'); await ap.waitForTimeout(450); await ap.keyboard.up('ArrowDown');
     const offL = await ap.evaluate(() => { const d = window.__dbg, s = d.snapshot(); return { y: d.hero.y, drops: s.drops, ledgeFoes: d.G.enemies.filter(e => e.plat && !e.dead && e.y > 1).length }; });
     if (Math.abs(onL.y - 3.2) < 0.05 && onL.g && offL.drops > 0 && offL.y < 3.0 && offL.ledgeFoes > 0) pass('ledges: stand on one, DOWN + JUMP drops through, enemies patrol ledges', JSON.stringify({ onL, offL }));

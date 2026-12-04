@@ -145,6 +145,7 @@ function buildDisc(scale = 1) {
     new THREE.RingGeometry(0.44 * scale, 0.74 * scale, 28),
     new THREE.MeshBasicMaterial({ color: 0xff8a6a, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false })
   );
+  halo.visible = false; // no glow ring: the spinning blades stay in plain view, and the dial colour shows health
   g.add(halo, spin, dial);
   g.userData.halo = halo;
   g.userData.spin = spin;
@@ -388,8 +389,8 @@ function makeChain() {
 
 function makeTrail() {
   trailMesh = new THREE.InstancedMesh(
-    new THREE.RingGeometry(0.16, 0.34, 16),
-    new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }),
+    new THREE.CircleGeometry(0.07, 10), // small spark dots, so nothing rings the watch and hides its blades
+    new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false }),
     TRAIL_N
   );
   trailMesh.frustumCulled = false; trailMesh.visible = false;
@@ -1041,7 +1042,7 @@ function updateHazards(dt) {
       if (h.flask && (h.y <= 0.2 || dx * dx + dy * dy < 0.6)) { Snd.glass(); burst(h.x, Math.max(0.2, h.y), 14, 6, [0.4, 1, 0.3]); gooPuddle(h.x); if (dx * dx + dy * dy < 0.6) hurtHero(10, h.x); done = true; }
       else if (h.cake && h.y <= 0.2 && !h.bounced && h.vy < 0) { h.bounced = true; h.y = 0.2; h.vy = 6.5; h.vx *= 0.5; Snd.boing(); }
       else if (h.y <= 0.2 || dx * dx + dy * dy < 0.8 || h.t > 3) {
-        if (h.cake) { explodeAt(h.x, Math.max(0.2, h.y), false, 10); burst(h.x, Math.max(0.3, h.y), 18, 7, [0.55, 0.3, 0.12]); popText(h.x, Math.max(0.6, h.y) + 0.8, pick(['FRUITCAKE!', 'KA-CAKE!', 'HAPPY HOLIDAYS', 'REGIFTED!']), '#ffcf6a', true); }
+        if (h.cake) { explodeAt(h.x, Math.max(0.2, h.y), false, 10); burst(h.x, Math.max(0.3, h.y), 18, 7, [0.55, 0.3, 0.12]); popText(h.x, Math.max(0.6, h.y) + 0.8, pick(['FRUITCAKE!', 'KA-CAKE!', 'MERRY CHRISTMAS!', 'REGIFTED!']), '#ffcf6a', true); }
         else explodeAt(h.x, Math.max(0.2, h.y), h.big);
         done = true;
       }
@@ -2018,7 +2019,7 @@ function updateDisc(dt) {
   if (trailPos.length > TRAIL_N) trailPos.shift();
   for (let i = 0; i < TRAIL_N; i++) {
     const rec = trailPos[i];
-    if (!rec) { _s.setScalar(0); _p.set(0, -30, 0); }
+    if (!rec || i >= trailPos.length - 2) { _s.setScalar(0); _p.set(0, -30, 0); }
     else {
       const k = (i + 1) / trailPos.length;
       _p.set(rec.x, rec.y, 0.2);
