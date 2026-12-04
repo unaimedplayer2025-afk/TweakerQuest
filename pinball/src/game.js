@@ -1401,6 +1401,107 @@ function drawAlgo() {
   ctx.restore();
 }
 
+// ---------------- SPACE-EX bonus ball ----------------
+// a billionaire's rocket-ball shows up on the plunger. Flip it up the table and it lights its engines, blasts off the
+// top of the machine into orbit (the game freezes for the show), then comes back: a booster landing or a big bang.
+const SPX_TAGS = ['Paid for with YOUR tokens', 'Ticket price: 1 trillion tokens', 'Now 40% fewer explosions', 'Mars by next quarter. Probably.'];
+function spaceEx() {
+  if (G.mode !== 'play' || G.balls.some(b => b.spx) || G.spx || laneBall()) return false;
+  const b = newBall(); b.spx = true; b.spxAge = 0;
+  banner('SPACE-EX BONUS BALL!', '#9ad8ff', 'Flip it up the table to LAUNCH it into space', 2.4);
+  Snd.alarm(); Snd.tone(440, 0.3, 'square', 0.04, 880);
+  setTimeout(() => { if (G.balls.includes(b) && ballInLane(b)) launchBall(b, 0.55); }, 900);
+  return true;
+}
+function checkSpaceEx(dt) {
+  for (const b of G.balls) {
+    if (!b.spx || b.spxUsed) continue;
+    b.spxAge += dt;
+    if (b.onFlip === flippers[0] || b.onFlip === flippers[1]) b.spxReady = true;
+    if (b.spxReady && b.x < FW && !b.layer && (b.ramp || (b.y < 10.5 && b.vy < -4))) { liftoff(b); return; }
+  }
+}
+function liftoff(b) {
+  const x = b.ramp ? rampAt(b.ramp.r, b.ramp.s).x : b.x, y = b.ramp ? rampAt(b.ramp.r, b.ramp.s).y : b.y;
+  G.balls = G.balls.filter(q => q !== b);
+  G.spx = { t: 0, x, y, ok: Math.random() < 0.65, tag: pick(SPX_TAGS), paid: 0, stars: Array.from({ length: 90 }, () => [Math.random(), Math.random(), Math.random()]) };
+  G.freeze = 5.4; shake(1.0);
+  Snd.roar(); Snd.noise(1.4, 0.09, 380, 'lowpass'); Snd.tone(70, 1.4, 'sawtooth', 0.05, 40);
+}
+function updateSpaceEx(dt) {
+  const S = G.spx; if (!S) return;
+  S.t += dt;
+  if (S.t > 1.2 && S.paid === 0) { S.paid = 1; addScore(100000, CX, 12, '#9ad8ff'); Snd.fanfare(); }
+  if (S.t > 3.7 && S.paid === 1) { S.paid = 2; if (S.ok) Snd.tone(300, 0.6, 'sine', 0.05, 900); else { Snd.hit(); Snd.roar(); } }
+  if (S.t >= 5.3) {
+    G.spx = null;
+    if (S.ok) { // the booster comes back down on its engines and keeps playing (free to lose)
+      const b = newBall(CX, 9.5, rand(-2, 2), 3); b.spx = true; b.spxUsed = true; b.landT = 1.0;
+      addScore(50000, CX, 8, '#7dff6a'); banner('BOOSTER CAUGHT!', '#7dff6a', 'It landed back on the table. Bonus ball, still in play.', 2.0); Snd.oneUp();
+    } else {
+      addScore(25000, CX, 10, '#ff9a3a'); banner('RAPID UNSCHEDULED DISASSEMBLY', '#ff9a3a', 'Calling it a "successful test".', 2.2);
+      explodeFx(CX, 10); shake(0.9);
+    }
+  }
+}
+function explodeFx(x, y) { burst(x, y, 40, '#ff9a3a', 14, 0.2, 0.9); burst(x, y, 24, '#ffe07a', 9, 0.16, 0.6); tokenBurst(x, y, 20); }
+function drawSpxBall(b, lift) {
+  const r = BR * lift;
+  if (b.landT > 0 || (!b.spxUsed && b.spxReady)) { // engine glow under it
+    const fl = ctx.createRadialGradient(b.x, b.y + r * 1.4, 0, b.x, b.y + r * 1.4, r * 1.6); fl.addColorStop(0, 'rgba(160,220,255,0.9)'); fl.addColorStop(1, 'rgba(160,220,255,0)');
+    ctx.fillStyle = fl; ctx.beginPath(); ctx.arc(b.x, b.y + r * 1.4, r * 1.6, 0, TAU); ctx.fill();
+  }
+  ctx.save(); ctx.translate(b.x, b.y);
+  const g = ctx.createRadialGradient(-r * 0.35, -r * 0.4, r * 0.1, 0, 0, r); g.addColorStop(0, '#ffffff'); g.addColorStop(0.7, '#d8dde4'); g.addColorStop(1, '#7a828c');
+  ctx.fillStyle = '#0a0a0e'; ctx.beginPath(); ctx.arc(0, 0, r + 0.05, 0, TAU); ctx.fill();
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.clip(); ctx.rotate(b.rot * 0.3);
+  ctx.fillStyle = '#14161c'; ctx.fillRect(-r, -r * 0.2, r * 2, r * 0.4);
+  ctx.fillStyle = '#fff'; ctx.font = `900 ${r * 0.3}px Impact, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('SPACE-EX', 0, r * 0.02);
+  ctx.restore();
+  ctx.fillStyle = '#3a6aff'; ctx.beginPath(); ctx.arc(r * 0.45, -r * 0.5, r * 0.14, 0, TAU); ctx.fill(); // porthole
+  ctx.restore();
+}
+function drawSpaceExWorld() { // phase 1: the ball lights up and rockets off the top of the table
+  const S = G.spx; if (!S || S.t > 1.4) return;
+  const k = Math.min(1, S.t / 1.2), y = S.y - (S.y + 8) * k * k, x = S.x + Math.sin(S.t * 30) * 0.06 * (1 - k);
+  ctx.fillStyle = 'rgba(220,220,230,0.35)';
+  for (let i = 0; i < 14; i++) { const yy = S.y - (S.y - y) * i / 14; ctx.beginPath(); ctx.arc(S.x + Math.sin(i * 1.7) * 0.4 * (i / 14 + 0.3), yy + 0.6, 0.5 + (1 - i / 14) * 0.9, 0, TAU); ctx.fill(); }
+  const fl = ctx.createLinearGradient(x, y, x, y + 3.2); fl.addColorStop(0, '#ffffff'); fl.addColorStop(0.25, '#ffd24a'); fl.addColorStop(0.6, '#ff6a1a'); fl.addColorStop(1, 'rgba(255,60,20,0)');
+  ctx.fillStyle = fl; ctx.beginPath(); ctx.moveTo(x - 0.4, y + 0.3); ctx.lineTo(x, y + 3.2 + Math.random() * 0.6); ctx.lineTo(x + 0.4, y + 0.3); ctx.closePath(); ctx.fill();
+  drawSpxBall({ x, y, rot: 0, spxUsed: true }, 1.1);
+  if (S.t < 1.0) { ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 1.4px Impact, sans-serif'; ctx.lineWidth = 0.18; ctx.strokeStyle = '#000';
+    const t = S.t < 0.33 ? '3' : S.t < 0.66 ? '2' : S.t < 0.9 ? '1' : 'LIFTOFF!'; ctx.strokeText(t, CX, 15); ctx.fillStyle = '#9ad8ff'; ctx.fillText(t, CX, 15); }
+}
+function drawSpaceExScreen(cw, ch) { // phase 2 + 3: orbit, then the trip home
+  const S = G.spx; if (!S || S.t < 1.1) return;
+  const a = Math.min(1, (S.t - 1.1) / 0.3) * Math.min(1, (5.3 - S.t) / 0.3);
+  ctx.save(); ctx.globalAlpha = Math.max(0, a);
+  ctx.fillStyle = '#02030a'; ctx.fillRect(0, 0, cw, ch);
+  for (const [sx, sy, sz] of S.stars) { ctx.fillStyle = `rgba(255,255,255,${0.4 + sz * 0.6})`; ctx.fillRect(sx * cw, sy * ch * 0.8, 1 + sz * 2, 1 + sz * 2); }
+  const R = Math.max(cw, ch) * 0.9, ex = cw / 2, ey = ch + R * 0.72;
+  const halo = ctx.createRadialGradient(ex, ey, R * 0.98, ex, ey, R * 1.08); halo.addColorStop(0, 'rgba(90,170,255,0.8)'); halo.addColorStop(1, 'rgba(90,170,255,0)');
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(ex, ey, R * 1.08, 0, TAU); ctx.fill();
+  const eg = ctx.createRadialGradient(ex - R * 0.2, ey - R * 0.9, R * 0.1, ex, ey, R); eg.addColorStop(0, '#5aa0ff'); eg.addColorStop(0.5, '#1a4aa0'); eg.addColorStop(1, '#061430');
+  ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(ex, ey, R, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(80,160,90,0.55)'; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(ex + (i - 2) * R * 0.22 + Math.sin(i) * 30, ey - R * 0.93 + (i % 2) * 18, R * 0.09, R * 0.025, 0.2 * i, 0, TAU); ctx.fill(); }
+  const u = Math.min(cw, ch);
+  let bx, by, sc = u * 0.07, fire = false;
+  if (S.t < 3.7) { const o = (S.t - 1.1) / 2.6 * Math.PI * 1.15 - Math.PI * 0.1; bx = cw / 2 + Math.cos(Math.PI + o) * cw * 0.36; by = ch * 0.52 - Math.sin(o) * ch * 0.1; }
+  else { const k = (S.t - 3.7) / 1.6; bx = cw * 0.62 - k * cw * 0.12; by = ch * 0.42 + k * k * ch * 0.5; sc *= 1 + k * 0.6; fire = true; }
+  if (fire) { const tr = ctx.createLinearGradient(bx, by, bx + sc * 1.2, by - sc * 3); tr.addColorStop(0, 'rgba(255,160,60,0.9)'); tr.addColorStop(1, 'rgba(255,60,20,0)');
+    ctx.fillStyle = tr; ctx.beginPath(); ctx.moveTo(bx - sc * 0.5, by); ctx.lineTo(bx + sc * 1.6, by - sc * 3.4); ctx.lineTo(bx + sc * 0.5, by); ctx.closePath(); ctx.fill(); }
+  ctx.save(); ctx.translate(bx, by); ctx.scale(sc / BR, sc / BR); drawSpxBall({ x: 0, y: 0, rot: Math.sin(S.t * 2) * 1.2, spxUsed: true }, 1); ctx.restore();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const big = Math.round(u * 0.085), small = Math.round(u * 0.04);
+  const title = S.t < 3.7 ? 'ORBIT ACHIEVED!' : S.t < 4.6 ? 'COMING HOME...' : S.ok ? 'BOOSTER LANDING!' : 'KABOOM!';
+  ctx.font = `900 ${big}px Impact, sans-serif`; ctx.lineWidth = big * 0.12; ctx.strokeStyle = '#000'; ctx.strokeText(title, cw / 2, ch * 0.14); ctx.fillStyle = S.t < 4.6 || S.ok ? '#9ad8ff' : '#ff9a3a'; ctx.fillText(title, cw / 2, ch * 0.14);
+  ctx.font = `bold ${small}px Trebuchet MS`; ctx.fillStyle = '#ffd24a'; ctx.fillText(S.t < 3.7 ? '+100,000 TOKENS' : S.ok ? '+50,000 TOKENS' : '+25,000 TOKENS', cw / 2, ch * 0.14 + big * 0.85);
+  ctx.fillStyle = '#c8d0e0'; ctx.fillText('SPACE-EX  ·  ' + S.tag, cw / 2, ch * 0.14 + big * 0.85 + small * 1.4);
+  if (!S.ok && S.t > 4.6) { const k = (S.t - 4.6) / 0.7; ctx.fillStyle = `rgba(255,200,90,${1 - k})`; ctx.beginPath(); ctx.arc(bx, by, sc * (1 + k * 8), 0, TAU); ctx.fill(); }
+  ctx.restore();
+}
+
 // ---------------- input ----------------
 const keys = {};
 const touchSide = new Map();
@@ -1516,7 +1617,7 @@ function resetTable() {
   G.pads = [false, false, false]; G.padResetT = 0; G.hoverFire = 0;
   G.slots = [{ lit: false }, { lit: false }, { lit: false }]; G.slotT = 12; G.scare = null; G.hypeT = 0; G.musicCD = 0; G.blastT = 0;
   G.sleighT = 33; G.sleigh = null; G.nft = null; G.rug = null; G.fakes = []; G.nftT = 40; G.halluT = 60; G.heatShown = 0; G.twitchOn = 0; G.twitchWarned = false;
-  G.freeT = 0; G.upg = null; G.lagQ = []; G.freeTierT = 45; G.algo = null; G.algoT = 70;
+  G.freeT = 0; G.upg = null; G.lagQ = []; G.freeTierT = 45; G.algo = null; G.algoT = 70; G.spx = null; G.spxT = 90;
   flippers[0].len = flippers[1].len = FLIP_LEN;
 }
 function showOnly(id) { for (const el of document.querySelectorAll('.overlay')) el.classList.toggle('hide', el.id !== id); }
@@ -1594,6 +1695,7 @@ function update(dt) {
   else G.musicCD = Math.max(0, (G.musicCD || 0) - dt);
   if (!G.boss || G.boss.state === 'dying') G.hypeT = Math.min(G.hypeT || 0, 0.01);
   Snd.setBoss(G.mode === 'play' && G.hypeT > 0);
+  updateSpaceEx(dt);
   if (G.freeze > 0) { G.freeze -= dt; return; }
 
   // time scale + camera
@@ -1621,7 +1723,8 @@ function update(dt) {
     updateNFT(sdt); updateFakes(sdt, dt);
     if ((G.nftT = (G.nftT ?? 40) - sdt) <= 0) { G.nftT = rand(50, 75); spawnNFT(); }
     if ((G.halluT = (G.halluT ?? 60) - sdt) <= 0) { G.halluT = rand(55, 85); hallucinate(); }
-    updateFreeTier(sdt); updateAlgo(sdt);
+    updateFreeTier(sdt); updateAlgo(sdt); checkSpaceEx(sdt);
+    if ((G.spxT = (G.spxT ?? 90) - sdt) <= 0) G.spxT = spaceEx() ? rand(100, 140) : 5;
     if ((G.freeTierT = (G.freeTierT ?? 45) - sdt) <= 0) { if (G.algo || laneBall()) G.freeTierT = 6; else { G.freeTierT = rand(80, 110); freeTier(); } }
     if ((G.algoT = (G.algoT ?? 70) - sdt) <= 0) { if (G.freeT > 0 || laneBall()) G.algoT = 6; else { G.algoT = rand(75, 100); algorithm(); } }
     if (G.blastT > 0 && (G.blastT -= sdt) <= 0) { banner('BELLY BLAST OVER', '#9aff4a', '', 1.2); G.garf.say = '*burp*'; G.garf.sayT = 1.2; }
@@ -1690,8 +1793,9 @@ function update(dt) {
   const drained = G.balls.filter(b => !b.ramp && b.x < FW && b.y > DRAIN_Y);
   if (drained.length) {
     G.balls = G.balls.filter(b => !drained.includes(b));
-    if (G.mode === 'play') {
-      if (G.balls.length > 0) { popText(CX, 28.5, 'BALL LOST', '#ff5a3a', true); Snd.hurt(); }
+    if (G.mode === 'play' && drained.some(b => b.spx)) popText(CX, 28.5, 'BONUS BALL GONE', '#9ad8ff', true);
+    if (G.mode === 'play' && drained.some(b => !b.spx)) { // a SPACE-EX bonus ball is free to lose, and doesn't count as a ball in play
+      if (G.balls.some(b => !b.spx)) { popText(CX, 28.5, 'BALL LOST', '#ff5a3a', true); Snd.hurt(); }
       else if (G.saveT > 0 && !G.tilted) { newBall(); G.saveT = 0; banner('BALL SAVED!', '#7dff6a', 'Garf caught you. He is not happy about it.', 1.8); Snd.walrus(); }
       else loseBall();
     }
@@ -2152,6 +2256,7 @@ function drawBall(b) {
   }
   if (b.ramp || b.layer) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(b.x + 0.35, b.y + 0.45, BR, BR * 0.8, 0, 0, TAU); ctx.fill(); }
   if (b.volt > 0) { const gl = ctx.createRadialGradient(b.x, b.y, 0.2, b.x, b.y, 1.8); gl.addColorStop(0, 'rgba(160,220,255,0.7)'); gl.addColorStop(1, 'rgba(160,220,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(b.x, b.y, 1.8, 0, TAU); ctx.fill(); }
+  if (b.spx) { if (b.landT > 0) b.landT -= 1 / 60; drawSpxBall(b, lift); return; }
   drawFlame(b, lift);
   const art = BALL_ART[b.hurt > 0 ? 1 : 0], size = art.span * BR / 0.28 * lift;
   ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.drawImage(art, -size / 2, -size / 2, size, size); ctx.restore();
@@ -2354,6 +2459,7 @@ function render() {
   drawAlgo(); // the eye hovers over the floating arena
   for (const b of G.balls) if (b.layer && !b.ramp) drawBall(b);
   drawSleigh();
+  drawSpaceExWorld();
   // particles
   for (const p of G.parts) {
     const a = Math.max(0, p.life / p.max);
@@ -2381,6 +2487,7 @@ function render() {
   if (G.tiltM >= 2.2 && !G.tilted) { ctx.strokeStyle = `rgba(255,58,40,${0.4 + Math.sin(G.time * 20) * 0.3})`; ctx.lineWidth = 8; ctx.strokeRect(4, 4, cw - 8, ch - 8); }
   drawHud(cw, ch);
   drawScare(cw, ch);
+  drawSpaceExScreen(cw, ch);
 }
 // Doc and the other bosses stand in front of the ramps: the tracks run behind them
 function drawBoss() {
@@ -2578,7 +2685,7 @@ function boot() {
   TABLE = paintTable(); RAMP_LAYER = paintRamps(); DECK_LAYER = paintDeck(); GARF_TOP = paintGarfTop();
   resize(); applySettings(); wireMenus(); refreshBest();
   $('loading').style.display = 'none';
-  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp, sleigh: () => { G.sleighT = 0; }, lightPad, UPF, lightSlot, triggerScare, playSkyVideo, spawnNFT, hallucinate, freeTier, algorithm };
+  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp, sleigh: () => { G.sleighT = 0; }, lightPad, UPF, lightSlot, triggerScare, playSkyVideo, spawnNFT, hallucinate, freeTier, algorithm, spaceEx };
   window.__ready = true;
   requestAnimationFrame(frame);
 }
