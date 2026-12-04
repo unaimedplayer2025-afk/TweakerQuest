@@ -1029,7 +1029,8 @@ function paintGarfTop() {
 function playSkyVideo() {
   const box = $('vid'), v = $('skyVid');
   if (!box || !v || G.vid || G.mode !== 'play') return;
-  G.vid = true; Snd.quiet = true;
+  G.vid = true; Snd.quiet = true; G.vidStart = performance.now();
+  $('vidSkip').classList.add('hide'); clearTimeout(G.vidSkipT); G.vidSkipT = setTimeout(() => $('vidSkip').classList.remove('hide'), 3000);
   for (const k in keys) keys[k] = false; touchSide.clear(); for (const f of flippers) f.on = false; UPF.on = false; G.plunging = false;
   box.classList.remove('hide');
   v.currentTime = 0; v.muted = false; v.volume = Math.max(0.2, SET.sfx / 100);
@@ -1089,7 +1090,7 @@ function tiltOut() {
 const KEYNAMES = { Slash: '/', KeyZ: 'Z', ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', ArrowLeft: '←', ArrowRight: '→', Space: 'Space' };
 const keyName = c => KEYNAMES[c] || c.replace(/^Key|^Digit/, '');
 addEventListener('keydown', e => {
-  if (G.vid) { e.preventDefault(); if (!e.repeat) endSkyVideo(); return; }
+  if (G.vid) { e.preventDefault(); if (!e.repeat && (e.code === 'Escape' || e.code === 'Enter') && performance.now() - G.vidStart > 2500) endSkyVideo(); return; }
   if (rebinding) { e.preventDefault(); if (e.code !== 'Escape') SET[rebinding] = e.code; rebinding = null; saveSettings(); refreshSettings(); return; }
   if (document.activeElement && document.activeElement.id === 'initials') { if (e.code === 'Enter') saveInitials(); return; }
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash'].includes(e.code)) e.preventDefault();
@@ -1682,7 +1683,7 @@ function drawSpr(c, x, y, face = 1, scale = 1, alpha = 1, flash = 0) {
   if (flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, flash * 6) * 0.6 * alpha; ctx.drawImage(c, -w / 2, -h, w, h); }
   ctx.restore();
 }
-const DIAL_PAL = { green: ['#6cff8a', '#1fae48', '#0a3a18'], gold: ['#fff07a', '#f0b414', '#5a3a04'], blue: ['#bfe8ff', '#3a8ad0', '#0a2040'] };
+const DIAL_PAL = { green: ['#6cff8a', '#1fae48', '#0a3a18'], gold: ['#fff07a', '#f0b414', '#5a3a04'], blue: ['#bfe8ff', '#3a8ad0', '#0a2040'], purple: ['#e8b0ff', '#9a3ae0', '#2a0a48'], red: ['#ffb0a0', '#e02a1a', '#4a0806'] };
 function watchDial(pal) {
   const S2 = 512, c = document.createElement('canvas'); c.width = c.height = S2;
   const x = c.getContext('2d'), m = S2 / 2;
@@ -1851,7 +1852,9 @@ function render() {
 
   // ROLEZ bumpers (the skill-shot target blinks while the ball waits on the plunger)
   G.bumpers.forEach((p, i) => {
-    drawShield(p.x, p.y, p.r * 0.95, p.spin, p.lit ? DIALS.gold : DIALS.green, p.flash);
+    // each watch has its own face colour (purple, green, red); a lit one glows gold round the rim
+    if (p.lit) { const gl = ctx.createRadialGradient(p.x, p.y, p.r * 0.8, p.x, p.y, p.r * 1.7); gl.addColorStop(0, `rgba(255,210,74,${0.6 + Math.sin(G.time * 8) * 0.2})`); gl.addColorStop(1, 'rgba(255,210,74,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 1.7, 0, TAU); ctx.fill(); }
+    drawShield(p.x, p.y, p.r * 0.95, p.spin, [DIALS.purple, DIALS.green, DIALS.red][G.bumpers.indexOf(p)] || DIALS.green, p.flash);
     const sk = G.skillLive && laneBall() && i === G.skillPop;
     if (p.lit || sk) { ctx.strokeStyle = sk ? `rgba(125,255,106,${0.5 + Math.sin(G.time * 12) * 0.4})` : `rgba(255,210,74,${0.5 + Math.sin(G.time * 8) * 0.3})`; ctx.lineWidth = 0.12; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 0.35, 0, TAU); ctx.stroke(); }
   });
@@ -2137,7 +2140,10 @@ function refreshSettings() {
   $('keyL').classList.toggle('wait', rebinding === 'keyL'); $('keyR').classList.toggle('wait', rebinding === 'keyR');
 }
 function wireMenus() {
-  $('vid').addEventListener('pointerdown', e => { e.preventDefault(); endSkyVideo(); });
+  // flipper taps land on the video too, so only the SKIP button (shown after a few seconds) ends it early
+  $('vid').addEventListener('pointerdown', e => e.preventDefault());
+  $('vidSkip').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); endSkyVideo(); });
+  $('skyVid').load();
   $('skyVid').addEventListener('ended', endSkyVideo);
   document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => {
     panelReturn = G.mode === 'pause' ? 'pause' : 'title';
@@ -2166,7 +2172,7 @@ function wireMenus() {
 
 function boot() {
   ART = buildSprites(KINDS); PROPS = buildProps(); BALL_ART = buildBall();
-  DIALS = { green: watchDial(DIAL_PAL.green), gold: watchDial(DIAL_PAL.gold) };
+  DIALS = { green: watchDial(DIAL_PAL.green), gold: watchDial(DIAL_PAL.gold), purple: watchDial(DIAL_PAL.purple), red: watchDial(DIAL_PAL.red) };
   TABLE = paintTable(); RAMP_LAYER = paintRamps(); DECK_LAYER = paintDeck(); GARF_TOP = paintGarfTop();
   resize(); applySettings(); wireMenus(); refreshBest();
   $('loading').style.display = 'none';
