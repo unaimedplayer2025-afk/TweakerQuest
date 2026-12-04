@@ -100,17 +100,19 @@ function buildRamp(ctrl, o) {
   pts.push(ctrl[ctrl.length - 1]);
   const cum = [0];
   for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
-  let apex = 0; for (let i = 1; i < pts.length; i++) if (pts[i][1] < pts[apex][1]) apex = i;
+  // the shot counts as made once the ball reaches the top run (long ramps level out along the top of the machine)
+  let minY = Infinity; for (const p of pts) minY = Math.min(minY, p[1]);
+  let apex = pts.findIndex(p => p[1] < minY + 0.6);
   return { pts, cum, len: cum[cum.length - 1], apexS: cum[apex], ...o };
 }
 const RAMPS = [
-  buildRamp([[4.3, 17.0], [4.3, 12.5], [4.5, 8.6], [5.6, 5.0], [7.6, 3.0], [10.4, 2.5], [13.4, 3.3], [16.0, 5.6], [17.45, 9.0], [17.5, 14], [17.45, 17.5], [15.9, 22.4], [12.6, 25.7]],
-    { name: 'SLIME RAMP', col: '#7dff6a', dark: '#1b5a12', mouth: MOUTHS[0], side: -1 }),
-  buildRamp([[12.1, 17.0], [12.1, 12.8], [11.9, 9.2], [11.0, 6.0], [9.0, 3.7], [6.0, 3.0], [3.3, 4.5], [1.05, 7.9], [0.9, 12.5], [0.95, 17.5], [3.0, 22.2], [7.4, 25.7]],
-    { name: 'ROLEZ RAMP', col: '#ffd24a', dark: '#7a4a08', mouth: MOUTHS[1], side: 1 }),
+  buildRamp([[4.3, 17.0], [4.3, 12.5], [4.0, 9.6], [17.75, 5.53], [15.51, 2.95], [12.77, 1.49], [10.0, 1.05], [7.23, 1.49], [4.49, 2.95], [17.75, 5.9], [17.6, 9.5], [17.5, 14], [17.45, 17.5], [15.9, 22.4], [12.6, 25.7]],
+    { name: 'SLIME RAMP', col: '#7dff6a', dark: '#1b5a12', mouth: MOUTHS[0], side: -1, twists: [[0.62, 0.74, 2]] }),
+  buildRamp([[12.1, 17.0], [12.1, 13.0], [11.7, 10.2], [10.9, 8.6], [12.4, 6.6], [6.83, 2.87], [10.0, 2.2], [13.17, 2.87], [15.98, 4.99], [2.0, 7.9], [1.15, 10.2], [1.25, 11.8], [2.3, 12.75], [3.1, 12.0], [2.4, 11.0], [1.3, 11.9], [1.0, 13.8], [1.0, 17.5], [3.0, 22.2], [7.4, 25.7]],
+    { name: 'ROLEZ RAMP', col: '#ffd24a', dark: '#7a4a08', mouth: MOUTHS[1], side: 1, twists: [[0.06, 0.2, 1.5]] }),
   // the SKY ramp climbs past the boss's cliff and drops Rowblex onto the floating arena up top
   buildRamp([[8.0, 17.0], [8.0, 13.5], [8.2, 11.0], [8.3, 8.5], [8.2, 5.2], [7.95, 3.2], [7.3, 2.2], [6.6, 2.5]],
-    { name: 'SKY RAMP', col: '#6af0ff', dark: '#0a4a5a', mouth: MOUTHS[2], side: 0, sky: true, label: 'SKY' }),
+    { name: 'SKY RAMP', col: '#6af0ff', dark: '#0a4a5a', mouth: MOUTHS[2], side: 0, sky: true, label: 'SKY', twists: [[0.12, 0.45, 2]] }),
 ];
 // ---------------- the floating SKY ARENA: a mini upper playfield ----------------
 // a U-shaped stone deck hovering over the top-left of the table. The open middle and the drain gap drop you back down.
@@ -132,6 +134,14 @@ function inPoly(x, y, P) {
     if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
   }
   return c;
+}
+// corkscrew sections: the two rails spiral round the centre line, so from above they cross over and back
+function twistAt(r, s) {
+  for (const [a, b, turns] of r.twists || []) {
+    const s0 = a * r.len, s1 = b * r.len;
+    if (s > s0 && s < s1) { const ph = (s - s0) / (s1 - s0) * turns * TAU; return { c: Math.cos(ph), sn: Math.sin(ph) }; }
+  }
+  return { c: 1, sn: 0 };
 }
 function rampAt(r, s) {
   s = clamp(s, 0, r.len);
@@ -1309,7 +1319,7 @@ function paintRamps() {
   const RW = 0.7; // rail offset from the centre line
   for (const rp of RAMPS) {
     const P = rp.pts;
-    const off = (d, dy = 0) => P.map(([px, py], i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; const ddx = b[0] - a[0], ddy = b[1] - a[1], l = Math.hypot(ddx, ddy) || 1; return [px - ddy / l * d, py + ddx / l * d + dy]; });
+    const off = (d, dy = 0, tw = true) => P.map(([px, py], i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; const ddx = b[0] - a[0], ddy = b[1] - a[1], l = Math.hypot(ddx, ddy) || 1; const k = tw ? twistAt(rp, rp.cum[i]).c : 1; return [px - ddy / l * d * k, py + ddx / l * d * k + dy]; });
     const line = (pts) => { x.beginPath(); pts.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); };
     const tube = (pts, w) => { // a chrome tube: dark core, steel body, bright specular streak toward the light (top-left)
       line(pts); x.strokeStyle = '#050608'; x.lineWidth = w + 0.08; x.stroke();
@@ -1340,8 +1350,8 @@ function paintRamps() {
     x.restore();
     // 4. vertebra plates: a ribbed steel bar across the rails with a central spine node, like a robot backbone
     for (let sv = 0.9; sv < rp.len - 0.4; sv += 0.75) {
-      const q = rampAt(rp, sv), nx = -q.ty, ny = q.tx;
-      x.save(); x.translate(q.x, q.y); x.rotate(Math.atan2(ny, nx));
+      const q = rampAt(rp, sv), nx = -q.ty, ny = q.tx, tk = twistAt(rp, sv);
+      x.save(); x.translate(q.x, q.y); x.rotate(Math.atan2(ny, nx)); x.scale(Math.max(0.15, Math.abs(tk.c)), 1);
       const g = x.createLinearGradient(0, -0.12, 0, 0.12); g.addColorStop(0, '#e8eef4'); g.addColorStop(0.5, '#7a828c'); g.addColorStop(1, '#2a2e34');
       x.fillStyle = '#050608'; x.beginPath(); x.roundRect(-RW - 0.08, -0.13, RW * 2 + 0.16, 0.26, 0.08); x.fill();
       x.fillStyle = g; x.beginPath(); x.roundRect(-RW - 0.04, -0.09, RW * 2 + 0.08, 0.18, 0.06); x.fill();
@@ -1350,6 +1360,18 @@ function paintRamps() {
       x.fillStyle = n; x.beginPath(); x.ellipse(0, 0, 0.16, 0.12, 0, 0, TAU); x.fill();
       x.fillStyle = '#1a1c20'; for (const bx of [-RW * 0.62, RW * 0.62]) { x.beginPath(); x.arc(bx, 0, 0.035, 0, TAU); x.fill(); } // bolts
       x.restore();
+    }
+    // 4b. corkscrew bands: a steel ribbon wrapping round the twist so it reads as a spiral
+    for (const [a, b2, turns] of rp.twists || []) {
+      const s0 = a * rp.len, s1 = b2 * rp.len, n = Math.round(turns * 10);
+      for (let k = 0; k < n; k++) {
+        const sv = s0 + (k + 0.5) / n * (s1 - s0), q = rampAt(rp, sv), tk = twistAt(rp, sv);
+        if (tk.sn > 0) continue; // only the half of the band that passes over the top
+        x.save(); x.translate(q.x, q.y); x.rotate(Math.atan2(q.tx, -q.ty) + 0.5);
+        const g = x.createLinearGradient(-RW, 0, RW, 0); g.addColorStop(0, '#2a2e34'); g.addColorStop(0.5, '#e8eef4'); g.addColorStop(1, '#2a2e34');
+        x.fillStyle = g; x.beginPath(); x.roundRect(-RW * 1.15, -0.07, RW * 2.3, 0.14, 0.06); x.fill();
+        x.restore();
+      }
     }
     // 5. the chrome rails themselves, with a thin accent line in the ramp's colour along the inside edge
     for (const d of [-RW, RW]) tube(off(d), 0.24);
@@ -1484,7 +1506,7 @@ function drawRampLights() {
     for (let k = 0; k < n; k++) {
       const sv = (G.time * sp + k * rp.len / n) % rp.len, q = rampAt(rp, sv);
       for (const sd of [-1, 1]) {
-        const lx = q.x - q.ty * 0.7 * sd, ly = q.y + q.tx * 0.7 * sd;
+        const tc = twistAt(rp, sv).c, lx = q.x - q.ty * 0.7 * sd * tc, ly = q.y + q.tx * 0.7 * sd * tc;
         const gl = ctx.createRadialGradient(lx, ly, 0.01, lx, ly, 0.3); gl.addColorStop(0, hot ? 'rgba(255,240,200,0.95)' : 'rgba(255,50,30,0.8)'); gl.addColorStop(1, 'rgba(255,0,0,0)');
         ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(lx, ly, 0.3, 0, TAU); ctx.fill();
       }
@@ -1690,30 +1712,6 @@ function render() {
     ctx.restore();
     if (gn.say && !gn.dead && gn.t < 2.5) bubble(gn.x, gn.y - 1.7, gn.say, '#ff9a6a', 0.45);
   }
-  // boss
-  const bs = G.boss;
-  if (bs) {
-    const fr = ART.mobs[bs.kind], B = BOSSES[bs.kind];
-    const fi = Math.floor(bs.t * 6) % fr.length;
-    const wob = bs.hurt > 0 ? Math.sin(G.time * 60) * 0.15 : bs.tele ? Math.sin(G.time * 35) * 0.08 : 0;
-    if (G.superJP && bs.state === 'fight') { const gl = ctx.createRadialGradient(bs.x, bs.y, 0.5, bs.x, bs.y, 3.4); gl.addColorStop(0, 'rgba(255,210,74,0.5)'); gl.addColorStop(1, 'rgba(255,210,74,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(bs.x, bs.y, 3.4, 0, TAU); ctx.fill(); }
-    drawCliff(bs.x, bs.ty + bs.r * 1.05);
-    ctx.save(); ctx.translate(bs.x + wob, bs.y + bs.r * 1.05);
-    if (bs.state === 'dying') ctx.rotate(Math.sin(bs.t * 30) * 0.2);
-    drawSpr(fr[fi], 0, 0, bs.face, 1, bs.state === 'dying' ? Math.max(0, 1 - bs.t / 1.6) : 1, bs.flash);
-    ctx.restore();
-    if (bs.hp < bs.max * 0.4 && bs.state === 'fight' && Math.random() < 0.3 && G.parts.length < 480) G.parts.push({ x: bs.x + rand(-1.4, 1.4), y: bs.y + rand(-1, 1), vx: rand(-1, 1), vy: -rand(2, 4), life: 0.8, max: 0.8, col: '#555', size: rand(0.3, 0.6), type: 'cloud' });
-    if (bs.tele) {
-      // the warning: a big "!" and a meter that empties until the move lands
-      const k = bs.tele.t / bs.tele.max;
-      ctx.save(); ctx.translate(bs.x, bs.y - bs.r - 2.6); ctx.rotate(-G.camRot);
-      ctx.font = '900 1.6px Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 0.2; ctx.strokeStyle = '#000'; ctx.strokeText('!', 0, 0); ctx.fillStyle = Math.floor(G.time * 10) % 2 ? '#ff3a28' : '#ffd24a'; ctx.fillText('!', 0, 0);
-      ctx.restore();
-      bubble(clamp(bs.x, 4.5, FW - 4.5), bs.y - bs.r - 1.1, bs.tele.name + '!', '#ff3a28', 0.55);
-      ctx.fillStyle = '#300'; ctx.fillRect(bs.x - 1.5, bs.y + bs.r + 1.3, 3, 0.22); ctx.fillStyle = '#ff3a28'; ctx.fillRect(bs.x - 1.5, bs.y + bs.r + 1.3, 3 * k, 0.22);
-    } else if (bs.sayT > 0) bubble(clamp(bs.x, 4.5, FW - 4.5), bs.y - bs.r - 1.6, bs.say, B.col, 0.5);
-  }
   // lasers + zaps
   for (const bm of G.beams) {
     if (bm.laser) {
@@ -1763,6 +1761,7 @@ function render() {
   ctx.drawImage(RAMP_LAYER, 0, 0, W, H);
   drawRampLights();
   for (const b of G.balls) if (b.ramp) drawBall(b);
+  drawBoss();
   drawSkyArena();
   for (const b of G.balls) if (b.layer && !b.ramp) drawBall(b);
   // particles
@@ -1791,6 +1790,32 @@ function render() {
   if (G.tiltM >= 2.2 && !G.tilted) { ctx.strokeStyle = `rgba(255,58,40,${0.4 + Math.sin(G.time * 20) * 0.3})`; ctx.lineWidth = 8; ctx.strokeRect(4, 4, cw - 8, ch - 8); }
   drawHud(cw, ch);
   drawScare(cw, ch);
+}
+// Doc and the other bosses stand in front of the ramps: the tracks run behind them
+function drawBoss() {
+  const bs = G.boss;
+  if (bs) {
+    const fr = ART.mobs[bs.kind], B = BOSSES[bs.kind];
+    const fi = Math.floor(bs.t * 6) % fr.length;
+    const wob = bs.hurt > 0 ? Math.sin(G.time * 60) * 0.15 : bs.tele ? Math.sin(G.time * 35) * 0.08 : 0;
+    if (G.superJP && bs.state === 'fight') { const gl = ctx.createRadialGradient(bs.x, bs.y, 0.5, bs.x, bs.y, 3.4); gl.addColorStop(0, 'rgba(255,210,74,0.5)'); gl.addColorStop(1, 'rgba(255,210,74,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(bs.x, bs.y, 3.4, 0, TAU); ctx.fill(); }
+    drawCliff(bs.x, bs.ty + bs.r * 1.05);
+    ctx.save(); ctx.translate(bs.x + wob, bs.y + bs.r * 1.05);
+    if (bs.state === 'dying') ctx.rotate(Math.sin(bs.t * 30) * 0.2);
+    drawSpr(fr[fi], 0, 0, bs.face, 1, bs.state === 'dying' ? Math.max(0, 1 - bs.t / 1.6) : 1, bs.flash);
+    ctx.restore();
+    if (bs.hp < bs.max * 0.4 && bs.state === 'fight' && Math.random() < 0.3 && G.parts.length < 480) G.parts.push({ x: bs.x + rand(-1.4, 1.4), y: bs.y + rand(-1, 1), vx: rand(-1, 1), vy: -rand(2, 4), life: 0.8, max: 0.8, col: '#555', size: rand(0.3, 0.6), type: 'cloud' });
+    if (bs.tele) {
+      // the warning: a big "!" and a meter that empties until the move lands
+      const k = bs.tele.t / bs.tele.max;
+      ctx.save(); ctx.translate(bs.x, bs.y - bs.r - 2.6); ctx.rotate(-G.camRot);
+      ctx.font = '900 1.6px Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 0.2; ctx.strokeStyle = '#000'; ctx.strokeText('!', 0, 0); ctx.fillStyle = Math.floor(G.time * 10) % 2 ? '#ff3a28' : '#ffd24a'; ctx.fillText('!', 0, 0);
+      ctx.restore();
+      bubble(clamp(bs.x, 4.5, FW - 4.5), bs.y - bs.r - 1.1, bs.tele.name + '!', '#ff3a28', 0.55);
+      ctx.fillStyle = '#300'; ctx.fillRect(bs.x - 1.5, bs.y + bs.r + 1.3, 3, 0.22); ctx.fillStyle = '#ff3a28'; ctx.fillRect(bs.x - 1.5, bs.y + bs.r + 1.3, 3 * k, 0.22);
+    } else if (bs.sayT > 0) bubble(clamp(bs.x, 4.5, FW - 4.5), bs.y - bs.r - 1.6, bs.say, B.col, 0.5);
+  }
 }
 function drawSidePanels(cw, ch) {
   const tw = SC * W, lx = (cw - tw) / 2;
