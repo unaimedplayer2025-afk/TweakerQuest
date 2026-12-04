@@ -332,6 +332,7 @@ function lightPad(i, b) {
   else popText(PADS[i][0], PADS[i][1] + 1.2, 'PAD ' + G.pads.filter(Boolean).length + '/3', '#9af6ff');
 }
 function skyJackpot(b) {
+  fireCannons(3, '#6af0ff');
   G.stats.sky = (G.stats.sky || 0) + 1;
   addScore(75000 * (G.loop + 1), HOVER.x, HOVER.y + 2, '#6af0ff');
   banner('SKY ARENA JACKPOT!', '#6af0ff', G.boss ? 'The hover platform opens fire on the boss' : 'All three pads lit', 2.4);
@@ -472,7 +473,7 @@ function rideRamp(b, dt) {
   }
 }
 function rampMade(b, r) {
-  G.stats.ramps++;
+  G.stats.ramps++; fireCannons(1);
   if (r.sky) {
     addScore(10000, b.x, b.y + 1.5, r.col); popText(b.x + 1, b.y + 2.6, 'SKY RAMP!', r.col, true);
     Snd.catch(); G.punch = Math.max(G.punch, 0.3); burst(b.x, b.y, 18, r.col, 9, 0.14, 0.5);
@@ -541,6 +542,7 @@ function hitBumper(p, b) {
   } else if (!G.rolezLast || G.time - G.rolezLast > 2.0) G.rolezLast = G.time;
 }
 function timeWarp() {
+  fireCannons(2);
   G.warpT = 6.5; G.tsTarget = 0.42;
   for (const q of G.bumpers) q.lit = false;
   banner('ROLEZ TIME WARP!', '#7ad0ff', 'Everything slows down... MULTIBALL!');
@@ -1668,6 +1670,139 @@ function drawEmblem() {
   if (k > 0.6 && Math.random() < 0.25) bolt(x + rand(-r, r), y + rand(-0.6, 0.6), x + rand(-r, r), y + rand(-0.6, 0.6), '#9ad8ff', 0.04);
 }
 
+// ---------------- cabinet restyle: tower, steel side platforms, laser cannons, glowing slings, vines, multiplier lamps ----------------
+// all original pieces in the spirit of a big modern cabinet. Everything here is decoration on top of the existing table:
+// none of it changes the physics.
+const PLATES = [ // steel decks over the outer lanes, hazard stripes on the inner edge, a laser cannon on each
+  { pts: [[0.15, 15.1], [2.75, 15.1], [2.95, 15.5], [2.95, 18.5], [0.15, 18.5]], gun: [2.45, 15.55], side: -1 },
+  { pts: [[FW - 0.15, 15.4], [15.7, 15.4], [15.5, 15.8], [15.5, 18.8], [FW - 0.15, 18.8]], gun: [16.05, 15.85], side: 1 },
+];
+const SLINGS = [-1, 1].map(sg => { const X = v => CX + sg * (CX - v); return { sg, pts: [[X(5.0), 20.7], [X(4.65), 22.8], [X(6.4), 24.5]] }; });
+const LAMPS2 = [{ x: 9.15, y: 24.15, need: 2, txt: '2X' }, { x: 10.85, y: 24.15, need: 4, txt: '4X' }];
+function effMult() { return G.mult * (G.blastT > 0 ? 2 : 1) * (G.bullT > 0 ? 2 : 1); }
+let VINES = null;
+function paintVines() { // glowing green vines curling round the lower playfield (drawn once)
+  const cv = document.createElement('canvas'), S = 40; cv.width = W * S; cv.height = H * S;
+  const x = cv.getContext('2d'); x.scale(S, S); x.lineCap = 'round';
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const vine = (x0, y0, a, len, w) => {
+    let px = x0, py = y0;
+    for (let i = 0; i < len; i++) {
+      a += (rnd() - 0.5) * 0.7; const nx = px + Math.cos(a) * 0.35, ny = py + Math.sin(a) * 0.35;
+      x.strokeStyle = 'rgba(90,255,120,0.42)'; x.lineWidth = w * 2.6; x.beginPath(); x.moveTo(px, py); x.lineTo(nx, ny); x.stroke();
+      x.strokeStyle = 'rgba(40,170,70,0.9)'; x.lineWidth = w; x.stroke();
+      if (rnd() < 0.18) { x.fillStyle = 'rgba(120,255,140,0.55)'; x.beginPath(); x.ellipse(nx, ny, 0.22, 0.1, a + 1, 0, TAU); x.fill(); }
+      px = nx; py = ny; w *= 0.985;
+    }
+  };
+  for (const [x0, y0, a] of [[7.2, 23.4, 2.2], [12.8, 23.4, 0.9], [8.2, 25.2, 2.6], [11.8, 25.2, 0.5], [9.0, 23.6, 1.9], [11.0, 23.6, 1.2], [6.8, 21.2, 3.4], [13.2, 21.2, -0.2]]) vine(x0, y0, a, 14, 0.12);
+  return cv;
+}
+function fireCannons(n = 1, col = '#ff8a2a') { // both side cannons zap the boss (or the sky) and loose a little rocket
+  if (G.mode !== 'play') return;
+  G.zaps = G.zaps || []; G.rockets = G.rockets || [];
+  const tx = G.boss ? G.boss.x : CX, ty = G.boss ? G.boss.y + 0.4 : 4;
+  for (const P of PLATES) {
+    G.zaps.push({ x0: P.gun[0], y0: P.gun[1], x1: tx + rand(-0.4, 0.4), y1: ty + rand(-0.3, 0.3), t: 0.5, col: P.side < 0 ? '#9ad8ff' : col });
+    for (let i = 0; i < n; i++) G.rockets.push({ x: P.gun[0], y: P.gun[1], tx, ty, t: -i * 0.18, dur: 0.75 });
+  }
+  Snd.zap();
+}
+function updateCabinet(dt) {
+  if (G.zaps) G.zaps = G.zaps.filter(z => (z.t -= dt) > 0);
+  if (G.rockets) G.rockets = G.rockets.filter(rk => {
+    rk.t += dt; if (rk.t < 0) return true;
+    if (rk.t >= rk.dur) { burst(rk.tx, rk.ty, 14, '#ffb04a', 8, 0.12, 0.5); if (G.boss) G.boss.flash = 0.2; return false; }
+    return true;
+  });
+}
+function drawCabinetFloor() { // under the balls: vines, slings, multiplier lamps
+  if (!VINES) VINES = paintVines();
+  ctx.drawImage(VINES, 0, 0, W, H);
+  for (const S of SLINGS) {
+    const w = walls.find(q => q.sling === S.sg), fl = w && w.flash > 0 ? 1 : 0, [a, b, c] = S.pts;
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.closePath();
+    const g = ctx.createLinearGradient(a[0], a[1], c[0], c[1]); g.addColorStop(0, 'rgba(20,60,140,0.85)'); g.addColorStop(1, 'rgba(10,30,80,0.85)');
+    ctx.fillStyle = g; ctx.fill();
+    ctx.lineJoin = 'round'; ctx.strokeStyle = `rgba(90,200,255,${0.5 + 0.4 * Math.sin(G.time * 4 + S.sg) + fl * 0.5})`; ctx.lineWidth = 0.12; ctx.stroke();
+    ctx.strokeStyle = fl ? '#fff2c0' : '#ff8a2a'; ctx.lineWidth = fl ? 0.2 : 0.12; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke(); // orange kicker rim
+    const mx = (a[0] + b[0] + c[0]) / 3, my = (a[1] + b[1] + c[1]) / 3; // a glowing token mark in the middle
+    ctx.fillStyle = `rgba(150,220,255,${0.45 + fl * 0.5})`; ctx.beginPath(); for (let i = 0; i < 6; i++) { const t = i * Math.PI / 3; ctx.lineTo(mx + Math.cos(t) * 0.32, my + Math.sin(t) * 0.32); } ctx.closePath(); ctx.fill();
+  }
+  const m = effMult();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const L of LAMPS2) {
+    const on = m >= L.need, k = on ? 0.75 + Math.sin(G.time * 10) * 0.25 : 0;
+    ctx.fillStyle = '#120806'; ctx.beginPath(); ctx.arc(L.x, L.y, 0.5, 0, TAU); ctx.fill();
+    const g = ctx.createRadialGradient(L.x, L.y, 0.05, L.x, L.y, 0.45); g.addColorStop(0, on ? `rgba(255,240,170,${k})` : '#4a1a10'); g.addColorStop(1, on ? `rgba(255,90,30,${k})` : '#240c08');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(L.x, L.y, 0.42, 0, TAU); ctx.fill();
+    ctx.fillStyle = on ? '#2a0a00' : '#7a3a20'; ctx.font = '900 0.3px Impact, sans-serif'; ctx.fillText(L.txt, L.x, L.y - 0.02);
+  }
+  ctx.fillStyle = m >= 2 ? '#ffd24a' : 'rgba(255,210,74,0.35)'; ctx.font = 'bold 0.24px Trebuchet MS'; ctx.fillText('TOKENS', CX, 24.82);
+}
+function drawTower() { // a lit watchtower at the back of the table, behind Doc; the ramps pass in front of it
+  const x = CX, base = 6.6, top = 0.9;
+  ctx.save();
+  ctx.fillStyle = '#16100c'; ctx.beginPath(); ctx.moveTo(x - 1.15, base); ctx.lineTo(x - 0.85, top + 1.2); ctx.lineTo(x + 0.85, top + 1.2); ctx.lineTo(x + 1.15, base); ctx.closePath(); ctx.fill();
+  const g = ctx.createLinearGradient(x - 1, 0, x + 1, 0); g.addColorStop(0, '#2a2420'); g.addColorStop(0.5, '#5a4e44'); g.addColorStop(1, '#1e1a16');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 1.05, base); ctx.lineTo(x - 0.78, top + 1.25); ctx.lineTo(x + 0.78, top + 1.25); ctx.lineTo(x + 1.05, base); ctx.closePath(); ctx.fill();
+  for (let fl = 0; fl < 4; fl++) { // glowing windows, flickering
+    const y = top + 1.65 + fl * 1.1;
+    for (const dx of [-0.42, 0, 0.42]) { const on = 0.6 + 0.4 * Math.sin(G.time * 3 + fl * 2 + dx * 5); ctx.fillStyle = `rgba(255,${150 + fl * 15},60,${on})`; ctx.fillRect(x + dx - 0.12, y, 0.24, 0.42); }
+    ctx.fillStyle = '#0c0806'; ctx.fillRect(x - 0.95 + fl * 0.05, y + 0.62, 1.9 - fl * 0.1, 0.12);
+  }
+  ctx.fillStyle = '#0c0806'; ctx.beginPath(); ctx.moveTo(x - 1.05, top + 1.3); ctx.lineTo(x, top - 0.15); ctx.lineTo(x + 1.05, top + 1.3); ctx.closePath(); ctx.fill(); // pointed roof
+  ctx.strokeStyle = '#8a6a4a'; ctx.lineWidth = 0.06; ctx.stroke();
+  ctx.fillStyle = `rgba(255,60,40,${0.5 + 0.5 * Math.sin(G.time * 5)})`; ctx.beginPath(); ctx.arc(x, top - 0.2, 0.12, 0, TAU); ctx.fill(); // beacon
+  ctx.restore();
+}
+function hazard(x0, y0, x1, y1, w) { // a strip of yellow/black hazard stripes along a segment
+  const L = Math.hypot(x1 - x0, y1 - y0), a = Math.atan2(y1 - y0, x1 - x0);
+  ctx.save(); ctx.translate(x0, y0); ctx.rotate(a);
+  ctx.fillStyle = '#f0c020'; ctx.fillRect(0, -w / 2, L, w);
+  ctx.beginPath(); ctx.rect(0, -w / 2, L, w); ctx.clip(); ctx.fillStyle = '#111';
+  for (let s = -w; s < L + w; s += 0.5) { ctx.beginPath(); ctx.moveTo(s, -w / 2); ctx.lineTo(s + 0.25, -w / 2); ctx.lineTo(s + 0.25 - w, w / 2); ctx.lineTo(s - w, w / 2); ctx.fill(); }
+  ctx.restore();
+}
+function drawCabinetTop() { // above the balls/ramps: steel platforms with cannons, zaps and rockets
+  for (const P of PLATES) {
+    const pts = P.pts;
+    ctx.save(); ctx.globalAlpha = 0.9; // a little see-through, so a ball in the lane under it still shows
+    ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
+    const g = ctx.createLinearGradient(pts[0][0], pts[0][1], pts[3][0], pts[3][1]); g.addColorStop(0, '#8a8478'); g.addColorStop(0.45, '#5a544a'); g.addColorStop(1, '#3a342c');
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#120e0a'; ctx.lineWidth = 0.1; ctx.stroke();
+    ctx.clip(); ctx.fillStyle = 'rgba(140,70,30,0.35)'; for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(pts[0][0] + (i * 1.37 % 2.6) * -P.side, pts[0][1] + 0.5 + (i * 0.73 % 3), 0.25 + (i % 3) * 0.1, 0, TAU); ctx.fill(); } // rust
+    ctx.restore();
+    const inner = P.side < 0 ? 2 : 2; // the edge facing the playfield gets the hazard stripes
+    hazard(pts[inner][0], pts[inner][1], pts[inner + 1][0], pts[inner + 1][1], 0.28);
+    ctx.fillStyle = '#c8c0b0'; for (const [x, y] of pts) { ctx.beginPath(); ctx.arc(x + (x < CX ? 0.3 : -0.3), y + (y < 17 ? 0.3 : -0.3), 0.07, 0, TAU); ctx.fill(); } // rivets
+    const vx = (pts[0][0] + pts[3][0]) / 2, vy = (pts[1][1] + pts[3][1]) / 2 + 0.5; // vent grille + panel light
+    ctx.fillStyle = '#1a1612'; ctx.fillRect(vx - 0.8, vy - 0.35, 1.6, 0.7); ctx.strokeStyle = '#6a6458'; ctx.lineWidth = 0.04; for (let k = 0; k < 6; k++) { ctx.beginPath(); ctx.moveTo(vx - 0.7 + k * 0.28, vy - 0.3); ctx.lineTo(vx - 0.7 + k * 0.28, vy + 0.3); ctx.stroke(); }
+    ctx.fillStyle = `rgba(90,230,255,${0.5 + 0.4 * Math.sin(G.time * 3 + P.side)})`; ctx.fillRect(vx - 0.5, vy + 0.6, 1.0, 0.16);
+    ctx.fillStyle = '#d8d0c0'; ctx.font = '900 0.34px Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('TK-' + (P.side < 0 ? '01' : '02'), vx, vy + 1.15);
+    // the cannon: a barrel that tracks the boss
+    const [gx, gy] = P.gun, tx = G.boss ? G.boss.x : CX, ty = G.boss ? G.boss.y : 4, a = Math.atan2(ty - gy, tx - gx);
+    ctx.fillStyle = '#2a2622'; ctx.beginPath(); ctx.arc(gx, gy, 0.42, 0, TAU); ctx.fill(); ctx.strokeStyle = '#8a847a'; ctx.lineWidth = 0.06; ctx.stroke();
+    ctx.save(); ctx.translate(gx, gy); ctx.rotate(a);
+    const bg = ctx.createLinearGradient(0, -0.14, 0, 0.14); bg.addColorStop(0, '#c8c4bc'); bg.addColorStop(1, '#4a463e'); ctx.fillStyle = bg; ctx.fillRect(0, -0.14, 0.95, 0.28);
+    ctx.fillStyle = '#ff7a1a'; ctx.fillRect(0.85, -0.16, 0.14, 0.32); ctx.restore();
+  }
+  for (const z of G.zaps || []) {
+    const k = z.t / 0.5; ctx.lineCap = 'round';
+    ctx.strokeStyle = z.col; ctx.globalAlpha = k * 0.6; ctx.lineWidth = 0.35; ctx.beginPath(); ctx.moveTo(z.x0, z.y0); ctx.lineTo(z.x1, z.y1); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = k; ctx.lineWidth = 0.1; ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  for (const rk of G.rockets || []) {
+    if (rk.t < 0) continue;
+    const k = rk.t / rk.dur, e = k * k, x = rk.x + (rk.tx - rk.x) * e, y = rk.y + (rk.ty - rk.y) * e + Math.sin(k * Math.PI) * -1.2, a = Math.atan2(rk.ty - rk.y, rk.tx - rk.x);
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+    const fl = ctx.createLinearGradient(-1.1, 0, -0.25, 0); fl.addColorStop(0, 'rgba(255,90,20,0)'); fl.addColorStop(1, '#ffe07a'); ctx.fillStyle = fl; ctx.beginPath(); ctx.moveTo(-0.25, -0.1); ctx.lineTo(-1.1 - Math.random() * 0.3, 0); ctx.lineTo(-0.25, 0.1); ctx.fill();
+    ctx.fillStyle = '#e8e4dc'; ctx.fillRect(-0.3, -0.1, 0.55, 0.2); ctx.fillStyle = '#ff4a2a'; ctx.beginPath(); ctx.moveTo(0.25, -0.1); ctx.lineTo(0.45, 0); ctx.lineTo(0.25, 0.1); ctx.fill();
+    ctx.restore();
+  }
+}
+
+
 // ---------------- input ----------------
 const keys = {};
 const touchSide = new Map();
@@ -1890,7 +2025,7 @@ function update(dt) {
     updateNFT(sdt); updateFakes(sdt, dt);
     if ((G.nftT = (G.nftT ?? 40) - sdt) <= 0) { G.nftT = rand(50, 75); spawnNFT(); }
     if ((G.halluT = (G.halluT ?? 60) - sdt) <= 0) { G.halluT = rand(55, 85); hallucinate(); }
-    updateFreeTier(sdt); updateAlgo(sdt); checkSpaceEx(sdt); updateMarket(sdt);
+    updateCabinet(dt); updateFreeTier(sdt); updateAlgo(sdt); checkSpaceEx(sdt); updateMarket(sdt);
     if ((G.spxT = (G.spxT ?? 90) - sdt) <= 0) G.spxT = spaceEx() ? rand(100, 140) : 5;
     if ((G.freeTierT = (G.freeTierT ?? 45) - sdt) <= 0) { if (G.algo || laneBall()) G.freeTierT = 6; else { G.freeTierT = rand(80, 110); freeTier(); } }
     if ((G.algoT = (G.algoT ?? 70) - sdt) <= 0) { if (G.freeT > 0 || laneBall()) G.algoT = 6; else { G.algoT = rand(75, 100); algorithm(); } }
@@ -1950,7 +2085,8 @@ function update(dt) {
     }
     // a ball that sits still on the playfield (not cradled on a flipper) gets a polite kick
     const sp = Math.hypot(b.vx, b.vy);
-    if (b.x < FW && sp < 0.5 && b.y < 27) { b.still += dt; if (b.still > 3) { b.still = 0; b.vy = -14; b.vx = rand(-6, 6); popText(b.x, b.y - 1, 'UNSTUCK!', '#fff'); Snd.boing(); } } else b.still = 0;
+    b.slow = (b.slow ?? 5) * 0.9 + sp * 0.1; // smoothed, so a ball jittering in a wedge still counts as stuck
+    if (b.x < FW && b.slow < 0.6 && b.y < 27 && !b.landing) { b.still += dt; if (b.still > 3) { b.still = 0; b.vy = -14; b.vx = rand(-6, 6); popText(b.x, b.y - 1, 'UNSTUCK!', '#fff'); Snd.boing(); } } else b.still = 0;
     // a ball back on the plunger auto-fires during multiball, or after a long wait
     if (ballInLane(b) && !G.plunging) { b.laneT = (b.laneT || 0) + dt; if (b.laneT > (G.balls.length > 1 ? 1.2 : 15)) { b.laneT = 0; launchBall(b, 0.5); } } else b.laneT = 0;
   }
@@ -2508,6 +2644,7 @@ function render() {
     const sk = G.skillLive && laneBall() && i === G.skillPop;
     if (p.lit || sk) { ctx.strokeStyle = sk ? `rgba(125,255,106,${0.5 + Math.sin(G.time * 12) * 0.4})` : `rgba(255,210,74,${0.5 + Math.sin(G.time * 8) * 0.3})`; ctx.lineWidth = 0.12; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 0.35, 0, TAU); ctx.stroke(); }
   });
+  drawCabinetFloor();
   drawMarket(); drawChain(); // on the playfield floor between the ramp entrances and Garf
   drawEmblem();
   // temp bumpers
@@ -2619,9 +2756,11 @@ function render() {
   for (const b of G.balls) if (!b.ramp && !b.layer) drawBall(b);
   ctx.drawImage(RAMP_LAYER, 0, 0, W, H);
   drawRampLights();
+  drawTower(); // stands up in front of the back rails, behind Doc
   for (const b of G.balls) if (b.ramp) drawBall(b);
   drawNFT(); // the NFT floats above the ramps like a hologram
   drawUpgrade();
+  drawCabinetTop();
   for (const f of flippers.slice(2)) drawFlipperOne(f); // side flippers sit above the ramp rails so you can see them
   drawBoss();
   drawSkyArena();
@@ -2702,12 +2841,22 @@ function drawSidePanels(cw, ch) {
 function drawHud(cw, ch) {
   ctx.save();
   const top = 6, narrow = cw < 600;
-  ctx.fillStyle = 'rgba(8,4,4,0.6)'; ctx.fillRect(0, 0, cw, HUDH);
-  ctx.textBaseline = 'top';
-  ctx.textAlign = 'left'; ctx.font = `900 ${narrow ? 22 : 26}px Impact, Arial Black, sans-serif`; ctx.fillStyle = '#ffe27a';
-  ctx.fillText(G.score.toLocaleString(), 10, top);
-  ctx.font = '12px Trebuchet MS, sans-serif'; ctx.fillStyle = G.mult > 1 ? '#9ad8ff' : 'rgba(244,234,210,0.6)';
-  ctx.fillText(G.mult > 1 ? `x${G.mult} MULTIPLIER` : G.combo ? `COMBO x${G.combo + 1}` : 'TOKENS BURNED', 10, top + (narrow ? 26 : 30));
+  // backglass: a dark steel frame with an orange glow along the bottom edge
+  const fg = ctx.createLinearGradient(0, 0, 0, HUDH); fg.addColorStop(0, '#2a2420'); fg.addColorStop(0.6, '#16100c'); fg.addColorStop(1, '#0a0606');
+  ctx.fillStyle = fg; ctx.fillRect(0, 0, cw, HUDH);
+  ctx.fillStyle = '#ff7a1a'; ctx.globalAlpha = 0.55; ctx.fillRect(0, HUDH - 2, cw, 2); ctx.globalAlpha = 1;
+  // dot-matrix score display
+  const dw = narrow ? 158 : 214, dh = narrow ? 40 : 44;
+  ctx.fillStyle = '#4a4038'; ctx.fillRect(4, 3, dw + 4, dh + 4); ctx.fillStyle = '#120500'; ctx.fillRect(6, 5, dw, dh);
+  ctx.textBaseline = 'top'; ctx.textAlign = 'left';
+  ctx.save(); ctx.shadowColor = '#ff7a1a'; ctx.shadowBlur = 8;
+  ctx.font = `bold ${narrow ? 22 : 26}px "Courier New", monospace`; ctx.fillStyle = '#ff9a2a'; ctx.fillText(G.score.toLocaleString(), 11, 8);
+  ctx.font = `bold ${narrow ? 10 : 11}px "Courier New", monospace`; ctx.fillStyle = G.mult > 1 ? '#ffd27a' : '#c86a1a';
+  ctx.fillText(G.mult > 1 ? `x${G.mult} MULTIPLIER` : G.combo ? `COMBO x${G.combo + 1}` : 'TOKENS BURNED', 11, narrow ? 33 : 36);
+  ctx.textAlign = 'right'; ctx.fillStyle = '#ff9a2a'; ctx.fillText('BALL ' + Math.min(3, 4 - Math.max(1, G.ballsLeft)), dw + 2, narrow ? 33 : 36);
+  ctx.restore();
+  if (!G.dotPat) { const pc = document.createElement('canvas'); pc.width = pc.height = 3; const px = pc.getContext('2d'); px.fillStyle = 'rgba(0,0,0,0.55)'; px.fillRect(2, 0, 1, 3); px.fillRect(0, 2, 3, 1); G.dotPat = ctx.createPattern(pc, 'repeat'); }
+  ctx.fillStyle = G.dotPat; ctx.fillRect(6, 5, dw, dh);
   const n = Math.max(0, G.ballsLeft - (G.balls.length ? 1 : 0));
   for (let i = 0; i < Math.min(n, 6); i++) { const s = 20; ctx.drawImage(BALL_ART[0], cw - 18 - (i + 1) * (s + 4) + 4, top, s * 1.6, s * 1.6); }
   ctx.textAlign = 'right'; ctx.font = '12px Trebuchet MS, sans-serif'; ctx.fillStyle = 'rgba(244,234,210,0.6)';
@@ -2740,15 +2889,16 @@ function drawHud(cw, ch) {
   // boss bar
   const bs = G.boss;
   if (bs && bs.state !== 'dying') {
-    const B = BOSSES[bs.kind], bw = Math.min(narrow ? cw * 0.4 : 300, 300), bx = cw / 2 - bw / 2, by = top + 20;
+    const mid = narrow ? (dw + 14 + cw - 70) / 2 : cw / 2; // on phones it sits between the score display and the spare balls
+    const B = BOSSES[bs.kind], bw = Math.min(narrow ? cw - dw - 96 : 300, 300), bx = mid - bw / 2, by = top + 20;
     ctx.textAlign = 'center'; ctx.font = `900 ${narrow ? 13 : 15}px Impact, Arial Black, sans-serif`; ctx.fillStyle = B.col;
-    ctx.fillText(B.name, cw / 2, top);
+    ctx.fillText(B.name, mid, top);
     ctx.fillStyle = '#200'; ctx.fillRect(bx, by, bw, 10);
     ctx.fillStyle = bs.hp < bs.max * 0.4 ? '#ff3a28' : B.col; ctx.fillRect(bx, by, bw * Math.max(0, bs.hp / bs.max), 10);
     ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, 10);
   } else if (G.intermission > 0 && G.mode === 'play') {
     ctx.textAlign = 'center'; ctx.font = '900 15px Impact, sans-serif'; ctx.fillStyle = '#ff9a6a';
-    ctx.fillText('NEXT BOSS IN ' + Math.ceil(G.intermission), cw / 2, top + 4);
+    ctx.fillText('NEXT BOSS IN ' + Math.ceil(G.intermission), narrow ? (dw + 14 + cw - 70) / 2 : cw / 2, top + 4);
   }
   // banners
   ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
@@ -2855,7 +3005,7 @@ function boot() {
   TABLE = paintTable(); RAMP_LAYER = paintRamps(); DECK_LAYER = paintDeck(); GARF_TOP = paintGarfTop();
   resize(); applySettings(); wireMenus(); refreshBest();
   $('loading').style.display = 'none';
-  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp, sleigh: () => { G.sleighT = 0; }, lightPad, UPF, lightSlot, triggerScare, playSkyVideo, spawnNFT, hallucinate, freeTier, algorithm, spaceEx, mineBlock, market };
+  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp, sleigh: () => { G.sleighT = 0; }, lightPad, UPF, lightSlot, triggerScare, playSkyVideo, spawnNFT, hallucinate, freeTier, algorithm, spaceEx, mineBlock, market, fireCannons };
   window.__ready = true;
   requestAnimationFrame(frame);
 }
