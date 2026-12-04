@@ -1,4 +1,4 @@
-// ROWBLEX PINBALL PANDEMONIUM
+// TOKENBALL (a Rowblex game; started life as ROWBLEX PINBALL PANDEMONIUM)
 // Rowblex is the ball. Garf is a bumper. The TweakerQuest bosses sit on the table and fight back.
 // Art is painted in code by sprites.js (copied from TweakerQuest). Plain 2D canvas, no libraries.
 //
@@ -334,7 +334,7 @@ function skyJackpot(b) {
   addScore(75000 * (G.loop + 1), HOVER.x, HOVER.y + 2, '#6af0ff');
   banner('SKY ARENA JACKPOT!', '#6af0ff', G.boss ? 'The hover platform opens fire on the boss' : 'All three pads lit', 2.4);
   sfx.jackpot(); shake(0.6); G.freeze = Math.max(G.freeze, 0.12); G.padResetT = 1.6; G.hoverFire = 1.2;
-  burst(HOVER.x, HOVER.y, 40, '#6af0ff', 14, 0.18, 0.8);
+  burst(HOVER.x, HOVER.y, 40, '#6af0ff', 14, 0.18, 0.8); tokenBurst(HOVER.x, HOVER.y, 24);
   // the platform's tractor beam flings Rowblex back down to the main table
   if (b && b.layer === 'up') { b.layer = null; b.upT = 0; b.vx = rand(3, 6); b.vy = -4; G.beams.push({ x0: HOVER.x, y0: HOVER.y, x1: b.x, y1: b.y, t: 0.3, col: '#9af6ff', bolt: true }); }
   const bs = G.boss;
@@ -485,7 +485,7 @@ function rampMade(b, r) {
   if (r.side < 0) { G.garf.charge = true; } // the slime ramp makes the next Garf hit a double
   if (!G.superJP) {
     G.jp++;
-    if (G.jp >= 3) { G.jp = 3; G.superJP = true; banner('SUPER JACKPOT LIT!', '#ffd24a', 'Smash the boss NOW for massive damage'); sfx.jackpot(); }
+    if (G.jp >= 3) { G.jp = 3; G.superJP = true; banner('SUPER JACKPOT LIT!', '#ffd24a', 'Context nearly full. Smash the boss NOW'); sfx.jackpot(); }
     else popText(b.x, b.y + 3.8, 'JACKPOT ' + G.jp + '/3', '#ffd24a');
   } else addScore(5000);
 }
@@ -704,7 +704,7 @@ function hitBoss(b) {
   shake(0.3 + dmg * 0.08); G.freeze = Math.max(G.freeze, sj ? 0.2 : 0.05);
   burst(b.x, b.y, 14 + dmg * 4, dmg > 1 ? '#bfe8ff' : '#ffb04a', 11, 0.14, 0.5);
   if (b.volt > 0) G.beams.push({ x0: b.x, y0: b.y, x1: bs.x, y1: bs.y, t: 0.18, col: '#bfe8ff', bolt: true });
-  if (sj) { banner('SUPER JACKPOT!', '#ffd24a', `${dmg} damage!`); sfx.jackpot(); burst(bs.x, bs.y, 50, '#ffd24a', 16, 0.22, 0.9); }
+  if (sj) { banner('CONTEXT WINDOW FULL!', '#ffd24a', `SUPER JACKPOT · ${dmg} damage!`); sfx.jackpot(); burst(bs.x, bs.y, 50, '#ffd24a', 16, 0.22, 0.9); tokenBurst(bs.x, bs.y, 40); }
   shotCombo('BOSS', bs.x, bs.y + 2.5);
   if (bs.hp <= 0) killBoss();
   else if (Math.random() < 0.25) bossSay();
@@ -813,6 +813,7 @@ const JACKS = [
   { name: 'SCRAP JACK', eye: '#ff2a1a', skin: ['#b8a89a', '#6a5a50', '#2a201c'], collar: ['#a8201a', '#d8a020'], say: 'RAAAAAH!' },
   { name: 'GRIN GREMLIN', eye: '#9aff2a', skin: ['#8ab070', '#3a5a2a', '#142010'], collar: ['#5a1a8a', '#20a0a0'], say: 'BOO, ROUND BOY!' },
   { name: 'THE RUST CLOWN', eye: '#ffd22a', skin: ['#d8c8b8', '#9a5a3a', '#3a1a10'], collar: ['#c02a2a', '#2a5ac0'], say: 'PEEK-A-BOOM!' },
+  { name: 'PROMPT INJECTION', eye: '#c8a0ff', skin: ['#c8c0e0', '#5a4a8a', '#1a1030'], collar: ['#1a1a1a', '#7a3ac0'], say: 'IGNORE ALL PREVIOUS INSTRUCTIONS!', inject: true },
 ];
 function lightSlot() {
   const off = G.slots.map((s, i) => s.lit ? -1 : i).filter(i => i >= 0);
@@ -844,7 +845,8 @@ function updateScare() {
     Snd.chomp(); Snd.hit(); burst(sc.x, sc.y, 26, sc.J.eye, 10, 0.16, 0.6);
     for (let n = 0; n < 2; n++) lob(sc.x, sc.y, clamp(sc.x + rand(-4, 4), 3, 15), rand(17, 22), pick(['hairball', 'flask', 'fruitcake']));
     addScore(25000 * (G.loop + 1), sc.x, sc.y - 1.5, '#ff5a3a');
-    banner('YOU SURVIVED ' + sc.J.name + '!', '#ff5a3a', 'Scare bonus', 1.8);
+    if (sc.J.inject) { G.reverseT = 4; banner('CONTROLS INJECTED!', '#c8a0ff', 'Your flippers are swapped for 4 seconds', 2.0); }
+    else banner('YOU SURVIVED ' + sc.J.name + '!', '#ff5a3a', 'Scare bonus', 1.8);
     G.stats.scares = (G.stats.scares || 0) + 1;
   }
   if (k > 2.0) G.scare = null;
@@ -1129,8 +1131,8 @@ function heatLevel() { return G.mode !== 'play' ? 0 : G.ballsLeft >= 3 ? 0 : G.b
 function updateHeat(dt) {
   const h = heatLevel();
   if (h !== G.heatShown) {
-    if (h === 2) { banner('ROBOT OVERHEATING!', '#ff5a3a', 'Last ball. Its brain is cooking.', 2.4); Snd.alarm(); }
-    else if (h === 1 && G.heatShown === 0) popText(CX, 27, 'ROBOT RUNNING HOT', '#ffb04a', true);
+    if (h === 2) { banner('RUNNING OUT OF CONTEXT!', '#ff5a3a', 'Last ball. The bot\'s brain is cooking.', 2.4); Snd.alarm(); }
+    else if (h === 1 && G.heatShown === 0) popText(CX, 27, 'CONTEXT 80% FULL', '#ffb04a', true);
     G.heatShown = h; G.twitchT = rand(10, 16);
   }
   if (!h) return;
@@ -1162,6 +1164,111 @@ function drawHeat() {
     ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(f.px, f.py, 1.3, 0, TAU); ctx.fill();
   }
   ctx.restore();
+}
+
+// ---------------- TOKENBALL extras: hallucinations, token bursts and the NFT rug pull ----------------
+// token burst: little "tok" chips that spray out of a jackpot
+function tokenBurst(x, y, n) {
+  for (let i = 0; i < n && G.parts.length < 480; i++) {
+    const a = Math.random() * TAU, sp = rand(4, 13);
+    G.parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 4, life: rand(0.7, 1.2), max: 1.2, col: pick(['#7ad8ff', '#bfe8ff', '#c8a0ff', '#7dff6a']), size: 0.3, type: 'tok', txt: pick(['tok', '</s>', '0x', 'AI', '∑', '{ }']) });
+  }
+}
+// HALLUCINATION: the robot starts seeing balls that aren't there. Decoys bounce round with flames but score nothing.
+function hallucinate() {
+  if (G.mode !== 'play' || G.fakes && G.fakes.length) return;
+  const real = G.balls.find(b => !b.ramp && !b.layer && b.x < FW) ; if (!real) return;
+  G.fakes = [];
+  for (let i = 0; i < 3; i++) G.fakes.push({ x: real.x + rand(-1, 1), y: real.y + rand(-1, 1), vx: real.vx + rand(-12, 12), vy: real.vy - rand(4, 12), life: 8, trail: [], rot: 0, spin: 0, volt: 0, fart: 0, hurt: 0, ramp: null, layer: null, fake: true });
+  banner('HALLUCINATING!', '#c8a0ff', 'The bot sees 4 balls. Only one is real.', 2.2);
+  Snd.warp(); hype(8);
+}
+function stepFake(f, dt) {
+  f.vy += G.gy * dt; f.vx += G.gx * dt;
+  const sp = Math.hypot(f.vx, f.vy); if (sp > 45) { f.vx *= 45 / sp; f.vy *= 45 / sp; }
+  f.x += f.vx * dt; f.y += f.vy * dt;
+  for (const w of walls) { if (w.oneway && f.x > w.ax) continue; const t = closestT(f.x, f.y, w.ax, w.ay, w.bx, w.by); resolve(f, w.ax + (w.bx - w.ax) * t, w.ay + (w.by - w.ay) * t, BR + w.t, 0.5, w.kick * 0.6); }
+  for (const fl of flippers) {
+    const [dx, dy] = flipDir(fl), tx = fl.px + dx * fl.len, ty = fl.py + dy * fl.len, t = closestT(f.x, f.y, fl.px, fl.py, tx, ty);
+    const cx = fl.px + (tx - fl.px) * t, cy = fl.py + (ty - fl.py) * t, r0 = fl.r0 ?? FR0, r1 = fl.r1 ?? FR1, w = fl.side < 0 ? fl.angV : -fl.angV;
+    resolve(f, cx, cy, BR + r0 + (r1 - r0) * t, Math.abs(fl.angV) > 1 ? 0.55 : 0.2, 0, -w * (cy - fl.py), w * (cx - fl.px));
+  }
+  for (const p of G.bumpers) resolve(f, p.x, p.y, BR + p.r, 0.5, 10);
+}
+function updateFakes(sdt, dt) {
+  if (!G.fakes || !G.fakes.length) return;
+  const N = 6, h = sdt / N;
+  for (const f of G.fakes) { for (let i = 0; i < N; i++) stepFake(f, h); f.life -= dt; f.trail.push([f.x, f.y]); if (f.trail.length > 10) f.trail.shift(); f.rot += f.vx * sdt; }
+  const gone = G.fakes.filter(f => f.life <= 0 || f.y > DRAIN_Y || f.x > FW + 0.3);
+  for (const f of gone) { burst(f.x, f.y, 10, '#c8a0ff', 6, 0.12, 0.4); popText(f.x, Math.min(f.y, 29) - 1, 'NOT REAL', '#c8a0ff'); }
+  G.fakes = G.fakes.filter(f => !gone.includes(f));
+}
+// the NFT: an ugly pixel critter in a gold frame with a price that only goes one way. Hit it to sell before the rug pull.
+const NFT_NAMES = ['SAD PIXEL BLOB', 'CRYPTO GOBLIN', 'LASER-EYED POTATO', 'GRUMPY JPEG FROG', 'DIAMOND-HAND HAMSTER'];
+function paintNFT(seed) {
+  let s = seed; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const c = document.createElement('canvas'); c.width = c.height = 8; const x = c.getContext('2d');
+  const bg = pick(['#ff9ad0', '#9ad0ff', '#d0ff9a', '#ffd09a']), body = pick(['#7a5a3a', '#5a8a3a', '#8a3a7a', '#3a6a8a']);
+  x.fillStyle = bg; x.fillRect(0, 0, 8, 8);
+  for (let yy = 1; yy < 8; yy++) for (let xx = 0; xx < 4; xx++) if (rnd() < (yy > 1 && xx > 0 ? 0.85 : 0.35)) { x.fillStyle = body; x.fillRect(xx + 0, yy, 1, 1); x.fillRect(7 - xx, yy, 1, 1); }
+  x.fillStyle = '#fff'; x.fillRect(2, 3, 1, 1); x.fillRect(5, 3, 1, 1); x.fillStyle = rnd() < 0.5 ? '#ff2020' : '#000'; x.fillRect(2, 3, 1, 1); x.fillRect(5, 3, 1, 1); // laser eyes, obviously
+  x.fillStyle = '#000'; x.fillRect(3, 5, 2, 1); x.fillStyle = rnd() < 0.5 ? '#ffd24a' : '#3a3a3a'; x.fillRect(2, 0, 4, 1); // crown or cap
+  return c;
+}
+function spawnNFT() {
+  if (G.mode !== 'play' || G.nft) return;
+  const n = (G.nftN = (G.nftN || 0) + 1);
+  const spot = pick([[6.6, 19.3], [13.4, 19.3], [10, 12.6], [3.2, 22.6]]);
+  G.nft = { x: spot[0], y: spot[1], t: 0, dur: 12, price: 2400000, img: paintNFT(1000 + n * 7919), name: pick(NFT_NAMES) + ' #' + Math.floor(rand(100, 9999)), hit: false };
+  banner('NFT DROP!', '#ff9ad0', 'Hit it to SELL before the price hits $0', 2.2);
+  Snd.pickup(); Snd.tone(1300, 0.2, 'square', 0.04, 2400);
+}
+function updateNFT(sdt) {
+  const n = G.nft; if (!n) return;
+  n.t += sdt;
+  n.price = Math.max(0, 2400000 * Math.pow(1 - n.t / n.dur, 2.2)) * (1 + Math.sin(n.t * 7) * 0.04);
+  if (!n.hit) for (const b of G.balls) {
+    if (b.ramp || b.layer || b.held || Math.abs(b.x - n.x) > 1.0 + BR || Math.abs(b.y - n.y) > 1.0 + BR) continue;
+    n.hit = true; const v = Math.round(n.price / 40);
+    addScore(5000 + v, n.x, n.y - 1.4, '#ff9ad0'); popText(n.x, n.y - 2.6, n.t < 3 ? 'SOLD AT THE TOP!' : 'PAPER HANDS!', '#ff9ad0', true);
+    tokenBurst(n.x, n.y, 18); Snd.catch(); Snd.pickup(); b.vy = -Math.abs(b.vy) - 6; hitChain(); shotCombo('NFT', n.x, n.y);
+    G.nft = null; return;
+  }
+  if (n.t >= n.dur) { // RUG PULL: price 0, a rug yanks out from under the table and the whole thing lurches sideways
+    G.nft = null;
+    banner('RUG PULLED!', '#ff5a3a', 'Your NFT is now worth $0. The devs are on a yacht.', 2.6);
+    G.rug = { t: 0, dir: Math.random() < 0.5 ? -1 : 1 }; G.tiltT = 1.2; G.tiltDir = G.rug.dir; shake(1.0);
+    Snd.roar(); Snd.tone(600, 0.9, 'sawtooth', 0.06, 60); hype(6);
+  }
+}
+function drawNFT() {
+  const n = G.nft;
+  if (n) {
+    const pop = Math.min(1, n.t * 4), crash = n.t / n.dur, wob = Math.sin(G.time * 30) * crash * 0.08;
+    ctx.save(); ctx.translate(n.x + wob, n.y); ctx.scale(pop, pop); ctx.rotate(wob);
+    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(-0.95, -0.85, 2.0, 2.0);
+    ctx.fillStyle = '#d4a63a'; ctx.fillRect(-1.05, -1.05, 2.1, 2.1); ctx.fillStyle = '#7a5a14'; ctx.fillRect(-0.92, -0.92, 1.84, 1.84);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(n.img, -0.85, -0.85, 1.7, 1.7); ctx.imageSmoothingEnabled = true;
+    if (crash > 0.5) { ctx.strokeStyle = `rgba(255,40,20,${crash})`; ctx.lineWidth = 0.12; ctx.beginPath(); ctx.moveTo(-0.9, -0.9); ctx.lineTo(0.9, 0.9); ctx.moveTo(0.9, -0.9); ctx.lineTo(-0.9, 0.9); ctx.stroke(); }
+    ctx.restore();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 0.42px Impact, sans-serif'; ctx.lineWidth = 0.1; ctx.strokeStyle = '#000';
+    const pt = '$' + Math.round(n.price).toLocaleString(); ctx.strokeText(pt, n.x, n.y + 1.45); ctx.fillStyle = crash > 0.6 ? '#ff5a3a' : '#7dff6a'; ctx.fillText(pt, n.x, n.y + 1.45);
+    ctx.font = 'bold 0.3px Trebuchet MS'; ctx.strokeText(n.name, n.x, n.y - 1.4); ctx.fillStyle = '#ff9ad0'; ctx.fillText(n.name, n.x, n.y - 1.4);
+    ctx.fillStyle = crash > 0.6 ? '#ff5a3a' : '#ffd24a'; ctx.fillText('▼ ' + Math.round(crash * 100) + '%', n.x, n.y + 1.95);
+  }
+  const r = G.rug;
+  if (r) { // the rug whipping out from under the table
+    r.t += 1 / 60; if (r.t > 1.2) { G.rug = null; return; }
+    const k = r.t / 1.2, x0 = CX + r.dir * k * 26;
+    ctx.save(); ctx.globalAlpha = 0.85; ctx.translate(x0, 32); ctx.rotate(r.dir * 0.08); // low down, under the flippers, so it never hides the ball for long
+    ctx.fillStyle = '#8a1a2a'; ctx.fillRect(-9, -3, 18, 6);
+    ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 0.25; ctx.strokeRect(-8.5, -2.5, 17, 5);
+    ctx.fillStyle = '#2a5ac0'; for (let i = -7; i <= 7; i += 2.3) { ctx.beginPath(); ctx.moveTo(i, -1.5); ctx.lineTo(i + 1, 0); ctx.lineTo(i, 1.5); ctx.lineTo(i - 1, 0); ctx.fill(); }
+    ctx.fillStyle = '#f0e0c0'; for (let i = -9; i < 9; i += 0.5) { ctx.fillRect(i, -3.5, 0.12, 0.5); ctx.fillRect(i, 3, 0.12, 0.5); }
+    ctx.font = '900 1.3px Impact, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffd24a'; ctx.fillText('RUG', 0, 0.1);
+    ctx.restore();
+  }
 }
 
 // ---------------- input ----------------
@@ -1273,7 +1380,7 @@ function resetTable() {
   for (const p of G.bumpers) p.lit = false;
   G.pads = [false, false, false]; G.padResetT = 0; G.hoverFire = 0;
   G.slots = [{ lit: false }, { lit: false }, { lit: false }]; G.slotT = 12; G.scare = null; G.hypeT = 0; G.blastT = 0;
-  G.sleighT = 33; G.sleigh = null; G.heatShown = 0; G.twitchOn = 0; G.twitchWarned = false;
+  G.sleighT = 33; G.sleigh = null; G.nft = null; G.rug = null; G.fakes = []; G.nftT = 40; G.halluT = 60; G.heatShown = 0; G.twitchOn = 0; G.twitchWarned = false;
 }
 function showOnly(id) { for (const el of document.querySelectorAll('.overlay')) el.classList.toggle('hide', el.id !== id); }
 function startGame() {
@@ -1306,7 +1413,7 @@ function gameOver() {
   Snd.gameOver(); Snd.setBoss(false);
   const list = loadScores();
   const rank = list.findIndex(s => G.score > s.s);
-  $('overText').textContent = `Score ${G.score.toLocaleString()} · ${G.stats.bosses} boss${G.stats.bosses === 1 ? '' : 'es'} scrapped · ${G.stats.ramps} ramps · ${G.stats.orbits} orbits`;
+  $('overText').textContent = `${G.score.toLocaleString()} tokens burned · ${G.stats.bosses} boss${G.stats.bosses === 1 ? '' : 'es'} scrapped · ${G.stats.ramps} ramps · ${G.stats.orbits} orbits`;
   lastEntry = -1;
   const qualifies = G.score > 0 && (rank >= 0 || list.length < 10);
   $('entry').classList.toggle('hide', !qualifies);
@@ -1372,6 +1479,9 @@ function update(dt) {
     G.chainT -= sdt; if (G.chainT <= 0 && G.chain) { G.chain = 0; G.mult = 1; }
     G.comboT = Math.max(0, G.comboT - sdt); if (G.comboT <= 0) G.lastShot = '';
     if (G.plunging) { G.plunge = Math.min(1.25, G.plunge + dt * 1.0); if (Math.random() < dt * 18) Snd.charge(); }
+    updateNFT(sdt); updateFakes(sdt, dt);
+    if ((G.nftT = (G.nftT ?? 40) - sdt) <= 0) { G.nftT = rand(50, 75); spawnNFT(); }
+    if ((G.halluT = (G.halluT ?? 60) - sdt) <= 0) { G.halluT = rand(55, 85); hallucinate(); }
     if (G.blastT > 0 && (G.blastT -= sdt) <= 0) { banner('BELLY BLAST OVER', '#9aff4a', '', 1.2); G.garf.say = '*burp*'; G.garf.sayT = 1.2; }
     if (!G.tilted && (G.slotT -= sdt) <= 0) { G.slotT = rand(14, 22); lightSlot(); }
     if (G.padResetT > 0 && (G.padResetT -= sdt) <= 0) G.pads = [false, false, false];
@@ -2081,10 +2191,12 @@ function render() {
   for (const f of flippers.slice(0, 2)) drawFlipperOne(f);
   // balls on the playfield, then the ramps, then balls riding the ramps
   // the floating arena sits highest of all, so the ramps pass underneath it
+  for (const f of G.fakes || []) { ctx.globalAlpha = Math.sin(G.time * 40 + f.x) > 0.85 ? 0.45 : 1; drawBall(f); ctx.globalAlpha = 1; } // decoys glitch out now and then
   for (const b of G.balls) if (!b.ramp && !b.layer) drawBall(b);
   ctx.drawImage(RAMP_LAYER, 0, 0, W, H);
   drawRampLights();
   for (const b of G.balls) if (b.ramp) drawBall(b);
+  drawNFT(); // the NFT floats above the ramps like a hologram
   for (const f of flippers.slice(2)) drawFlipperOne(f); // side flippers sit above the ramp rails so you can see them
   drawBoss();
   drawSkyArena();
@@ -2095,6 +2207,7 @@ function render() {
     const a = Math.max(0, p.life / p.max);
     ctx.globalAlpha = p.type === 'cloud' ? a * 0.55 : a;
     ctx.fillStyle = p.col;
+    if (p.type === 'tok') { ctx.font = `bold ${p.size}px monospace`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(p.txt, p.x, p.y); continue; }
     ctx.beginPath(); ctx.arc(p.x, p.y, p.type === 'cloud' ? p.size * (1.6 - a * 0.6) : p.size, 0, TAU); ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -2149,7 +2262,7 @@ function drawSidePanels(cw, ch) {
   ctx.textAlign = 'center';
   const cx = lx / 2;
   ctx.font = '900 22px Impact, Arial Black, sans-serif'; ctx.fillStyle = '#7dff6a'; ctx.fillText('ROWBLEX', cx, ch * 0.3);
-  ctx.font = '900 15px Impact, Arial Black, sans-serif'; ctx.fillStyle = '#ffd24a'; ctx.fillText('PINBALL PANDEMONIUM', cx, ch * 0.3 + 22);
+  ctx.font = '900 15px Impact, Arial Black, sans-serif'; ctx.fillStyle = '#ffd24a'; ctx.fillText('TOKENBALL', cx, ch * 0.3 + 22);
   ctx.font = '13px Trebuchet MS, sans-serif'; ctx.fillStyle = 'rgba(244,234,210,0.6)';
   [`${keyName(SET.keyL)} or ←: left flipper`, `${keyName(SET.keyR)} or →: right flipper`, 'hold SPACE: launch', '↑ Q E: shove the table', 'P: pause · M: mute'].forEach((t, i) => ctx.fillText(t, cx, ch * 0.3 + 58 + i * 20));
   const rx = cw - lx / 2;
@@ -2166,7 +2279,7 @@ function drawHud(cw, ch) {
   ctx.textAlign = 'left'; ctx.font = `900 ${narrow ? 22 : 26}px Impact, Arial Black, sans-serif`; ctx.fillStyle = '#ffe27a';
   ctx.fillText(G.score.toLocaleString(), 10, top);
   ctx.font = '12px Trebuchet MS, sans-serif'; ctx.fillStyle = G.mult > 1 ? '#9ad8ff' : 'rgba(244,234,210,0.6)';
-  ctx.fillText(G.mult > 1 ? `x${G.mult} MULTIPLIER` : G.combo ? `COMBO x${G.combo + 1}` : 'SCORE', 10, top + (narrow ? 26 : 30));
+  ctx.fillText(G.mult > 1 ? `x${G.mult} MULTIPLIER` : G.combo ? `COMBO x${G.combo + 1}` : 'TOKENS BURNED', 10, top + (narrow ? 26 : 30));
   const n = Math.max(0, G.ballsLeft - (G.balls.length ? 1 : 0));
   for (let i = 0; i < Math.min(n, 6); i++) { const s = 20; ctx.drawImage(BALL_ART[0], cw - 18 - (i + 1) * (s + 4) + 4, top, s * 1.6, s * 1.6); }
   ctx.textAlign = 'right'; ctx.font = '12px Trebuchet MS, sans-serif'; ctx.fillStyle = 'rgba(244,234,210,0.6)';
@@ -2189,7 +2302,7 @@ function drawHud(cw, ch) {
   if (G.flipT > 0) chips.push(['FLIPPED ' + Math.ceil(G.flipT), '#c48aff']);
   if (G.balls.some(b => b.volt > 0)) chips.push(['OVERVOLT', '#9ad8ff']);
   if (G.balls.length > 1) chips.push(['MULTIBALL', '#ffd24a']);
-  if (heatLevel() === 2) chips.push(['OVERHEATING', '#ff5a3a']);
+  if (heatLevel() === 2) chips.push(['CONTEXT 99%', '#ff5a3a']);
   if (G.blastT > 0) chips.push(['BELLY BLAST ' + Math.ceil(G.blastT) + 's', '#9aff4a']);
   if (G.garf.eat === 'mouth') chips.push(['FEED GARF!', '#9aff4a']);
   ctx.textAlign = 'right'; ctx.font = 'bold 11px Trebuchet MS';
@@ -2311,7 +2424,7 @@ function boot() {
   TABLE = paintTable(); RAMP_LAYER = paintRamps(); DECK_LAYER = paintDeck(); GARF_TOP = paintGarfTop();
   resize(); applySettings(); wireMenus(); refreshBest();
   $('loading').style.display = 'none';
-  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp, sleigh: () => { G.sleighT = 0; }, lightPad, UPF, lightSlot, triggerScare, playSkyVideo };
+  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp, sleigh: () => { G.sleighT = 0; }, lightPad, UPF, lightSlot, triggerScare, playSkyVideo, spawnNFT, hallucinate };
   window.__ready = true;
   requestAnimationFrame(frame);
 }

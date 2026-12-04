@@ -1,4 +1,4 @@
-# ROWBLEX PINBALL PANDEMONIUM
+# TOKENBALL (a Rowblex game)
 
 Rowblex is the ball. Garf is a bumper. The TweakerQuest bosses are on the table and they fight back.
 
@@ -6,6 +6,16 @@ Play: https://unaimedplayer2025-afk.github.io/TweakerQuest/pinball/
 
 - **Desktop**: ← / Z left flipper, → / / right flipper (rebind in Settings), hold Space to launch, ↑ / Q / E shove the table, P pause, M mute
 - **Phone**: tap the left or right half of the screen to flip, hold and release to launch, swipe up/left/right to shove
+
+## TOKENBALL theme
+Rowblex is a rogue token loose inside a giant AI brain. Score is shown as TOKENS BURNED.
+- **CONTEXT WINDOW FULL!** is the super jackpot; jackpots spray token chips.
+- **Running out of context**: the last-ball overheating robot.
+- **HALLUCINATING!** every minute or so: 3 decoy balls with flames bounce round for a few seconds. They score nothing and glitch out now and then.
+- **PROMPT INJECTION**: the 4th scare-slot monster. Surviving it swaps your flippers for 4 seconds.
+- **NFT DROP**: an ugly pixel NFT (random original art, made-up names) appears with a price crashing from $2.4M. Hit it to sell; the sooner the better. Miss it and you get **RUG PULLED**: a rug whips out under the flippers and the table lurches sideways for a moment.
+
+The game still lives at the pinball/ URL so old links keep working.
 
 ## The table
 - **Side flippers**: two smaller flippers up the left and right walls, on the same buttons as the main ones. They fire balls dropping down the sides back up (the left one sends it round the left orbit).

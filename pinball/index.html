@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0c0708">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🟢</text></svg>">
-<title>ROWBLEX PINBALL PANDEMONIUM</title>
+<title>TOKENBALL</title>
 <style>
 #vid{position:fixed;inset:0;z-index:50;background:#000;display:flex;align-items:center;justify-content:center}#vid.hide{display:none}#vid video{width:100%;height:100%;object-fit:contain}#vid .skip.hide{display:none}#vid .skip{cursor:pointer;position:absolute;bottom:18px;right:18px;color:#cfe;font:bold 14px Trebuchet MS,sans-serif;background:rgba(0,0,0,.5);padding:6px 12px;border-radius:14px;border:1px solid #6af0ff}
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -53,8 +53,8 @@
 <div id="loading">GREASING THE FLIPPERS...</div>
 
 <div id="title" class="overlay">
-  <h1>ROWBLEX<span>PINBALL PANDEMONIUM</span></h1>
-  <div class="tag">Rowblex has been rolled into a ball. Garf is a bumper now. The bosses are on the table and they are NOT happy about it.</div>
+  <h1>TOKENBALL<span>A ROWBLEX GAME</span></h1>
+  <div class="tag">Rowblex is a rogue token loose inside a giant AI brain. Every bounce burns tokens. Garf is in here too. So are the bosses, and they are NOT happy about it.</div>
   <button class="btn big" id="playBtn">PLUNGE!</button>
   <div class="row">
     <button class="btn small" data-open="howto">HOW TO PLAY</button>
@@ -93,9 +93,12 @@
     </ul>
     <b>Watch out</b>
     <ul>
+      <li><b>Score = TOKENS</b> the bot burns. Super jackpot = <span class="bl">CONTEXT WINDOW FULL</span></li>
+      <li><span class="p">HALLUCINATING!</span> Now and then the bot sees fake balls. Only one is real, and the fakes score nothing</li>
+      <li><span class="p">NFT DROP</span>: an ugly pixel NFT appears with a crashing price. Hit it to SELL before it hits $0, or get <span class="r">RUG PULLED</span> (the table lurches)</li>
       <li>The boss at the top fights back, but you always get a warning first: <span class="p">a "!" and the name of the move</span></li>
-      <li><span class="r">SCARE SLOTS</span>: a rattling hatch is lit. Roll over it if you dare: something jumps out at you. Survive it for 25,000</li>
-      <li>On your last ball the robot overheats: smoke pours from its brain and its thumbs twitch (you always see <span class="r">THUMB TWITCH!</span> first)</li>
+      <li><span class="r">SCARE SLOTS</span>: a rattling hatch is lit. Roll over it if you dare: something jumps out at you. Survive it for 25,000. Watch out for <span class="r">PROMPT INJECTION</span>: it swaps your flippers for 4 seconds</li>
+      <li>On your last ball the bot is <span class="r">RUNNING OUT OF CONTEXT</span>: smoke pours from its brain and its thumbs twitch (you always see <span class="r">THUMB TWITCH!</span> first)</li>
     </ul>
   </div>
   <div class="row"><button class="btn small" data-close>BACK</button></div>
@@ -132,7 +135,7 @@
 </div>
 
 <div id="over" class="overlay hide">
-  <h1 id="overTitle">GAME OVER<span>ROWBLEX HAS BEEN DRAINED</span></h1>
+  <h1 id="overTitle">GAME OVER<span>OUT OF CONTEXT</span></h1>
   <div class="tag" id="overText"></div>
   <div id="entry" class="hide">
     <div style="color:#7dff6a;font:900 20px Impact,sans-serif;letter-spacing:2px">NEW HIGH SCORE! YOUR INITIALS:</div>
@@ -145,7 +148,7 @@
     <button class="btn small" id="menuBtn">MENU</button>
   </div>
 </div>
-<script type="module" src="src/game.js?v=22"></script>
+<script type="module" src="src/game.js?v=23"></script>
 <div id="vid" class="hide"><video id="skyVid" playsinline preload="auto" src="video/sky-arena.mp4"></video><button id="vidSkip" class="skip hide">SKIP ▶</button></div>
 </body>
 </html>
