@@ -981,7 +981,7 @@ function drawHud(cw, ch) {
   ctx.textAlign = 'left'; ctx.font = `900 ${narrow ? 22 : 26}px Impact, Arial Black, sans-serif`; ctx.fillStyle = '#ffe27a';
   ctx.fillText(G.score.toLocaleString(), 10, top);
   ctx.font = '12px Trebuchet MS, sans-serif'; ctx.fillStyle = G.mult > 1 ? '#9ad8ff' : 'rgba(244,234,210,0.6)';
-  ctx.fillText(G.mult > 1 ? `x${G.mult} MULTIPLIER · chain ${G.chain}` : G.chain ? `chain ${G.chain}` : 'SCORE', 10, top + (narrow ? 26 : 30));
+  ctx.fillText(G.mult > 1 ? (narrow ? `x${G.mult} · chain ${G.chain}` : `x${G.mult} MULTIPLIER · chain ${G.chain}`) : G.chain ? `chain ${G.chain}` : 'SCORE', 10, top + (narrow ? 26 : 30));
   // balls left (little Rowblexes)
   const n = Math.max(0, G.ballsLeft - (G.balls.length ? 1 : 0));
   for (let i = 0; i < Math.min(n, 6); i++) { const s = 20; ctx.drawImage(BALL_ART[0], cw - 18 - (i + 1) * (s + 4) + 4, top, s * 1.6, s * 1.6); }
