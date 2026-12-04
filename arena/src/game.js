@@ -368,8 +368,8 @@ const BOSS_INFO = {
     (b) => { say(b, '*HACK* *HACK* HAIRBALL!'); for (let i = 0; i < 2 + G.loop; i++) after(i * 0.3, () => { const [cx, cy] = bossCenter(b); lob(cx, cy, P.x + rand(-1.5, 1.5), P.y + rand(-1.5, 1.5), { look: 'hairball', radius: 2.0, dmg: 18, T: 1.1 }); }); return 1.8; },
     (b) => { say(b, 'HEADBAND LASER. PEW.'); const [cx, cy] = bossCenter(b); laser(cx, cy - 0.6, angTo(b), { tele: 0.9, dur: 0.6, dmg: 18, src: b, srcDy: -0.6 }); return 1.9; },
   ] },
-  santa: { tag: 'He knows when you\'ve been naughty.', intro: 'HO HO HO-STILE!', attacks: [
-    (b) => { say(b, 'PRESENTS! (EXPLOSIVE)'); for (let i = 0; i < 5; i++) after(i * 0.18, () => { const [cx, cy] = bossCenter(b); lob(cx, cy, P.x + rand(-3, 3), P.y + rand(-3, 3), { look: 'gift', radius: 1.5, dmg: 15 }); Snd.throw(); }); return 2.0; },
+  santa: { tag: 'He knows when you\'ve been naughty.', intro: 'HO HO HO! MERRY CHRISTMAS, ORB BOY!', attacks: [
+    (b) => { say(b, pick(['PRESENTS! (EXPLOSIVE)', 'MERRY CHRISTMAS! THEY EXPLODE!'])); for (let i = 0; i < 5; i++) after(i * 0.18, () => { const [cx, cy] = bossCenter(b); lob(cx, cy, P.x + rand(-3, 3), P.y + rand(-3, 3), { look: 'gift', radius: 1.5, dmg: 15 }); Snd.throw(); }); return 2.0; },
     (b) => { say(b, 'CANDY-CANE LASER!'); const [cx, cy] = bossCenter(b); const a = angTo(b) - 1.0; laser(cx, cy, a, { tele: 0.7, dur: 1.6, dmg: 16, sweep: 1.25, colors: ['#ff3a2a', '#ffffff'], src: b }); return 2.8; },
     (b) => { say(b, 'SACK SLAM!'); const tx = P.x, ty = P.y; mark(tx, ty, { r: 2, tele: 1.0, dmg: 0, color: '#ff5a3a' }); b.jump = { x0: b.x, y0: b.y, tx, ty, t: 0, T: 1.0 };
       after(1.0, () => { ringWave(tx, ty, { dmg: 18 }); after(0.35, () => ringWave(tx, ty, { dmg: 18, speed: 5 })); }); return 2.3; },
@@ -468,7 +468,7 @@ function killEnemy(e, quiet) {
   if (e.boss) {
     G.shake = 2; Snd.die(); Snd.roar();
     for (let i = 0; i < 6; i++) after(i * 0.15, () => burst(e.x + rand(-1.5, 1.5), e.y - rand(0, 3), pick(['#ffd76a', '#ff7a3a', '#fff']), 20, 7, 0.8, 0.18));
-    say(e, pick(['I\'LL BE BACK... NEXT LOOP!', 'TELL MY ROOMBA I LOVED IT', 'THIS WAS A RENTAL!']), 2);
+    say(e, e.kind === 'santa' ? 'MERRY CHRISTMAS TO ALL... AND TO ALL... A GOOD FIGHT!' : pick(['I\'LL BE BACK... NEXT LOOP!', 'TELL MY ROOMBA I LOVED IT', 'THIS WAS A RENTAL!']), 2.5);
     G.score += 5000 * (1 + G.loop);
     for (const m of enemies) if (m.minion) after(rand(0.1, 0.6), () => killEnemy(m, true));
     e.deathT = 1.4; e.dead = false; e.dying = true; // stays on screen for a moment
