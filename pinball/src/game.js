@@ -54,7 +54,7 @@ const GARF_SAY = ['pfffrrrt', 'excuse me', 'that one was ripe', 'TOOT TOOT', 'my
 const walls = [];
 function wall(ax, ay, bx, by, o = {}) { const w = { ax, ay, bx, by, e: 0.42, kick: 0, t: 0.14, draw: true, surf: 'metal', ...o }; walls.push(w); return w; }
 const ORBIT_L = 1.75, ORBIT_R = 16.65;
-const MOUTHS = [{ x0: 3.3, x1: 5.3, y: 17.0 }, { x0: 11.1, x1: 13.1, y: 17.0 }];
+const MOUTHS = [{ x0: 3.3, x1: 5.3, y: 17.0 }, { x0: 11.1, x1: 13.1, y: 17.0 }, { x0: 7.0, x1: 9.0, y: 17.0 }];
 (function buildTable() {
   const N = 36;
   for (let i = 0; i < N; i++) {
@@ -108,7 +108,31 @@ const RAMPS = [
     { name: 'SLIME RAMP', col: '#7dff6a', dark: '#1b5a12', mouth: MOUTHS[0], side: -1 }),
   buildRamp([[12.1, 17.0], [12.1, 12.8], [11.9, 9.2], [11.0, 6.0], [9.0, 3.7], [6.0, 3.0], [3.3, 4.5], [1.05, 7.9], [0.9, 12.5], [0.95, 17.5], [3.0, 22.2], [7.4, 25.7]],
     { name: 'ROLEZ RAMP', col: '#ffd24a', dark: '#7a4a08', mouth: MOUTHS[1], side: 1 }),
+  // the SKY ramp climbs past the boss's cliff and drops Rowblex onto the floating arena up top
+  buildRamp([[8.0, 17.0], [8.0, 13.5], [8.2, 11.0], [8.3, 8.5], [8.2, 5.2], [7.95, 3.2], [7.3, 2.2], [6.6, 2.5]],
+    { name: 'SKY RAMP', col: '#6af0ff', dark: '#0a4a5a', mouth: MOUTHS[2], side: 0, sky: true, label: 'SKY' }),
 ];
+// ---------------- the floating SKY ARENA: a mini upper playfield ----------------
+// a U-shaped stone deck hovering over the top-left of the table. The open middle and the drain gap drop you back down.
+const DECK_OUT = [[1.3, 8.0], [1.3, 5.6], [2.4, 4.0], [3.2, 3.6], [5.6, 2.6], [7.6, 2.6], [7.6, 8.0], [6.3, 9.05], [4.8, 9.75], [3.5, 8.9]];
+const DECK_VOID = [[3.2, 3.6], [5.6, 2.6], [5.6, 5.6], [3.3, 6.6], [3.2, 6.4]];
+const UP_WALLS = [
+  [1.3, 5.6, 1.3, 8.0], [1.3, 5.6, 2.4, 4.0], [2.4, 4.0, 3.2, 3.6], [5.6, 2.6, 7.6, 2.6], [7.6, 2.6, 7.6, 8.0],
+  [1.3, 8.0, 3.5, 8.9], [7.6, 8.0, 6.3, 9.05],
+  [3.2, 3.6, 3.2, 5.2, 'inner'], [5.6, 2.6, 5.6, 5.6, 'inner'], [5.6, 5.6, 3.9, 6.35, 'inner'], // the slanted rail kicks flipper shots left
+].map(([ax, ay, bx, by, k]) => ({ ax, ay, bx, by, t: 0.14, inner: !!k }));
+const UPF = { side: 1, px: 6.3, py: 9.05, len: 1.6, ang: 0.35, angV: 0, rest: 0.35, up: -0.45, on: false };
+const UPF_R0 = 0.24, UPF_R1 = 0.14;
+const PADS = [[2.2, 6.6], [6.6, 5.4], [4.4, 7.9]];
+const HOVER = { x: 4.4, y: 1.9 };
+function inPoly(x, y, P) {
+  let c = false;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) {
+    const [xi, yi] = P[i], [xj, yj] = P[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
 function rampAt(r, s) {
   s = clamp(s, 0, r.len);
   let lo = 0, hi = r.cum.length - 1;
@@ -126,13 +150,14 @@ const FLIP_UP = 23, FLIP_DOWN = 19;  // rad/s
 function flipDir(f) { return f.side < 0 ? [Math.cos(f.ang), Math.sin(f.ang)] : [-Math.cos(f.ang), Math.sin(f.ang)]; }
 
 // ---------------- state ----------------
-let ART, PROPS, BALL_ART, DIALS, TABLE, RAMP_LAYER;
+let ART, PROPS, BALL_ART, DIALS, TABLE, RAMP_LAYER, DECK_LAYER;
 const ART_IMG = new Image(); ART_IMG.src = 'art/table.jpg?v=1';
 const G = {
   mode: 'title', time: 0, score: 0, ballsLeft: 3, balls: [], ts: 1, tsTarget: 1, freeze: 0, punch: 0,
   shake: 0, camRot: 0, camTarget: 0, gx: 0, gy: G0, saveT: 0, chain: 0, chainT: 0, mult: 1,
   boss: null, bossIdx: 0, loop: 0, intermission: 0, warpT: 0, flipT: 0, reverseT: 0, tiltT: 0, zeroGT: 0, fogT: 0,
   plunge: 0, plunging: false, msgs: [], goons: [], shots: [], temps: [], parts: [], pops: [], beams: [], bombs: [],
+  pads: [false, false, false], padResetT: 0,
   bumpers: [
     { x: 12.9, y: 9.3, r: 0.95, lit: false, flash: 0, spin: 0, spinV: 1 },
     { x: 15.0, y: 9.4, r: 0.95, lit: false, flash: 0, spin: 0, spinV: 1 },
@@ -248,7 +273,62 @@ function resolve(b, cx, cy, minD, e, kick = 0, svx = 0, svy = 0, grip = 0.995) {
   b.touched = true;
   return -vn;
 }
+function stepUpper(b, dt) {
+  b.vx += G.gx * dt; b.vy += G.gy * 0.55 * dt;
+  const sp = Math.hypot(b.vx, b.vy), MAX = 34;
+  if (sp > MAX) { b.vx *= MAX / sp; b.vy *= MAX / sp; }
+  b.x += b.vx * dt; b.y += b.vy * dt;
+  for (const w of UP_WALLS) {
+    const t = closestT(b.x, b.y, w.ax, w.ay, w.bx, w.by);
+    const cx = w.ax + (w.bx - w.ax) * t, cy = w.ay + (w.by - w.ay) * t;
+    const imp = resolve(b, cx, cy, BR + w.t, 0.38);
+    if (imp > 3 && b.wallCd <= 0) { b.wallCd = 0.04; sfx.wall(imp, 'post'); }
+  }
+  const f = UPF, dx = -Math.cos(f.ang), dy = Math.sin(f.ang);
+  const tx = f.px + dx * f.len, ty = f.py + dy * f.len;
+  const t = closestT(b.x, b.y, f.px, f.py, tx, ty);
+  const cx = f.px + (tx - f.px) * t, cy = f.py + (ty - f.py) * t;
+  const w = -f.angV, moving = Math.abs(f.angV) > 1;
+  const imp = resolve(b, cx, cy, BR + UPF_R0 + (UPF_R1 - UPF_R0) * t, moving ? 0.5 : f.on ? 0.05 : 0.2, 0, -w * (cy - f.py), w * (cx - f.px), moving ? 0.99 : 0.99);
+  if (imp > 6 && b.wallCd <= 0) { b.wallCd = 0.05; sfx.flipHit(imp); }
+  for (let i = 0; i < PADS.length; i++) if (!G.pads[i] && Math.hypot(b.x - PADS[i][0], b.y - PADS[i][1]) < BR + 0.45) lightPad(i, b);
+  if (b.layer !== 'up') return;
+  b.upT = (b.upT || 0) + dt;
+  if (b.upT > 16) { b.layer = null; b.upT = 0; b.vy = -6; b.vx = 3; popText(b.x, b.y - 1, 'ARENA EJECT!', '#9af6ff'); Snd.boing(); return; }
+  // off the edge: through the open middle of the U, or past the little flipper
+  const inVoid = inPoly(b.x, b.y, DECK_VOID);
+  if (inVoid || !inPoly(b.x, b.y, DECK_OUT)) {
+    b.layer = null; b.upT = 0; b.drop = 0.3; b.vx *= 0.7; b.vy = Math.max(b.vy, 2);
+    Snd.bonk(); burst(b.x, b.y, 10, '#6af0ff', 5, 0.1, 0.4);
+    popText(b.x, b.y - 1, inVoid ? pick(['FELL OFF!', 'MIND THE GAP', 'WHEEE']) : 'DROPPED', '#9af6ff');
+  }
+}
+function lightPad(i, b) {
+  G.pads[i] = true;
+  addScore(5000, PADS[i][0], PADS[i][1] - 1, '#6af0ff'); hitChain();
+  Snd.pickup(); Snd.tone(660 + G.pads.filter(Boolean).length * 220, 0.12, 'square', 0.05);
+  burst(PADS[i][0], PADS[i][1], 16, '#6af0ff', 7, 0.12, 0.5);
+  if (G.pads.every(Boolean)) skyJackpot(b);
+  else popText(PADS[i][0], PADS[i][1] + 1.2, 'PAD ' + G.pads.filter(Boolean).length + '/3', '#9af6ff');
+}
+function skyJackpot(b) {
+  G.stats.sky = (G.stats.sky || 0) + 1;
+  addScore(75000 * (G.loop + 1), HOVER.x, HOVER.y + 2, '#6af0ff');
+  banner('SKY ARENA JACKPOT!', '#6af0ff', G.boss ? 'The hover platform opens fire on the boss' : 'All three pads lit', 2.4);
+  sfx.jackpot(); shake(0.6); G.freeze = Math.max(G.freeze, 0.12); G.padResetT = 1.6; G.hoverFire = 1.2;
+  burst(HOVER.x, HOVER.y, 40, '#6af0ff', 14, 0.18, 0.8);
+  // the platform's tractor beam flings Rowblex back down to the main table
+  if (b && b.layer === 'up') { b.layer = null; b.upT = 0; b.vx = rand(3, 6); b.vy = -4; G.beams.push({ x0: HOVER.x, y0: HOVER.y, x1: b.x, y1: b.y, t: 0.3, col: '#9af6ff', bolt: true }); }
+  const bs = G.boss;
+  if (bs && bs.state === 'fight') {
+    G.beams.push({ x0: HOVER.x, y0: HOVER.y, x1: bs.x, y1: bs.y, t: 0.6, col: '#6af0ff', bolt: true });
+    bs.hp -= 5; bs.flash = 0.4; bs.hurt = 0.5; Snd.zap(); Snd.hit();
+    addScore(5000, bs.x, bs.y - bs.r - 0.6, '#6af0ff');
+    if (bs.hp <= 0) killBoss(); else bossSay();
+  }
+}
 function stepBall(b, dt) {
+  if (b.layer === 'up') return stepUpper(b, dt);
   b.vx += G.gx * dt; b.vy += G.gy * dt;
   const sp = Math.hypot(b.vx, b.vy), MAX = 52;
   if (sp > MAX) { b.vx *= MAX / sp; b.vy *= MAX / sp; }
@@ -327,7 +407,7 @@ function collideBalls() {
   const bs = G.balls;
   for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
     const a = bs[i], b = bs[j];
-    if (a.ramp || b.ramp) continue;
+    if (a.ramp || b.ramp || a.layer !== b.layer) continue;
     let dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy);
     if (d >= BR * 2 || d < 1e-6) continue;
     dx /= d; dy /= d;
@@ -358,6 +438,11 @@ function rideRamp(b, dt) {
   if (R.s <= 0) {                          // rolled back out of the mouth
     b.ramp = null; b.x = r.mouth.x0 + (r.mouth.x1 - r.mouth.x0) / 2; b.y = r.mouth.y + 0.25; b.vx = rand(-0.6, 0.6); b.vy = Math.abs(R.v) + 1;
     sfx.rampFail(); popText(b.x, b.y - 1, pick(['TOO WEAK!', 'NOPE', 'ROLLBACK', 'SO CLOSE']), '#ff9a6a');
+  } else if (R.s >= r.len && r.sky) {      // off the end onto the floating arena
+    b.ramp = null; b.layer = 'up'; b.x = 6.7; b.y = 3.4; b.vx = -0.8; b.vy = 1.5;
+    sfx.rampOut(); Snd.boing(); burst(b.x, b.y, 18, '#6af0ff', 7, 0.12, 0.5);
+    popText(4.4, 1.2, 'SKY ARENA!', '#6af0ff', true);
+    tip('sky', 'SKY ARENA: light all 3 pads for a jackpot. Either flipper button works the little flipper.');
   } else if (R.s >= r.len) {               // off the end onto the flipper inlane
     const e = rampAt(r, r.len), sp = Math.min(R.v, 9);
     b.ramp = null; b.x = e.x; b.y = e.y; b.vx = e.tx * sp; b.vy = e.ty * sp;
@@ -366,6 +451,12 @@ function rideRamp(b, dt) {
 }
 function rampMade(b, r) {
   G.stats.ramps++;
+  if (r.sky) {
+    addScore(10000, b.x, b.y + 1.5, r.col); popText(b.x + 1, b.y + 2.6, 'SKY RAMP!', r.col, true);
+    Snd.catch(); G.punch = Math.max(G.punch, 0.3); burst(b.x, b.y, 18, r.col, 9, 0.14, 0.5);
+    shotCombo(r.name, b.x, b.y + 4);
+    return;
+  }
   addScore(r.side < 0 ? 15000 : 12000, b.x, b.y + 1.5, r.col);
   popText(b.x, b.y + 2.6, r.name + '!', r.col, true);
   Snd.catch(); Snd.pickup(); G.punch = Math.max(G.punch, 0.3); G.freeze = Math.max(G.freeze, 0.03);
@@ -379,7 +470,7 @@ function rampMade(b, r) {
   } else addScore(5000);
 }
 function trackOrbit(b) {
-  if (b.ramp) return;
+  if (b.ramp || b.layer) return;
   if (b.vy < 0 && b.y < 18 && b.y > 11 && b.x < ORBIT_L) b.orbit = 'L';
   else if (b.vy < 0 && b.y < 18 && b.y > 12.5 && b.x > ORBIT_R && b.x < FW) b.orbit = 'R';
   if (b.orbit === 'L' && b.x > 15.5 && b.y < 9) orbitMade(b, 'LEFT');
@@ -474,7 +565,7 @@ function updateGarfEating(sdt, dt) {
     if (Math.random() < sdt * 6) Snd.noise(0.15, 0.03, 600, 'lowpass');
     // the suction tugs Rowblex toward his mouth too
     for (const b of G.balls) {
-      if (b.ramp || b.held || b.x > FW) continue;
+      if (b.ramp || b.held || b.layer || b.x > FW) continue;
       const bx = m.x - b.x, by = m.y - b.y, bd = Math.hypot(bx, by);
       if (bd < 5 && bd > 0.01) { const f = 14 * (1 - bd / 5); b.vx += bx / bd * f * sdt; b.vy += by / bd * f * sdt; }
     }
@@ -677,6 +768,8 @@ function setFlippers() {
   if (l && !flippers[0].on) sfx.flip();
   if (r && !flippers[1].on) sfx.flip();
   flippers[0].on = !!l; flippers[1].on = !!r;
+  if ((l || r) && !UPF.on && G.balls.some(b => b.layer)) sfx.flip();
+  UPF.on = !!(l || r);
 }
 function laneBall() { return G.balls.find(ballInLane); }
 function startPlunge() { if (G.mode === 'play' && laneBall() && !G.plunging) { G.plunging = true; G.plunge = 0; } }
@@ -763,8 +856,9 @@ function resetTable() {
   G.chain = 0; G.mult = 1; G.warpT = 0; G.ts = G.tsTarget = 1; G.flipT = G.reverseT = G.tiltT = G.zeroGT = G.fogT = 0; G.camRot = 0;
   G.bossIdx = 0; G.loop = 0; G.boss = null; G.intermission = 0; G.garf.hits = 0; G.garf.charge = false; G.garf.eat = 'idle'; G.garf.snackT = 14; G.garf.tantrum = 0; G.snack = null;
   G.jp = 0; G.superJP = false; G.ov = 0; G.combo = 0; G.comboT = 0; G.tiltM = 0; G.tilted = false;
-  G.stats = { ramps: 0, orbits: 0, bosses: 0 };
+  G.stats = { ramps: 0, orbits: 0, bosses: 0, sky: 0 };
   for (const p of G.bumpers) p.lit = false;
+  G.pads = [false, false, false]; G.padResetT = 0; G.hoverFire = 0;
 }
 function showOnly(id) { for (const el of document.querySelectorAll('.overlay')) el.classList.toggle('hide', el.id !== id); }
 function startGame() {
@@ -857,6 +951,8 @@ function update(dt) {
     G.chainT -= sdt; if (G.chainT <= 0 && G.chain) { G.chain = 0; G.mult = 1; }
     G.comboT = Math.max(0, G.comboT - sdt); if (G.comboT <= 0) G.lastShot = '';
     if (G.plunging) { G.plunge = Math.min(1.25, G.plunge + dt * 1.0); if (Math.random() < dt * 18) Snd.charge(); }
+    if (G.padResetT > 0 && (G.padResetT -= sdt) <= 0) G.pads = [false, false, false];
+    G.hoverFire = Math.max(0, (G.hoverFire || 0) - dt);
     if (laneBall() && G.skillLive) G.skillPop = Math.floor(G.time / 0.7) % 3;
   }
 
@@ -872,6 +968,9 @@ function update(dt) {
       if (f.ang < target) f.ang = Math.min(target, f.ang + spd * h); else f.ang = Math.max(target, f.ang - spd * h);
       f.angV = h > 0 ? (f.ang - prev) / h : 0;
     }
+    { const f = UPF, target = f.on ? f.up : f.rest, spd = f.on ? 16 : 13, prev = f.ang;
+      if (f.ang < target) f.ang = Math.min(target, f.ang + spd * h); else f.ang = Math.max(target, f.ang - spd * h);
+      f.angV = h > 0 ? (f.ang - prev) / h : 0; }
     for (const b of G.balls) {
       if (b.ramp) { rideRamp(b, h); continue; }
       if (b.held) continue;
@@ -910,7 +1009,7 @@ function update(dt) {
     // a ball back on the plunger auto-fires during multiball, or after a long wait
     if (ballInLane(b) && !G.plunging) { b.laneT = (b.laneT || 0) + dt; if (b.laneT > (G.balls.length > 1 ? 1.2 : 15)) { b.laneT = 0; launchBall(b, 0.5); } } else b.laneT = 0;
   }
-  for (const b of G.balls) if (!isFinite(b.x + b.y + b.vx + b.vy)) { b.ramp = null; b.x = LANE_X; b.y = LANE_Y; b.vx = b.vy = 0; b.spin = 0; }
+  for (const b of G.balls) if (!isFinite(b.x + b.y + b.vx + b.vy)) { b.ramp = null; b.layer = null; b.x = LANE_X; b.y = LANE_Y; b.vx = b.vy = 0; b.spin = 0; }
   for (const b of G.balls) if (!b.ramp && (b.x < -1 || b.x > W + 1 || b.y < -2)) { b.x = LANE_X; b.y = LANE_Y; b.vx = b.vy = 0; }
   // drains
   const drained = G.balls.filter(b => !b.ramp && b.x < FW && b.y > DRAIN_Y);
@@ -974,7 +1073,7 @@ function update(dt) {
     if (gn.dead) { gn.dead += dt; continue; }
     gn.x += gn.vx * sdt;
     if (gn.x < 5.6 || gn.x > 14.4) gn.vx = -gn.vx;
-    for (const b of G.balls) if (!b.ramp && Math.hypot(b.x - gn.x, b.y - (gn.y - 0.35)) < BR + 0.55) hitGoon(gn, b);
+    for (const b of G.balls) if (!b.ramp && !b.layer && Math.hypot(b.x - gn.x, b.y - (gn.y - 0.35)) < BR + 0.55) hitGoon(gn, b);
     gn.throwT -= sdt;
     if (gn.throwT <= 0 && G.balls.length && G.mode === 'play') {
       gn.throwT = rand(5, 9);
@@ -987,7 +1086,7 @@ function update(dt) {
   G.goons = G.goons.filter(gn => !gn.dead || gn.dead < 0.4);
   for (const s of G.shots) {
     s.x += s.vx * sdt; s.y += s.vy * sdt; s.life -= sdt; s.spin += sdt * 14;
-    for (const b of G.balls) if (!b.ramp && Math.hypot(b.x - s.x, b.y - s.y) < BR + 0.4) { b.vx += s.vx * 0.9; b.vy += s.vy * 0.9; s.life = 0; b.hurt = 0.4; Snd.bonk(); popText(b.x, b.y - 1, 'BONK!', '#ff9a6a'); burst(s.x, s.y, 8, '#ccc', 6, 0.1, 0.3); }
+    for (const b of G.balls) if (!b.ramp && !b.layer && Math.hypot(b.x - s.x, b.y - s.y) < BR + 0.4) { b.vx += s.vx * 0.9; b.vy += s.vy * 0.9; s.life = 0; b.hurt = 0.4; Snd.bonk(); popText(b.x, b.y - 1, 'BONK!', '#ff9a6a'); burst(s.x, s.y, 8, '#ccc', 6, 0.1, 0.3); }
   }
   G.shots = G.shots.filter(s => s.life > 0);
   for (const bm of G.bombs) { bm.t += sdt; if (bm.t >= bm.dur) { bm.done = true; landBomb(bm); } }
@@ -1011,7 +1110,7 @@ function update(dt) {
       bm.cur = a;
       if (Math.random() < dt * 10) Snd.spark();
       for (const b of G.balls) {
-        if (b.x > FW || b.ramp) continue;
+        if (b.x > FW || b.ramp || b.layer) continue;
         const px = b.x - ox, py = b.y - oy, along = px * dx + py * dy, perp = Math.abs(px * dy - py * dx);
         if (along > 0 && perp < 0.75 && (b.zapCd || 0) <= G.time) { b.zapCd = G.time + 0.5; b.vx += dx * 14; b.vy += dy * 14; b.hurt = 0.4; Snd.zap(); shake(0.5); popText(b.x, b.y - 1, 'GLARED!', '#ff3a28', true); burst(b.x, b.y, 14, '#ff6a4a', 8, 0.12, 0.4); }
       }
@@ -1067,33 +1166,198 @@ function paintTable() {
   shape(); x.strokeStyle = '#d4a63a'; x.lineWidth = 0.22; x.stroke();
   return c;
 }
-// the two wire ramps, painted once and laid over the playfield
+// the ramps, painted once and laid over the playfield: chrome robot-skeleton rails.
+// Each ramp is two thick chrome tubes held apart by spine-like vertebra plates, with hydraulic struts
+// down to the playfield, a dark mesh deck, and a steel robot-jaw entrance with glowing red eyes.
 function paintRamps() {
-  const ppu = 44, c = document.createElement('canvas');
+  const ppu = 60, c = document.createElement('canvas');
   c.width = W * ppu; c.height = H * ppu;
   const x = c.getContext('2d');
   x.scale(ppu, ppu); x.lineJoin = 'round'; x.lineCap = 'round';
+  const RW = 0.7; // rail offset from the centre line
   for (const rp of RAMPS) {
     const P = rp.pts;
-    const off = (d) => P.map(([px, py], i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [px - dy / l * d, py + dx / l * d]; });
+    const off = (d, dy = 0) => P.map(([px, py], i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; const ddx = b[0] - a[0], ddy = b[1] - a[1], l = Math.hypot(ddx, ddy) || 1; return [px - ddy / l * d, py + ddx / l * d + dy]; });
     const line = (pts) => { x.beginPath(); pts.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); };
-    line(P); x.strokeStyle = 'rgba(20,12,8,0.18)'; x.lineWidth = 1.45; x.stroke();
-    for (const d of [-0.68, 0.68]) {
-      const o = off(d);
-      line(o); x.strokeStyle = '#0a0606'; x.lineWidth = 0.2; x.stroke();
-      line(o); x.strokeStyle = rp.col; x.lineWidth = 0.12; x.stroke();
-      line(o); x.strokeStyle = 'rgba(255,255,255,0.45)'; x.lineWidth = 0.04; x.stroke();
+    const tube = (pts, w) => { // a chrome tube: dark core, steel body, bright specular streak toward the light (top-left)
+      line(pts); x.strokeStyle = '#050608'; x.lineWidth = w + 0.08; x.stroke();
+      line(pts); x.strokeStyle = '#3a4048'; x.lineWidth = w; x.stroke();
+      line(pts); x.strokeStyle = '#8a929c'; x.lineWidth = w * 0.72; x.stroke();
+      line(pts); x.strokeStyle = '#c8d0d8'; x.lineWidth = w * 0.4; x.stroke();
+      line(pts.map(([px, py]) => [px - w * 0.14, py - w * 0.14])); x.strokeStyle = 'rgba(255,255,255,0.9)'; x.lineWidth = w * 0.14; x.stroke();
+    };
+    // 1. cast shadow on the playfield
+    line(off(0, 0)); x.save(); x.translate(0.45, 0.6); x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = RW * 2 + 0.5; x.stroke(); x.restore();
+    // 2. hydraulic struts down to the playfield (drawn before the deck so the deck sits on top)
+    for (let sv = 2.2; sv < rp.len - 1.5; sv += 3.6) {
+      const q = rampAt(rp, sv);
+      for (const sd of [-1, 1]) {
+        const rx = q.x - q.ty * RW * sd, ry = q.y + q.tx * RW * sd, bx = rx + 0.45, by = ry + 0.6;
+        x.fillStyle = 'rgba(0,0,0,0.45)'; x.beginPath(); x.ellipse(bx, by, 0.2, 0.13, 0, 0, TAU); x.fill();
+        const g = x.createLinearGradient(rx - 0.1, ry, rx + 0.1, ry); g.addColorStop(0, '#2a2e34'); g.addColorStop(0.5, '#d8dee4'); g.addColorStop(1, '#3a3e44');
+        x.strokeStyle = '#050608'; x.lineWidth = 0.2; x.beginPath(); x.moveTo(rx, ry); x.lineTo(bx, by); x.stroke();
+        x.strokeStyle = g; x.lineWidth = 0.13; x.stroke();
+        x.strokeStyle = '#b07020'; x.lineWidth = 0.06; x.beginPath(); x.moveTo(rx + (bx - rx) * 0.55, ry + (by - ry) * 0.55); x.lineTo(bx, by); x.stroke(); // piston rod
+      }
     }
-    // cross ties
-    x.strokeStyle = rp.dark + '99'; x.lineWidth = 0.06;
-    for (let s = 0.9; s < rp.len - 0.3; s += 1.8) { const q = rampAt(rp, s); x.beginPath(); x.moveTo(q.x - q.ty * 0.68, q.y + q.tx * 0.68); x.lineTo(q.x + q.ty * 0.68, q.y - q.tx * 0.68); x.stroke(); }
-    // entry flap with the ramp's name
-    const m = rp.mouth;
-    x.fillStyle = rp.dark; x.fillRect(m.x0 + 0.1, 15.4, m.x1 - m.x0 - 0.2, 0.6);
-    x.save(); x.translate((m.x0 + m.x1) / 2, 15.72); x.font = '900 0.36px Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = rp.col;
-    x.fillText(rp.side < 0 ? 'SLIME' : 'ROLEZ', 0, 0); x.restore();
+    // 3. the deck: dark mesh between the rails
+    line(P); x.strokeStyle = 'rgba(12,14,18,0.55)'; x.lineWidth = RW * 2; x.stroke();
+    x.save(); line(P); x.lineWidth = RW * 2; x.strokeStyle = 'rgba(0,0,0,0)'; x.stroke();
+    x.strokeStyle = 'rgba(120,130,140,0.18)'; x.lineWidth = 0.025;
+    for (let sv = 0.2; sv < rp.len; sv += 0.22) { const q = rampAt(rp, sv); x.beginPath(); x.moveTo(q.x - q.ty * RW, q.y + q.tx * RW); x.lineTo(q.x + q.ty * RW, q.y - q.tx * RW); x.stroke(); }
+    x.restore();
+    // 4. vertebra plates: a ribbed steel bar across the rails with a central spine node, like a robot backbone
+    for (let sv = 0.9; sv < rp.len - 0.4; sv += 0.75) {
+      const q = rampAt(rp, sv), nx = -q.ty, ny = q.tx;
+      x.save(); x.translate(q.x, q.y); x.rotate(Math.atan2(ny, nx));
+      const g = x.createLinearGradient(0, -0.12, 0, 0.12); g.addColorStop(0, '#e8eef4'); g.addColorStop(0.5, '#7a828c'); g.addColorStop(1, '#2a2e34');
+      x.fillStyle = '#050608'; x.beginPath(); x.roundRect(-RW - 0.08, -0.13, RW * 2 + 0.16, 0.26, 0.08); x.fill();
+      x.fillStyle = g; x.beginPath(); x.roundRect(-RW - 0.04, -0.09, RW * 2 + 0.08, 0.18, 0.06); x.fill();
+      x.fillStyle = '#050608'; x.beginPath(); x.ellipse(0, 0, 0.2, 0.16, 0, 0, TAU); x.fill();
+      const n = x.createRadialGradient(-0.05, -0.05, 0.01, 0, 0, 0.17); n.addColorStop(0, '#ffffff'); n.addColorStop(0.5, '#9aa2ac'); n.addColorStop(1, '#30343a');
+      x.fillStyle = n; x.beginPath(); x.ellipse(0, 0, 0.16, 0.12, 0, 0, TAU); x.fill();
+      x.fillStyle = '#1a1c20'; for (const bx of [-RW * 0.62, RW * 0.62]) { x.beginPath(); x.arc(bx, 0, 0.035, 0, TAU); x.fill(); } // bolts
+      x.restore();
+    }
+    // 5. the chrome rails themselves, with a thin accent line in the ramp's colour along the inside edge
+    for (const d of [-RW, RW]) tube(off(d), 0.24);
+    for (const d of [-RW + 0.16, RW - 0.16]) { line(off(d)); x.strokeStyle = rp.col + '66'; x.lineWidth = 0.03; x.stroke(); }
+    // 6. robot-jaw entrance: a steel brow with two red eyes, and teeth over the mouth
+    const m = rp.mouth, cxm = (m.x0 + m.x1) / 2, wm = m.x1 - m.x0;
+    x.save(); x.translate(cxm, 15.55);
+    const brow = x.createLinearGradient(0, -0.45, 0, 0.45); brow.addColorStop(0, '#f0f4f8'); brow.addColorStop(0.45, '#8a929c'); brow.addColorStop(1, '#22262c');
+    x.fillStyle = '#050608'; x.beginPath(); x.moveTo(-wm / 2 - 0.25, 0.35); x.lineTo(-wm / 2 - 0.1, -0.45); x.lineTo(wm / 2 + 0.1, -0.45); x.lineTo(wm / 2 + 0.25, 0.35); x.closePath(); x.fill();
+    x.fillStyle = brow; x.beginPath(); x.moveTo(-wm / 2 - 0.17, 0.29); x.lineTo(-wm / 2 - 0.04, -0.38); x.lineTo(wm / 2 + 0.04, -0.38); x.lineTo(wm / 2 + 0.17, 0.29); x.closePath(); x.fill();
+    for (const ex of [-0.42, 0.42]) { // eye sockets (the glow is animated in render)
+      x.fillStyle = '#050608'; x.beginPath(); x.ellipse(ex, -0.08, 0.2, 0.13, 0, 0, TAU); x.fill();
+      x.fillStyle = '#5a0a06'; x.beginPath(); x.ellipse(ex, -0.08, 0.13, 0.08, 0, 0, TAU); x.fill();
+    }
+    x.fillStyle = '#d8dee4'; x.strokeStyle = '#050608'; x.lineWidth = 0.03;
+    for (let i = 0; i < 5; i++) { const tx = -wm / 2 + 0.25 + i * (wm - 0.5) / 4; x.beginPath(); x.rect(tx - 0.09, 0.2, 0.18, 0.2); x.fill(); x.stroke(); }
+    x.font = '900 0.26px Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = rp.col;
+    x.fillText(rp.label || (rp.side < 0 ? 'SLIME' : 'ROLEZ'), 0, -0.33 + 0.12);
+    x.restore();
   }
   return c;
+}
+// the floating arena deck, painted once: hover shadow, light beams, stone sides, tiled top, raised rims, pads
+function paintDeck() {
+  const ppu = 60, c = document.createElement('canvas');
+  c.width = W * ppu; c.height = H * ppu;
+  const x = c.getContext('2d');
+  x.scale(ppu, ppu); x.lineJoin = 'round'; x.lineCap = 'round';
+  const poly = (P, dx = 0, dy = 0) => { P.forEach(([px, py], i) => i ? x.lineTo(px + dx, py + dy) : x.moveTo(px + dx, py + dy)); x.closePath(); };
+  const deck = (dx = 0, dy = 0) => { x.beginPath(); poly(DECK_OUT, dx, dy); poly(DECK_VOID, dx, dy); };
+  // 1. shadow far below: it hovers
+  x.save(); x.filter = 'blur(6px)'; x.fillStyle = 'rgba(0,0,0,0.5)'; deck(0.7, 1.1); x.fill('evenodd'); x.restore();
+  // 2. support light beams fanning down to the playfield
+  for (const [bx, by] of [[2.0, 8.4], [7.0, 8.4], [4.8, 9.6], [1.8, 5.2], [7.2, 3.6]]) {
+    const g = x.createLinearGradient(bx, by, bx + 0.5, by + 1.6); g.addColorStop(0, 'rgba(110,240,255,0.55)'); g.addColorStop(1, 'rgba(110,240,255,0)');
+    x.fillStyle = g; x.beginPath(); x.moveTo(bx - 0.25, by); x.lineTo(bx + 0.25, by); x.lineTo(bx + 0.95, by + 1.7); x.lineTo(bx - 0.05, by + 1.7); x.closePath(); x.fill();
+  }
+  // 3. the slab's thickness: dark stone sides
+  for (let k = 6; k >= 1; k--) { x.fillStyle = k === 6 ? '#0c0a0e' : `rgb(${40 + k * 4},${36 + k * 4},${44 + k * 4})`; deck(0, k * 0.07); x.fill('evenodd'); }
+  // cyan glow strip under the lip
+  x.strokeStyle = 'rgba(110,240,255,0.6)'; x.lineWidth = 0.05; x.beginPath(); poly(DECK_OUT, 0, 0.36); x.stroke();
+  // 4. the top surface: worn stone tiles
+  x.save(); deck(); x.clip('evenodd');
+  const g = x.createLinearGradient(1.3, 2.6, 7.6, 9.8); g.addColorStop(0, '#8a8a92'); g.addColorStop(0.5, '#6a6874'); g.addColorStop(1, '#4a4652');
+  x.fillStyle = g; x.fillRect(0, 0, 10, 12);
+  x.strokeStyle = 'rgba(20,18,24,0.45)'; x.lineWidth = 0.035;
+  for (let gx = 1.3; gx < 8; gx += 0.75) { x.beginPath(); x.moveTo(gx, 2); x.lineTo(gx, 10); x.stroke(); }
+  for (let gy = 2.6, r = 0; gy < 10; gy += 0.75, r++) { x.beginPath(); x.moveTo(1, gy); x.lineTo(8, gy); x.stroke(); }
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 70; i++) { x.fillStyle = rnd() < 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.12)'; x.fillRect(1.3 + rnd() * 6.3, 2.6 + rnd() * 7, 0.75, 0.75); }
+  // a glowing circuit groove running round the U
+  x.strokeStyle = 'rgba(110,240,255,0.35)'; x.lineWidth = 0.06;
+  x.beginPath(); x.moveTo(2.25, 4.6); x.lineTo(2.25, 7.9); x.lineTo(4.4, 8.6); x.lineTo(6.6, 7.9); x.lineTo(6.6, 3.2); x.stroke();
+  // rim of the open middle: a dark bevel so the hole reads as a drop
+  x.restore();
+  // the hole: a dark drop with the slab's inner wall showing on the far edges
+  { const vg = x.createLinearGradient(3.2, 3, 5.6, 6.6); vg.addColorStop(0, 'rgba(0,0,0,0.55)'); vg.addColorStop(1, 'rgba(0,10,20,0.25)'); x.fillStyle = vg; x.beginPath(); poly(DECK_VOID); x.fill();
+    x.save(); x.beginPath(); poly(DECK_VOID); x.clip(); x.fillStyle = '#2c2a32'; x.beginPath(); poly(DECK_VOID); poly(DECK_VOID.map(([a, b]) => [a, b + 0.4]).reverse()); x.fill('evenodd'); x.restore(); }
+  x.strokeStyle = 'rgba(0,0,0,0.6)'; x.lineWidth = 0.12; x.beginPath(); poly(DECK_VOID); x.stroke();
+  x.strokeStyle = 'rgba(180,240,255,0.5)'; x.lineWidth = 0.03; x.beginPath(); poly(DECK_VOID, -0.05, -0.05); x.stroke();
+  // 5. pads: round daises
+  for (const [px, py] of PADS) {
+    x.fillStyle = '#16141a'; x.beginPath(); x.ellipse(px, py + 0.06, 0.55, 0.5, 0, 0, TAU); x.fill();
+    const pg = x.createRadialGradient(px - 0.15, py - 0.15, 0.05, px, py, 0.5); pg.addColorStop(0, '#b8b6c0'); pg.addColorStop(1, '#3a3842');
+    x.fillStyle = pg; x.beginPath(); x.arc(px, py, 0.46, 0, TAU); x.fill();
+    x.strokeStyle = '#1a3a44'; x.lineWidth = 0.06; x.beginPath(); x.arc(px, py, 0.3, 0, TAU); x.stroke();
+    x.beginPath(); for (let k = 0; k < 3; k++) { const a = k / 3 * TAU - Math.PI / 2; x.lineTo(px + Math.cos(a) * 0.18, py + Math.sin(a) * 0.18); } x.closePath(); x.fillStyle = '#1a3a44'; x.fill();
+  }
+  // 6. raised rims (outer walls) and low inner rails
+  for (const w of UP_WALLS) {
+    const seg = (wd, col, dx = 0, dy = 0) => { x.strokeStyle = col; x.lineWidth = wd; x.beginPath(); x.moveTo(w.ax + dx, w.ay + dy); x.lineTo(w.bx + dx, w.by + dy); x.stroke(); };
+    const wd = w.inner ? 0.24 : 0.36;
+    seg(wd + 0.1, '#0a080c', 0.04, 0.12);
+    seg(wd, w.inner ? '#5a5866' : '#7a7884', 0, 0.06);
+    seg(wd * 0.75, w.inner ? '#8a8896' : '#a8a6b2');
+    seg(wd * 0.25, 'rgba(255,255,255,0.7)', -0.04, -0.05);
+    if (!w.inner) seg(0.04, 'rgba(110,240,255,0.8)', 0, 0.12);
+  }
+  // 7. a little brass plate for the name
+  x.save(); x.translate(2.55, 7.95); x.rotate(0.39);
+  x.font = '900 0.26px Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillStyle = '#05080a'; x.fillText('SKY ARENA', 0.03, 0.03); x.fillStyle = '#6af0ff'; x.fillText('SKY ARENA', 0, 0);
+  x.restore();
+  return c;
+}
+// live parts of the arena: ghost of any ball underneath, lit pads, the little flipper, the hover platform
+function drawSkyArena() {
+  ctx.drawImage(DECK_LAYER, 0, 0, W, H);
+  for (const b of G.balls) if (!b.layer && b.y < 10.5 && inPoly(b.x, b.y, DECK_OUT) && !inPoly(b.x, b.y, DECK_VOID)) {
+    ctx.strokeStyle = 'rgba(255,220,140,0.55)'; ctx.lineWidth = 0.07; ctx.setLineDash([0.15, 0.12]);
+    ctx.beginPath(); ctx.arc(b.x, b.y, BR, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  }
+  for (let i = 0; i < PADS.length; i++) {
+    const [px, py] = PADS[i], on = G.pads[i], k = on ? 0.75 + Math.sin(G.time * 10 + i) * 0.25 : 0.18 + Math.sin(G.time * 3 + i * 2) * 0.08;
+    const gl = ctx.createRadialGradient(px, py, 0.05, px, py, on ? 1.0 : 0.5); gl.addColorStop(0, `rgba(140,250,255,${k})`); gl.addColorStop(1, 'rgba(110,240,255,0)');
+    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(px, py, on ? 1.0 : 0.5, 0, TAU); ctx.fill();
+    if (on) { ctx.fillStyle = '#e8ffff'; ctx.beginPath(); ctx.arc(px, py, 0.12, 0, TAU); ctx.fill(); }
+  }
+  // mini flipper: chrome blade on a cyan pivot
+  const f = UPF, dx = -Math.cos(f.ang), dy = Math.sin(f.ang), L = f.len;
+  ctx.save(); ctx.translate(f.px, f.py); ctx.rotate(Math.atan2(dy, dx));
+  ctx.fillStyle = '#050608'; ctx.beginPath(); ctx.moveTo(0, -UPF_R0 - 0.05); ctx.lineTo(L, -UPF_R1 - 0.05); ctx.arc(L, 0, UPF_R1 + 0.05, -Math.PI / 2, Math.PI / 2); ctx.lineTo(0, UPF_R0 + 0.05); ctx.arc(0, 0, UPF_R0 + 0.05, Math.PI / 2, -Math.PI / 2); ctx.fill();
+  const fg = ctx.createLinearGradient(0, -UPF_R0, 0, UPF_R0); fg.addColorStop(0, '#f4f8fc'); fg.addColorStop(0.5, '#8a929c'); fg.addColorStop(1, '#2a2e34');
+  ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(0, -UPF_R0); ctx.lineTo(L, -UPF_R1); ctx.arc(L, 0, UPF_R1, -Math.PI / 2, Math.PI / 2); ctx.lineTo(0, UPF_R0); ctx.arc(0, 0, UPF_R0, Math.PI / 2, -Math.PI / 2); ctx.fill();
+  ctx.fillStyle = f.on ? '#c8ffff' : '#3ac8e0'; ctx.beginPath(); ctx.arc(0, 0, 0.1, 0, TAU); ctx.fill();
+  ctx.restore();
+  // hover platform: floats over the open middle on light beams; flashes when it fires
+  const hx = HOVER.x, hy = HOVER.y + Math.sin(G.time * 1.6) * 0.12, fire = G.hoverFire || 0, lit = G.pads.filter(Boolean).length;
+  for (let k = -1; k <= 1; k++) {
+    const bg = ctx.createLinearGradient(hx, hy, hx, hy + 2.6); bg.addColorStop(0, `rgba(110,240,255,${0.35 + fire * 0.4})`); bg.addColorStop(1, 'rgba(110,240,255,0)');
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(hx + k * 0.5 - 0.12, hy + 0.2); ctx.lineTo(hx + k * 0.5 + 0.12, hy + 0.2); ctx.lineTo(hx + k * 0.9 + 0.3, hy + 2.6); ctx.lineTo(hx + k * 0.9 - 0.3, hy + 2.6); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(hx + 0.3, hy + 0.5, 1.1, 0.35, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#2a2832'; ctx.beginPath(); ctx.ellipse(hx, hy + 0.14, 1.05, 0.4, 0, 0, TAU); ctx.fill();
+  const tg = ctx.createLinearGradient(hx, hy - 0.4, hx, hy + 0.3); tg.addColorStop(0, '#b0aebc'); tg.addColorStop(1, '#55525e');
+  ctx.fillStyle = tg; ctx.beginPath(); ctx.ellipse(hx, hy, 1.0, 0.36, 0, 0, TAU); ctx.fill();
+  for (let i = 0; i < 3; i++) { ctx.fillStyle = i < lit || fire > 0 ? '#9af6ff' : '#1a3a44'; ctx.beginPath(); ctx.arc(hx - 0.45 + i * 0.45, hy, 0.1, 0, TAU); ctx.fill(); }
+  if (fire > 0) { const gl = ctx.createRadialGradient(hx, hy, 0.1, hx, hy, 2.2); gl.addColorStop(0, `rgba(160,250,255,${fire * 0.6})`); gl.addColorStop(1, 'rgba(110,240,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(hx, hy, 2.2, 0, TAU); ctx.fill(); }
+}
+// animated bits on the ramps: red eyes that flare, and running lights that chase along the rails
+function drawRampLights() {
+  for (const rp of RAMPS) {
+    const m = rp.mouth, cxm = (m.x0 + m.x1) / 2, hot = G.balls.some(b => b.ramp && b.ramp.r === rp);
+    const pulse = 0.55 + Math.sin(G.time * 4 + rp.side) * 0.25 + (hot ? 0.4 : 0);
+    for (const ex of [-0.42, 0.42]) {
+      const gx = cxm + ex, gy = 15.47;
+      const gl = ctx.createRadialGradient(gx, gy, 0.02, gx, gy, 0.45); gl.addColorStop(0, `rgba(255,60,30,${Math.min(1, pulse)})`); gl.addColorStop(1, 'rgba(255,0,0,0)');
+      ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(gx, gy, 0.45, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffd0c0'; ctx.beginPath(); ctx.ellipse(gx, gy, 0.06, 0.04, 0, 0, TAU); ctx.fill();
+    }
+    const n = 4, sp = hot ? 22 : 6;
+    for (let k = 0; k < n; k++) {
+      const sv = (G.time * sp + k * rp.len / n) % rp.len, q = rampAt(rp, sv);
+      for (const sd of [-1, 1]) {
+        const lx = q.x - q.ty * 0.7 * sd, ly = q.y + q.tx * 0.7 * sd;
+        const gl = ctx.createRadialGradient(lx, ly, 0.01, lx, ly, 0.3); gl.addColorStop(0, hot ? 'rgba(255,240,200,0.95)' : 'rgba(255,50,30,0.8)'); gl.addColorStop(1, 'rgba(255,0,0,0)');
+        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(lx, ly, 0.3, 0, TAU); ctx.fill();
+      }
+    }
+  }
 }
 function drawSpr(c, x, y, face = 1, scale = 1, alpha = 1, flash = 0) {
   if (!c) return;
@@ -1164,12 +1428,12 @@ function bolt(x0, y0, x1, y1, col, w = 0.08) {
 }
 
 function drawBall(b) {
-  const lift = b.ramp ? 1.14 : 1;
+  const lift = b.ramp ? 1.14 : b.layer ? 1.07 : 1;
   if (b.trail.length > 2) {
     ctx.strokeStyle = b.volt > 0 ? 'rgba(160,220,255,0.35)' : b.fart > 0 ? 'rgba(154,255,74,0.3)' : 'rgba(255,200,120,0.12)';
     ctx.lineWidth = BR * 1.4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(b.trail[0][0], b.trail[0][1]); for (const [x, y] of b.trail) ctx.lineTo(x, y); ctx.stroke();
   }
-  if (b.ramp) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(b.x + 0.35, b.y + 0.45, BR, BR * 0.8, 0, 0, TAU); ctx.fill(); }
+  if (b.ramp || b.layer) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(b.x + 0.35, b.y + 0.45, BR, BR * 0.8, 0, 0, TAU); ctx.fill(); }
   if (b.volt > 0) { const gl = ctx.createRadialGradient(b.x, b.y, 0.2, b.x, b.y, 1.8); gl.addColorStop(0, 'rgba(160,220,255,0.7)'); gl.addColorStop(1, 'rgba(160,220,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(b.x, b.y, 1.8, 0, TAU); ctx.fill(); }
   const art = BALL_ART[b.hurt > 0 ? 1 : 0], size = art.span * BR / 0.28 * lift;
   ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.drawImage(art, -size / 2, -size / 2, size, size); ctx.restore();
@@ -1361,9 +1625,13 @@ function render() {
     if (f.on && !G.tilted && Math.random() < 0.5) G.parts.length < 480 && G.parts.push({ x: f.px + rand(-0.4, 0.4), y: f.py + rand(-0.4, 0.4), vx: rand(-4, 4), vy: rand(-5, 1), life: 0.25, max: 0.25, col: '#ffb04a', size: 0.08, type: 'spark' });
   }
   // balls on the playfield, then the ramps, then balls riding the ramps
-  for (const b of G.balls) if (!b.ramp) drawBall(b);
+  // the floating arena sits highest of all, so the ramps pass underneath it
+  for (const b of G.balls) if (!b.ramp && !b.layer) drawBall(b);
   ctx.drawImage(RAMP_LAYER, 0, 0, W, H);
+  drawRampLights();
   for (const b of G.balls) if (b.ramp) drawBall(b);
+  drawSkyArena();
+  for (const b of G.balls) if (b.layer && !b.ramp) drawBall(b);
   // particles
   for (const p of G.parts) {
     const a = Math.max(0, p.life / p.max);
@@ -1452,7 +1720,7 @@ function drawHud(cw, ch) {
     ctx.fillText('NEXT BOSS IN ' + Math.ceil(G.intermission), cw / 2, top + 4);
   }
   // banners
-  ctx.textBaseline = 'middle';
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
   G.msgs.forEach((m, i) => {
     const k = m.t / m.dur, a = k < 0.1 ? k / 0.1 : k > 0.8 ? (1 - k) / 0.2 : 1;
     const pop = k < 0.1 ? 1.6 - k * 6 : 1;
@@ -1542,10 +1810,10 @@ function wireMenus() {
 function boot() {
   ART = buildSprites(KINDS); PROPS = buildProps(); BALL_ART = buildBall();
   DIALS = { green: watchDial(DIAL_PAL.green), gold: watchDial(DIAL_PAL.gold) };
-  TABLE = paintTable(); RAMP_LAYER = paintRamps();
+  TABLE = paintTable(); RAMP_LAYER = paintRamps(); DECK_LAYER = paintDeck();
   resize(); applySettings(); wireMenus(); refreshBest();
   $('loading').style.display = 'none';
-  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp };
+  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp, lightPad, UPF };
   window.__ready = true;
   requestAnimationFrame(frame);
 }
