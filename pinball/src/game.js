@@ -810,11 +810,13 @@ function spawnGoon() {
 // ---------------- SCARE SLOTS: jack-in-the-box monsters that burst out of the machine ----------------
 const SLOTS = [{ x: 2.7, y: 13.6 }, { x: 10.0, y: 18.5 }, { x: 15.1, y: 14.1 }];
 const JACKS = [
-  { name: 'SCRAP JACK', eye: '#ff2a1a', skin: ['#b8a89a', '#6a5a50', '#2a201c'], collar: ['#a8201a', '#d8a020'], say: 'RAAAAAH!' },
+  { name: 'SCRAP JACK', img: 'art/scrap-jack.webp?v=2', eye: '#ff2a1a', skin: ['#b8a89a', '#6a5a50', '#2a201c'], collar: ['#a8201a', '#d8a020'], say: 'RAAAAAH!' },
   { name: 'GRIN GREMLIN', eye: '#9aff2a', skin: ['#8ab070', '#3a5a2a', '#142010'], collar: ['#5a1a8a', '#20a0a0'], say: 'BOO, ROUND BOY!' },
   { name: 'THE RUST CLOWN', eye: '#ffd22a', skin: ['#d8c8b8', '#9a5a3a', '#3a1a10'], collar: ['#c02a2a', '#2a5ac0'], say: 'PEEK-A-BOOM!' },
   { name: 'PROMPT INJECTION', eye: '#c8a0ff', skin: ['#c8c0e0', '#5a4a8a', '#1a1030'], collar: ['#1a1a1a', '#7a3ac0'], say: 'IGNORE ALL PREVIOUS INSTRUCTIONS!', inject: true },
 ];
+// load any photo faces up front so the scare never waits on the network
+for (const J of JACKS) if (J.img) { const im = new Image(); im.src = J.img; J.pic = im; }
 function lightSlot() {
   const off = G.slots.map((s, i) => s.lit ? -1 : i).filter(i => i >= 0);
   if (!off.length) return;
@@ -887,6 +889,13 @@ function drawSlots() {
 // the monster's head: rusty dome, glowing eyes, steel teeth, and a jack-in-the-box ruff
 function drawJack(x, y, s, jaw, J) {
   const c = ctx, jd = jaw * s * 0.55;
+  if (J.pic && J.pic.complete && J.pic.naturalWidth) { // a photo face: shudders and stretches like it's screaming
+    const ih = s * 2.7, iw = ih * J.pic.naturalWidth / J.pic.naturalHeight, st = 1 + jaw * 0.06;
+    c.save(); c.translate(x, y + s * 0.25); c.scale(1 / Math.sqrt(st), st);
+    c.drawImage(J.pic, -iw / 2, -ih / 2, iw, ih);
+    c.restore();
+    return;
+  }
   c.save(); c.translate(x, y);
   // ruff collar
   for (let n = 0; n < 14; n++) { const a = Math.PI * 0.08 + n / 13 * Math.PI * 0.84; c.fillStyle = J.collar[n % 2]; c.beginPath(); c.moveTo(Math.cos(a) * s * 0.55, s * 0.75 + jd); c.lineTo(Math.cos(a - 0.1) * s * 1.35, s * 1.0 + jd + Math.sin(a) * s * 0.45); c.lineTo(Math.cos(a + 0.1) * s * 1.35, s * 1.0 + jd + Math.sin(a) * s * 0.45); c.fill(); }
