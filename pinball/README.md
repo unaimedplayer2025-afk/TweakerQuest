@@ -8,10 +8,12 @@ Play: https://unaimedplayer2025-afk.github.io/TweakerQuest/pinball/
 - **Phone**: tap the left or right half of the screen to flip, hold and release to launch, swipe up/left/right to shove
 
 ## The table
+- You play **one ball**. Multiball (ROLEZ TIME WARP) takes 3 separate shots into the ROLEZ bumpers.
+- The board is **electrified**: current runs round the rails and arcs jump between the posts, slings, bumpers and Garf, and onto Rowblex when he rolls close.
 - **Two wire ramps** that cross over the top. Too soft and the ball rolls back. Each one lights a JACKPOT lamp; 3 lamps = SUPER JACKPOT on the next boss hit.
 - **Two orbits** along the side walls loop the ball over the top. 3 orbits = OVERVOLT (electric ball, triple boss damage).
 - **ROLEZ pop bumpers** (top right): light all 3 for Time Warp slow-mo multiball. Hit the blinking one straight off the plunger for a skill shot.
-- **Garf** lies on his belly in the middle of the compass wheel and spins on his axle: fart boost on every hit, mega fart every 6th. The slime ramp charges his next fart.
+- **Garf** lies belly-down in the middle of the compass wheel (drawn from above), glaring up at the boss; hits and tantrums spin him round on his axle: fart boost on every hit, mega fart every 6th. The slime ramp charges his next fart.
 - **Scare slots**: three hatches in the playfield light up and rattle every so often. Roll Rowblex over a lit one and a jack-in-the-box monster (SCRAP JACK, GRIN GREMLIN or THE RUST CLOWN) springs out of the machine, lunges at the screen screaming, then bites the ball and spits junk onto the table. Surviving pays 25,000.
 - **Garf's snack attack**: snacks land on the table and Garf stops spinning to vacuum them in (pulling Rowblex along). Knock the snack away to steal it, or roll into his open mouth: he eats Rowblex, chews, and spits him at the boss.
 - **SKY ramp** (middle-left mouth) climbs past the boss and drops Rowblex onto the **SKY ARENA**, a floating U-shaped mini playfield up top with its own little flipper (either flipper button works it). Light its 3 pads for the SKY ARENA JACKPOT: the hover platform blasts the boss for 5 damage and flings you back down. Fall through the open middle or past the flipper and you drop back to the main table.

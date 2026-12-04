@@ -160,7 +160,7 @@ const FLIP_UP = 23, FLIP_DOWN = 19;  // rad/s
 function flipDir(f) { return f.side < 0 ? [Math.cos(f.ang), Math.sin(f.ang)] : [-Math.cos(f.ang), Math.sin(f.ang)]; }
 
 // ---------------- state ----------------
-let ART, PROPS, BALL_ART, DIALS, TABLE, RAMP_LAYER, DECK_LAYER;
+let ART, PROPS, BALL_ART, DIALS, TABLE, RAMP_LAYER, DECK_LAYER, GARF_TOP;
 const ART_IMG = new Image(); ART_IMG.src = 'art/table.jpg?v=1';
 const G = {
   mode: 'title', time: 0, score: 0, ballsLeft: 3, balls: [], ts: 1, tsTarget: 1, freeze: 0, punch: 0,
@@ -514,12 +514,13 @@ function hitBumper(p, b) {
     G.skillLive = false;
     if (G.bumpers.indexOf(p) === G.skillPop) { addScore(25000, p.x, p.y - 2.4, '#7dff6a'); banner('SKILL SHOT!', '#7dff6a', 'Right in the ROLEZ', 1.8); Snd.oneUp(); shake(0.4); }
   }
-  if (!p.lit) {
-    p.lit = true;
-    const n = G.bumpers.filter(q => q.lit).length;
-    if (n === 3 && G.warpT > 0) { for (const q of G.bumpers) q.lit = false; addScore(5000, p.x, p.y - 2.2, '#7ad0ff'); }
-    else if (n === 3) timeWarp(); else popText(p.x, p.y - 2.2, 'ROLEZ ' + n + '/3', '#ffd24a', true);
-  }
+  // multiball takes 3 separate shots into the bumpers: rattling around in there only counts once
+  if (G.warpT <= 0 && G.balls.length === 1 && G.time - (G.rolezLast || -9) > 2.0) {
+    G.rolezLast = G.time;
+    const n = G.bumpers.filter(q => q.lit).length + 1;
+    G.bumpers[n - 1].lit = true;
+    if (n === 3) timeWarp(); else popText(p.x, p.y - 2.2, 'MULTIBALL ' + n + '/3', '#ffd24a', true);
+  } else if (!G.rolezLast || G.time - G.rolezLast > 2.0) G.rolezLast = G.time;
 }
 function timeWarp() {
   G.warpT = 6.5; G.tsTarget = 0.42;
@@ -630,7 +631,7 @@ function hitGarf(b) {
   // he lets one rip out the back: the ball rides the gust
   const dirx = b.x < g.x ? -1 : 1, dbl = g.charge;
   b.vx += dirx * 8; b.vy -= dbl ? 22 : 12; b.fart = dbl ? 2 : 1.3;
-  g.spin = Math.min(9, g.spin + 3);
+  g.spin = Math.min(9, Math.max(g.spin, 2) + 3);
   fartCloud(g.x + Math.cos(g.ang + Math.PI) * 1.4, g.y + Math.sin(g.ang + Math.PI) * 1.4, Math.cos(g.ang + Math.PI), dbl ? 22 : 12, dbl);
   Snd.fart(dbl);
   addScore(dbl ? 3000 : 750, g.x, g.y - 2, '#9aff4a'); hitChain();
@@ -890,6 +891,108 @@ function drawScare(cw, ch) {
   }
 }
 
+// ---------------- the electrified board ----------------
+// current crawls round the rails, and arcs jump between the posts, slings, bumpers and Garf's axle
+const ENODES = [[5.75, 26.25], [14.25, 26.25], [5.0, 20.7], [15.0, 20.7], [6.4, 24.5], [13.6, 24.5], [3.3, 15.4], [5.3, 15.4], [7.0, 15.4], [9.0, 15.4], [11.1, 15.4], [13.1, 15.4],
+  [ORBIT_L, 11.0], [ORBIT_R, 12.5], [12.9, 9.3], [15.0, 9.4], [13.9, 11.5], [CX, 21.9], [2.7, 13.6], [10.0, 18.5], [15.1, 14.1], [0.4, 20.3], [FW - 0.3, 21.9], [CX, 29.5]];
+function updateArcs(dt) {
+  G.arcs = (G.arcs || []).filter(a => (a.t -= dt) > 0);
+  const rate = G.mode === 'play' ? (G.warpT > 0 || G.balls.some(b => b.volt > 0) ? 9 : 4) : 2.5;
+  if (Math.random() < dt * rate && G.arcs.length < 8) {
+    const a = pick(ENODES), near = ENODES.filter(n => n !== a && Math.hypot(n[0] - a[0], n[1] - a[1]) < 6.5), b = near.length ? pick(near) : pick(ENODES);
+    G.arcs.push({ x0: a[0], y0: a[1], x1: b[0], y1: b[1], t: rand(0.08, 0.2), col: Math.random() < 0.8 ? '#7ad8ff' : '#c8a0ff' });
+    if (G.mode === 'play' && Math.random() < 0.35) Snd.noise(0.05, 0.025, 3200, 'highpass');
+  }
+  // the ball picks up stray current when it rolls close to a node
+  if (G.mode === 'play') for (const b of G.balls) {
+    if (b.ramp || b.layer || b.held || Math.random() > dt * 2.5) continue;
+    const n = ENODES.find(n => Math.hypot(n[0] - b.x, n[1] - b.y) < 2.4);
+    if (n) G.arcs.push({ x0: b.x, y0: b.y, x1: n[0], y1: n[1], t: 0.12, col: '#dff4ff' });
+  }
+}
+let EDGE_PATH = null;
+function drawElectric() {
+  if (!EDGE_PATH) { // the outline of the playfield: top arch, side walls and the inlane guides
+    EDGE_PATH = new Path2D();
+    for (const w of walls) if (w.draw && !w.gate && !w.sling && w.surf !== 'rubber') { EDGE_PATH.moveTo(w.ax, w.ay); EDGE_PATH.lineTo(w.bx, w.by); }
+  }
+  const pulse = 0.5 + Math.sin(G.time * 7) * 0.2 + Math.sin(G.time * 23) * 0.1;
+  ctx.save(); ctx.lineCap = 'round';
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.strokeStyle = `rgba(60,160,255,${0.22 * pulse})`; ctx.lineWidth = 0.55; ctx.stroke(EDGE_PATH);
+  ctx.strokeStyle = `rgba(140,220,255,${0.5 * pulse})`; ctx.lineWidth = 0.12; ctx.stroke(EDGE_PATH);
+  // packets of current running along the rails
+  ctx.setLineDash([0.5, 3.2]); ctx.lineDashOffset = -G.time * 9;
+  ctx.strokeStyle = 'rgba(230,250,255,0.85)'; ctx.lineWidth = 0.14; ctx.stroke(EDGE_PATH);
+  ctx.setLineDash([]);
+  // arcs: a wide glow, a blue core and a white-hot centre, re-jagged every frame
+  for (const a of G.arcs || []) {
+    const pts = [[a.x0, a.y0]], n = 8;
+    for (let i = 1; i < n; i++) { const k = i / n, j = Math.sin(k * Math.PI) * 0.55; pts.push([a.x0 + (a.x1 - a.x0) * k + rand(-j, j), a.y0 + (a.y1 - a.y0) * k + rand(-j, j)]); }
+    pts.push([a.x1, a.y1]);
+    const line = () => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); };
+    line(); ctx.strokeStyle = 'rgba(80,150,255,0.25)'; ctx.lineWidth = 0.45; ctx.stroke();
+    line(); ctx.strokeStyle = a.col; ctx.lineWidth = 0.12; ctx.stroke();
+    line(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 0.04; ctx.stroke();
+    for (const [x, y] of [[a.x0, a.y0], [a.x1, a.y1]]) { const g = ctx.createRadialGradient(x, y, 0.02, x, y, 0.6); g.addColorStop(0, 'rgba(200,240,255,0.8)'); g.addColorStop(1, 'rgba(80,160,255,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 0.6, 0, TAU); ctx.fill(); }
+  }
+  ctx.restore();
+}
+// Garf seen from above, lying on his belly, head pointing along +x. Painted once.
+function paintGarfTop() {
+  const ppu = 130, Wd = 4.8, Hd = 3.0, c = document.createElement('canvas');
+  c.width = Wd * ppu; c.height = Hd * ppu; c.ww = Wd; c.hh = Hd;
+  const x = c.getContext('2d'); x.scale(ppu, ppu); x.translate(Wd / 2, Hd / 2); x.lineJoin = 'round'; x.lineCap = 'round';
+  const O = '#0c0c08', fs = (fill, lw = 0.05) => { x.fillStyle = fill; x.fill(); x.strokeStyle = O; x.lineWidth = lw; x.stroke(); };
+  // slime puddle
+  x.fillStyle = 'rgba(93,255,58,0.16)'; x.beginPath(); x.ellipse(-0.1, 0, 1.75, 1.25, 0, 0, TAU); x.fill();
+  // hind flippers fanned out behind him
+  for (const sd of [-1, 1]) {
+    x.beginPath(); x.moveTo(-1.05, sd * 0.25); x.bezierCurveTo(-1.5, sd * 0.35, -1.85, sd * 0.75, -1.7, sd * 0.95); x.bezierCurveTo(-1.5, sd * 0.85, -1.3, sd * 0.6, -1.0, sd * 0.5); x.closePath(); fs('#3a3524');
+    x.strokeStyle = 'rgba(0,0,0,0.6)'; x.lineWidth = 0.025; for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(-1.1, sd * 0.38); x.lineTo(-1.6 + i * 0.08, sd * (0.6 + i * 0.13)); x.stroke(); }
+  }
+  // front flippers splayed out to the sides
+  for (const sd of [-1, 1]) {
+    x.beginPath(); x.moveTo(0.45, sd * 0.75); x.bezierCurveTo(0.35, sd * 1.25, 0.0, sd * 1.45, -0.25, sd * 1.4); x.bezierCurveTo(-0.15, sd * 1.15, 0.0, sd * 0.9, 0.05, sd * 0.78); x.closePath(); fs('#4a4430');
+    x.strokeStyle = 'rgba(0,0,0,0.55)'; x.lineWidth = 0.025; for (let i = 0; i < 3; i++) { x.beginPath(); x.moveTo(0.25, sd * 0.85); x.lineTo(0.0 - i * 0.1, sd * (1.2 + i * 0.06)); x.stroke(); }
+  }
+  // the big back
+  x.beginPath(); x.moveTo(0.6, -0.8); x.bezierCurveTo(-0.2, -1.05, -1.2, -0.8, -1.3, 0); x.bezierCurveTo(-1.2, 0.8, -0.2, 1.05, 0.6, 0.8); x.bezierCurveTo(0.9, 0.5, 0.9, -0.5, 0.6, -0.8); x.closePath();
+  const bg = x.createRadialGradient(-0.35, -0.3, 0.1, -0.15, 0, 1.25); bg.addColorStop(0, '#9a8c62'); bg.addColorStop(0.45, '#5e5438'); bg.addColorStop(0.9, '#2a2618'); bg.addColorStop(1, '#1f4416');
+  fs(bg, 0.06);
+  // fat rolls across the back
+  x.strokeStyle = 'rgba(10,10,6,0.55)'; x.lineWidth = 0.035;
+  // wrinkly neck folds and a soft sheen along the spine
+  for (const rx of [0.35, 0.48]) { x.beginPath(); x.arc(rx - 0.9, 0, 0.95, -0.55, 0.55); x.stroke(); }
+  { const sh = x.createLinearGradient(-1.1, -0.3, 0.5, -0.3); sh.addColorStop(0, 'rgba(255,240,200,0)'); sh.addColorStop(0.5, 'rgba(255,240,200,0.18)'); sh.addColorStop(1, 'rgba(255,240,200,0)'); x.fillStyle = sh; x.beginPath(); x.ellipse(-0.3, -0.25, 0.85, 0.22, 0, 0, TAU); x.fill(); }
+  // a chain slung across his back
+  x.save(); const cp = []; for (let t = 0; t <= 1.0001; t += 0.06) cp.push([-0.75 + t * 1.25, -0.8 + t * 1.6 + Math.sin(t * Math.PI) * 0.12]);
+  cp.forEach(([px, py], i) => { x.beginPath(); x.ellipse(px, py, 0.075, i % 2 ? 0.04 : 0.02, 1.0, 0, TAU); x.strokeStyle = O; x.lineWidth = 0.04; x.stroke(); x.strokeStyle = i % 2 ? '#9aa0a6' : '#5a5f66'; x.lineWidth = 0.02; x.stroke(); });
+  x.restore();
+  // toxic slime blobs
+  for (const [sx, sy, sr] of [[-0.6, 0.35, 0.12], [-0.2, -0.5, 0.09], [0.2, 0.4, 0.07], [-0.95, -0.2, 0.06]]) { x.fillStyle = 'rgba(93,255,58,0.85)'; x.beginPath(); x.arc(sx, sy, sr, 0, TAU); x.fill(); x.fillStyle = 'rgba(230,255,200,0.7)'; x.beginPath(); x.arc(sx - sr * 0.3, sy - sr * 0.3, sr * 0.3, 0, TAU); x.fill(); }
+  // head
+  x.beginPath(); x.ellipse(0.95, 0, 0.68, 0.66, 0, 0, TAU);
+  const hg = x.createRadialGradient(0.8, -0.2, 0.05, 0.95, 0, 0.7); hg.addColorStop(0, '#a89a6e'); hg.addColorStop(1, '#4a4230'); fs(hg, 0.05);
+  // long tusks, pointing forward at whoever he is glaring at
+  for (const sd of [-1, 1]) {
+    x.beginPath(); x.moveTo(1.4, sd * 0.12); x.quadraticCurveTo(1.85, sd * 0.16, 2.25, sd * 0.34); x.quadraticCurveTo(1.85, sd * 0.33, 1.4, sd * 0.3); x.closePath(); fs('#f4ead0', 0.04);
+    x.strokeStyle = 'rgba(140,110,60,0.5)'; x.lineWidth = 0.015; x.beginPath(); x.moveTo(1.55, sd * 0.22); x.lineTo(2.05, sd * 0.31); x.stroke();
+  }
+  // bushy moustache muzzle
+  x.beginPath(); x.moveTo(1.15, 0); x.bezierCurveTo(1.2, -0.42, 1.62, -0.42, 1.6, -0.08); x.quadraticCurveTo(1.58, 0, 1.6, 0.08); x.bezierCurveTo(1.62, 0.42, 1.2, 0.42, 1.15, 0); x.closePath(); fs('#c8b88a', 0.04);
+  x.fillStyle = '#3a3220'; for (let i = 0; i < 10; i++) { const sd = i % 2 ? 1 : -1, k = Math.floor(i / 2); x.beginPath(); x.arc(1.3 + (k % 3) * 0.09, sd * (0.12 + Math.floor(k / 3) * 0.1 + (k % 3) * 0.02), 0.02, 0, TAU); x.fill(); }
+  x.strokeStyle = 'rgba(240,235,210,0.85)'; x.lineWidth = 0.014;
+  for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(1.45, sd * (0.25 + i * 0.03)); x.quadraticCurveTo(1.65, sd * (0.5 + i * 0.08), 1.55, sd * (0.68 + i * 0.1)); x.stroke(); }
+  // grumpy eyes
+  for (const sd of [-1, 1]) {
+    x.beginPath(); x.ellipse(0.88, sd * 0.32, 0.14, 0.11, 0, 0, TAU); fs('#f0e870', 0.035);
+    x.fillStyle = '#0a0a06'; x.beginPath(); x.arc(0.94, sd * 0.31, 0.06, 0, TAU); x.fill();
+    x.strokeStyle = '#1a1408'; x.lineWidth = 0.07; x.beginPath(); x.moveTo(0.72, sd * 0.48); x.lineTo(1.02, sd * 0.24); x.stroke();
+  }
+  return c;
+}
+
 // ---------------- input ----------------
 const keys = {};
 const touchSide = new Map();
@@ -1066,6 +1169,7 @@ function update(dt) {
   G.tipT = Math.max(0, G.tipT - dt);
   if (G.mode === 'pause' || G.mode === 'over' && G.balls.length === 0) return;
   updateScare();
+  updateArcs(dt);
   if (G.freeze > 0) { G.freeze -= dt; return; }
 
   // time scale + camera
@@ -1171,8 +1275,10 @@ function update(dt) {
   updateGarfEating(sdt, dt);
   // Garf lies on his belly on the axle in the middle of the compass wheel and spins; every hit spins him faster
   if (g.eat === 'idle' || g.eat === 'chomp') {
-    g.spin += ((g.tantrum > 0 ? 10 : G.intermission > 0 ? 3.4 : 2.2) - g.spin) * Math.min(1, dt * 0.8);
-    g.ang += g.spin * sdt;
+    // he rests on his belly glaring up at the boss; hits and tantrums spin him round on the axle
+    g.spin += ((g.tantrum > 0 ? 10 : G.intermission > 0 ? 3.4 : 0) - g.spin) * Math.min(1, dt * 0.7);
+    if (g.spin > 0.9) g.ang += g.spin * sdt;
+    else { const bs2 = G.boss, want = Math.atan2((bs2 ? bs2.y : 5) - g.y, (bs2 ? bs2.x : CX) - g.x); g.ang += clamp(angDiff(g.ang, want), -sdt * 3, sdt * 3); }
   }
   g.x = CX; g.vx = 0;
   g.chew = Math.max(0, g.chew - dt);
@@ -1650,6 +1756,7 @@ function render() {
   ctx.translate(-W / 2, -H / 2);
 
   ctx.drawImage(TABLE, 0, 0, W, H);
+  drawElectric();
   ctx.strokeStyle = '#d4a63a'; ctx.lineWidth = 0.12; ctx.beginPath(); ctx.moveTo(FW, 6.2); ctx.lineTo(FW, 12.5); ctx.stroke();
   for (const w of walls) if (w.flash > 0) { ctx.strokeStyle = `rgba(255,240,140,${w.flash * 5})`; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.moveTo(w.ax, w.ay); ctx.lineTo(w.bx, w.by); ctx.stroke(); }
   // playfield lamps: overvolt progress at the orbit entrances, jackpot progress in front of the ramps
@@ -1696,7 +1803,8 @@ function render() {
   ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(g.ang);
   const chew = g.chew > 0 ? 1 + Math.sin(G.time * 30) * 0.08 : g.eat === 'hungry' ? 1 + Math.sin(G.time * 8) * 0.05 : 1;
   ctx.scale(chew, 2 - chew);
-  drawSpr(m[gi], 0.15, 0.95, 1, 1.42, 1, g.flash);
+  const GT = GARF_TOP; ctx.drawImage(GT, -GT.ww / 2, -GT.hh / 2, GT.ww, GT.hh);
+  if (g.flash > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, g.flash * 6) * 0.6; ctx.drawImage(GT, -GT.ww / 2, -GT.hh / 2, GT.ww, GT.hh); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; }
   ctx.restore();
   if (G.snack) drawSnack(G.snack);
   // the axle bolt
@@ -1829,7 +1937,7 @@ function drawSidePanels(cw, ch) {
   const rx = cw - lx / 2;
   ctx.font = '900 15px Impact, sans-serif'; ctx.fillStyle = '#ffd24a'; ctx.fillText('THE SHOTS', rx, ch * 0.3);
   ctx.font = '13px Trebuchet MS, sans-serif'; ctx.fillStyle = 'rgba(244,234,210,0.6)';
-  ['RAMPS light JACKPOT (3 = SUPER)', 'ORBITS charge OVERVOLT', 'ROLEZ x3 = TIME WARP', 'GARF = fart boost', 'BOSS: up the middle', 'Back-to-back shots = COMBO'].forEach((t, i) => ctx.fillText(t, rx, ch * 0.3 + 26 + i * 20));
+  ['RAMPS light JACKPOT (3 = SUPER)', 'ORBITS charge OVERVOLT', 'ROLEZ x3 = MULTIBALL', 'GARF = fart boost', 'BOSS: up the middle', 'Back-to-back shots = COMBO'].forEach((t, i) => ctx.fillText(t, rx, ch * 0.3 + 26 + i * 20));
   ctx.restore();
 }
 function drawHud(cw, ch) {
@@ -1917,7 +2025,7 @@ function drawHud(cw, ch) {
 function attract(dt) {
   if (G.mode !== 'title') return;
   if (!G.boss) { G.boss = { kind: 'prof', hp: 1, max: 1, x: CX, y: 5.3, ty: 5.3, vx: 0, r: 1.5, state: 'fight', t: 0, atkT: 1e9, flash: 0, hurt: 0, cd: 0, face: 1, sayT: 0 }; }
-  if (G.balls.length < 2 && Math.random() < dt) newBall(rand(4, 14), 4, rand(-6, 6), 0);
+  if (G.balls.length < 1 && Math.random() < dt) newBall(rand(4, 14), 4, rand(-6, 6), 0);
   flippers[0].on = G.balls.some(b => b.y > 24.4 && b.y < 28.4 && b.x < CX + 1);
   flippers[1].on = G.balls.some(b => b.y > 24.4 && b.y < 28.4 && b.x > CX - 1 && b.x < FW);
 }
@@ -1969,7 +2077,7 @@ function wireMenus() {
 function boot() {
   ART = buildSprites(KINDS); PROPS = buildProps(); BALL_ART = buildBall();
   DIALS = { green: watchDial(DIAL_PAL.green), gold: watchDial(DIAL_PAL.gold) };
-  TABLE = paintTable(); RAMP_LAYER = paintRamps(); DECK_LAYER = paintDeck();
+  TABLE = paintTable(); RAMP_LAYER = paintRamps(); DECK_LAYER = paintDeck(); GARF_TOP = paintGarfTop();
   resize(); applySettings(); wireMenus(); refreshBest();
   $('loading').style.display = 'none';
   window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp, lightPad, UPF, lightSlot, triggerScare };
