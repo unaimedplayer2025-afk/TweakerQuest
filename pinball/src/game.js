@@ -454,6 +454,7 @@ function rideRamp(b, dt) {
     sfx.rampOut(); Snd.boing(); burst(b.x, b.y, 18, '#6af0ff', 7, 0.12, 0.5);
     popText(4.4, 1.2, 'SKY ARENA!', '#6af0ff', true);
     tip('sky', 'SKY ARENA: light all 3 pads for a jackpot. Either flipper button works the little flipper.');
+    playSkyVideo();
   } else if (R.s >= r.len) {               // off the end onto the flipper inlane
     const e = rampAt(r, r.len), sp = Math.min(R.v, 9);
     b.ramp = null; b.x = e.x; b.y = e.y; b.vx = e.tx * sp; b.vy = e.ty * sp;
@@ -993,6 +994,24 @@ function paintGarfTop() {
   return c;
 }
 
+// ---------------- SKY ARENA video: plays full screen when Rowblex lands on the top level ----------------
+function playSkyVideo() {
+  const box = $('vid'), v = $('skyVid');
+  if (!box || !v || G.vid || G.mode !== 'play') return;
+  G.vid = true; Snd.quiet = true;
+  for (const k in keys) keys[k] = false; touchSide.clear(); for (const f of flippers) f.on = false; UPF.on = false; G.plunging = false;
+  box.classList.remove('hide');
+  v.currentTime = 0; v.muted = false; v.volume = Math.max(0.2, SET.sfx / 100);
+  const fail = () => endSkyVideo();
+  const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; v.play().catch(fail); });
+}
+function endSkyVideo() {
+  const box = $('vid'), v = $('skyVid');
+  if (!G.vid) return;
+  G.vid = false; Snd.quiet = false;
+  if (v) v.pause(); if (box) box.classList.add('hide');
+  last = performance.now();
+}
 // ---------------- input ----------------
 const keys = {};
 const touchSide = new Map();
@@ -1039,6 +1058,7 @@ function tiltOut() {
 const KEYNAMES = { Slash: '/', KeyZ: 'Z', ShiftLeft: 'Left Shift', ShiftRight: 'Right Shift', ArrowLeft: '←', ArrowRight: '→', Space: 'Space' };
 const keyName = c => KEYNAMES[c] || c.replace(/^Key|^Digit/, '');
 addEventListener('keydown', e => {
+  if (G.vid) { e.preventDefault(); if (!e.repeat) endSkyVideo(); return; }
   if (rebinding) { e.preventDefault(); if (e.code !== 'Escape') SET[rebinding] = e.code; rebinding = null; saveSettings(); refreshSettings(); return; }
   if (document.activeElement && document.activeElement.id === 'initials') { if (e.code === 'Enter') saveInitials(); return; }
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Slash'].includes(e.code)) e.preventDefault();
@@ -1167,7 +1187,7 @@ function update(dt) {
   for (const p of G.pops) p.t += dt; G.pops = G.pops.filter(p => p.t < 1.1);
   for (const m of G.msgs) m.t += dt; G.msgs = G.msgs.filter(m => m.t < m.dur);
   G.tipT = Math.max(0, G.tipT - dt);
-  if (G.mode === 'pause' || G.mode === 'over' && G.balls.length === 0) return;
+  if (G.vid || G.mode === 'pause' || G.mode === 'over' && G.balls.length === 0) return;
   updateScare();
   updateArcs(dt);
   if (G.freeze > 0) { G.freeze -= dt; return; }
@@ -2049,6 +2069,8 @@ function refreshSettings() {
   $('keyL').classList.toggle('wait', rebinding === 'keyL'); $('keyR').classList.toggle('wait', rebinding === 'keyR');
 }
 function wireMenus() {
+  $('vid').addEventListener('pointerdown', e => { e.preventDefault(); endSkyVideo(); });
+  $('skyVid').addEventListener('ended', endSkyVideo);
   document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => {
     panelReturn = G.mode === 'pause' ? 'pause' : 'title';
     const id = b.dataset.open;
@@ -2080,7 +2102,7 @@ function boot() {
   TABLE = paintTable(); RAMP_LAYER = paintRamps(); DECK_LAYER = paintDeck(); GARF_TOP = paintGarfTop();
   resize(); applySettings(); wireMenus(); refreshBest();
   $('loading').style.display = 'none';
-  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp, lightPad, UPF, lightSlot, triggerScare };
+  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp, lightPad, UPF, lightSlot, triggerScare, playSkyVideo };
   window.__ready = true;
   requestAnimationFrame(frame);
 }
