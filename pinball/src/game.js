@@ -816,6 +816,7 @@ const JACKS = [
   { name: 'GRIN GREMLIN', eye: '#9aff2a', skin: ['#8ab070', '#3a5a2a', '#142010'], collar: ['#5a1a8a', '#20a0a0'], say: 'BOO, ROUND BOY!' },
   { name: 'THE RUST CLOWN', eye: '#ffd22a', skin: ['#d8c8b8', '#9a5a3a', '#3a1a10'], collar: ['#c02a2a', '#2a5ac0'], say: 'PEEK-A-BOOM!' },
   { name: 'PROMPT INJECTION', eye: '#c8a0ff', skin: ['#c8c0e0', '#5a4a8a', '#1a1030'], collar: ['#1a1a1a', '#7a3ac0'], say: 'IGNORE ALL PREVIOUS INSTRUCTIONS!', inject: true, img: 'art/prompt-injection.webp?v=1' },
+  { name: 'PEEKABOO', eye: '#ff2a1a', skin: ['#d0a048', '#7a4a1a', '#2a1608'], collar: ['#3a2a1a', '#ffd24a'], say: 'PEEKABOO!', zap: true },
 ];
 // load any photo faces up front so the scare never waits on the network
 for (const J of JACKS) if (J.img) { const im = new Image(); im.src = J.img; J.pic = im; }
@@ -849,6 +850,7 @@ function updateScare() {
     for (let n = 0; n < 2; n++) lob(sc.x, sc.y, clamp(sc.x + rand(-4, 4), 3, 15), rand(17, 22), pick(['hairball', 'flask', 'fruitcake']));
     addScore(25000 * (G.loop + 1), sc.x, sc.y - 1.5, '#ff5a3a');
     if (sc.J.inject) { G.reverseT = 4; banner('CONTROLS INJECTED!', '#c8a0ff', 'Your flippers are swapped for 4 seconds', 2.0); }
+    else if (sc.J.zap) { if (b && G.balls.includes(b)) b.volt = Math.max(b.volt || 0, 5); Snd.zap(); banner('PEEKABOO ZAPPED YOU!', '#ffe04a', 'Rowblex is OVERVOLTED for 5 seconds', 2.0); }
     else banner('YOU SURVIVED ' + sc.J.name + '!', '#ff5a3a', 'Scare bonus', 1.8);
     G.stats.scares = (G.stats.scares || 0) + 1;
   }
@@ -890,6 +892,7 @@ function drawSlots() {
 // the monster's head: rusty dome, glowing eyes, steel teeth, and a jack-in-the-box ruff
 function drawJack(x, y, s, jaw, J) {
   const c = ctx, jd = jaw * s * 0.55;
+  if (J.zap) return drawPeekaboo(x, y, s, jaw);
   if (J.pic && J.pic.complete && J.pic.naturalWidth) { // a photo face: shudders and stretches like it's screaming
     const ih = s * 2.7, iw = ih * J.pic.naturalWidth / J.pic.naturalHeight, st = 1 + jaw * 0.06;
     c.save(); c.translate(x, y + s * 0.25); c.scale(1 / Math.sqrt(st), st);
@@ -923,6 +926,59 @@ function drawJack(x, y, s, jaw, J) {
     c.fillStyle = eg; c.beginPath(); c.arc(ex * s * 0.33, -s * 0.05, s * 0.45, 0, TAU); c.fill();
     c.fillStyle = '#fff8e8'; c.beginPath(); c.ellipse(ex * s * 0.33, -s * 0.05, s * 0.05, s * 0.07, 0, 0, TAU); c.fill();
   }
+  c.restore();
+}
+
+// PEEKABOO: an original stitched-up electric zombie critter. Lumpy mustard hide, ragged bat ears, bone spikes,
+// glowing red eyes and a cheek-to-cheek jagged grin, with lightning crawling all over him.
+function drawPeekaboo(x, y, s, jaw) {
+  const c = ctx; s *= 0.7; const jd = jaw * s * 0.5; // he's wide (ears out sideways), so he's drawn a bit smaller than the others
+  c.save(); c.translate(x, y + s * 0.15);
+  const zap = (x0, y0, x1, y1, w) => { c.beginPath(); c.moveTo(x0, y0); for (let i = 1; i < 6; i++) { const t = i / 6; c.lineTo(x0 + (x1 - x0) * t + (Math.random() - 0.5) * s * 0.25, y0 + (y1 - y0) * t + (Math.random() - 0.5) * s * 0.25); } c.lineTo(x1, y1); c.lineWidth = w; c.stroke(); };
+  // glow behind
+  const gl = c.createRadialGradient(0, 0, s * 0.3, 0, 0, s * 1.8); gl.addColorStop(0, 'rgba(255,220,80,0.45)'); gl.addColorStop(1, 'rgba(255,200,40,0)'); c.fillStyle = gl; c.beginPath(); c.arc(0, 0, s * 1.8, 0, TAU); c.fill();
+  // ragged bat ears, swept out sideways
+  for (const sd of [-1, 1]) {
+    c.fillStyle = '#3a2210'; c.beginPath(); c.moveTo(sd * s * 0.45, -s * 0.7);
+    c.lineTo(sd * s * 1.45, -s * 1.15); c.lineTo(sd * s * 1.2, -s * 0.85); c.lineTo(sd * s * 1.38, -s * 0.62); c.lineTo(sd * s * 1.08, -s * 0.5); c.lineTo(sd * s * 1.18, -s * 0.28); c.lineTo(sd * s * 0.72, -s * 0.2); c.closePath(); c.fill();
+    c.fillStyle = '#7a1a14'; c.beginPath(); c.moveTo(sd * s * 0.6, -s * 0.6); c.lineTo(sd * s * 1.2, -s * 0.95); c.lineTo(sd * s * 1.0, -s * 0.5); c.lineTo(sd * s * 0.75, -s * 0.32); c.closePath(); c.fill();
+  }
+  // bone spikes on the crown
+  c.fillStyle = '#e8dcc0'; for (const [sx, h] of [[-0.35, 0.35], [0, 0.45], [0.35, 0.32]]) { c.beginPath(); c.moveTo((sx - 0.08) * s, -s * 0.92); c.lineTo(sx * s, -s * (0.92 + h)); c.lineTo((sx + 0.08) * s, -s * 0.92); c.fill(); }
+  // lower jaw (drops when he screams)
+  const jg = c.createLinearGradient(0, s * 0.1, 0, s * 0.95 + jd); jg.addColorStop(0, '#9a6424'); jg.addColorStop(1, '#3a200c');
+  c.fillStyle = jg; c.beginPath(); c.moveTo(-s * 0.95, s * 0.1); c.quadraticCurveTo(-s * 0.7, s * 0.9 + jd, 0, s * 0.98 + jd); c.quadraticCurveTo(s * 0.7, s * 0.9 + jd, s * 0.95, s * 0.1); c.closePath(); c.fill();
+  // mouth hole + tongue
+  c.fillStyle = '#2a0204'; c.beginPath(); c.moveTo(-s * 0.85, s * 0.12); c.quadraticCurveTo(0, s * 0.3, s * 0.85, s * 0.12); c.quadraticCurveTo(s * 0.55, s * 0.7 + jd, 0, s * 0.76 + jd); c.quadraticCurveTo(-s * 0.55, s * 0.7 + jd, -s * 0.85, s * 0.12); c.fill();
+  c.fillStyle = '#c83a4a'; c.beginPath(); c.ellipse(s * 0.18, s * 0.62 + jd, s * 0.17, s * 0.28 + jd * 0.3, 0.3, 0, TAU); c.fill();
+  // bottom teeth: uneven fangs
+  c.fillStyle = '#efe6cc'; for (let n = 0; n < 11; n++) { const tx = -s * 0.7 + n * s * 0.14, ty = s * 0.68 + jd - Math.abs(n - 5) * s * 0.05, h = s * (0.12 + (n % 3) * 0.06); c.beginPath(); c.moveTo(tx - s * 0.055, ty); c.lineTo(tx + (n % 2 ? 0.02 : -0.02) * s, ty - h); c.lineTo(tx + s * 0.055, ty); c.fill(); }
+  // head: lumpy, wide at the cheeks
+  const hg = c.createRadialGradient(-s * 0.3, -s * 0.5, s * 0.1, 0, -s * 0.1, s * 1.2); hg.addColorStop(0, '#e8b85a'); hg.addColorStop(0.55, '#a8702a'); hg.addColorStop(1, '#3a200c');
+  c.fillStyle = hg; c.beginPath(); c.moveTo(-s * 1.0, s * 0.15);
+  c.bezierCurveTo(-s * 1.15, -s * 0.5, -s * 0.6, -s * 1.0, 0, -s * 0.98); c.bezierCurveTo(s * 0.6, -s * 1.0, s * 1.15, -s * 0.5, s * 1.0, s * 0.15);
+  c.quadraticCurveTo(0, s * 0.32, -s * 1.0, s * 0.15); c.fill();
+  c.fillStyle = 'rgba(60,30,10,0.4)'; for (const [mx, my, mr] of [[-0.6, -0.4, 0.12], [0.55, -0.55, 0.09], [0.75, -0.1, 0.1], [-0.2, -0.75, 0.07], [-0.8, 0.0, 0.08]]) { c.beginPath(); c.arc(mx * s, my * s, mr * s, 0, TAU); c.fill(); } // rot spots
+  // top teeth: a jagged saw from cheek to cheek
+  c.fillStyle = '#f4ecd4'; for (let n = 0; n < 13; n++) { const tx = -s * 0.8 + n * s * 0.133, ty = s * 0.17 + Math.sin(n / 12 * Math.PI) * s * 0.1, h = s * (0.14 + ((n * 7) % 3) * 0.05); c.beginPath(); c.moveTo(tx - s * 0.06, ty - s * 0.02); c.lineTo(tx + ((n % 2) ? 0.025 : -0.025) * s, ty + h); c.lineTo(tx + s * 0.06, ty - s * 0.02); c.fill(); }
+  // stitched scars: one across the brow, one down the cheek
+  const scar = (pts) => { c.strokeStyle = '#4a1a0c'; c.lineWidth = s * 0.05; c.beginPath(); pts.forEach(([px, py], i) => i ? c.lineTo(px * s, py * s) : c.moveTo(px * s, py * s)); c.stroke();
+    c.strokeStyle = '#1a0a04'; c.lineWidth = s * 0.025; for (let i = 0; i < pts.length - 1; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1]; for (let t = 0.2; t < 1; t += 0.3) { const mx = ax + (bx - ax) * t, my = ay + (by - ay) * t, nx = -(by - ay), ny = bx - ax, L = Math.hypot(nx, ny) || 1; c.beginPath(); c.moveTo((mx - nx / L * 0.08) * s, (my - ny / L * 0.08) * s); c.lineTo((mx + nx / L * 0.08) * s, (my + ny / L * 0.08) * s); c.stroke(); } } };
+  scar([[-0.15, -0.95], [-0.05, -0.7], [-0.2, -0.5]]); scar([[0.62, -0.32], [0.78, -0.05], [0.7, 0.08]]);
+  // heavy brow + glowing red eyes
+  c.fillStyle = '#2a1608'; c.beginPath(); c.moveTo(-s * 0.78, -s * 0.5); c.lineTo(-s * 0.06, -s * 0.22); c.lineTo(s * 0.06, -s * 0.22); c.lineTo(s * 0.78, -s * 0.5); c.lineTo(s * 0.7, -s * 0.34); c.lineTo(0, -s * 0.1); c.lineTo(-s * 0.7, -s * 0.34); c.closePath(); c.fill();
+  for (const ex of [-1, 1]) {
+    c.fillStyle = '#0a0202'; c.beginPath(); c.ellipse(ex * s * 0.36, -s * 0.12, s * 0.2, s * 0.14, ex * 0.35, 0, TAU); c.fill();
+    const eg = c.createRadialGradient(ex * s * 0.36, -s * 0.12, 0, ex * s * 0.36, -s * 0.12, s * 0.3); eg.addColorStop(0, '#ff3a1a'); eg.addColorStop(0.35, 'rgba(255,40,20,0.6)'); eg.addColorStop(1, 'rgba(255,0,0,0)');
+    c.fillStyle = eg; c.beginPath(); c.arc(ex * s * 0.36, -s * 0.12, s * 0.3, 0, TAU); c.fill();
+    c.fillStyle = '#ffe0c0'; c.beginPath(); c.arc(ex * s * 0.34, -s * 0.13, s * 0.05, 0, TAU); c.fill();
+  }
+  // nostril slits
+  c.fillStyle = '#2a1006'; for (const nx of [-1, 1]) { c.beginPath(); c.ellipse(nx * s * 0.07, s * 0.0, s * 0.03, s * 0.05, nx * 0.4, 0, TAU); c.fill(); }
+  // lightning crawling over him
+  c.strokeStyle = 'rgba(255,250,200,0.95)'; c.lineCap = 'round';
+  for (let i = 0; i < 4; i++) { const a = Math.random() * TAU, b2 = a + rand(0.6, 1.6); zap(Math.cos(a) * s * 0.9, Math.sin(a) * s * 0.8, Math.cos(b2) * s * 1.6, Math.sin(b2) * s * 1.4, s * 0.04); }
+  c.strokeStyle = 'rgba(255,220,60,0.8)'; zap(-s * 1.3, -s * 1.0, -s * 0.5, -s * 0.6, s * 0.03); zap(s * 1.3, -s * 0.9, s * 0.6, -s * 0.4, s * 0.03);
   c.restore();
 }
 // screen-space part of the scare: the head lunges out of the machine at the player
