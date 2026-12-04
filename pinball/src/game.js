@@ -420,7 +420,7 @@ function stepBall(b, dt) {
     if (ti > 1.2 && t.hitCd <= 0) {
       t.hitCd = 0.15; t.flash = 0.2; addScore(t.score || 250, t.x, t.y - 0.6, t.col); hitChain();
       if (t.kind === 'drone') { Snd.pop(); t.hp--; if (t.hp <= 0) { t.life = 0; burst(t.x, t.y, 20, '#ff6a3a', 10, 0.2, 0.6); Snd.hit(); addScore(1500, t.x, t.y - 1, '#ff9a6a'); } }
-      else if (t.kind === 'flask') Snd.glass(); else Snd.squeak();
+      else if (t.kind === 'flask') Snd.glass(); else if (t.kind === 'ad') { Snd.pop(); popText(t.x, t.y - 1, pick(['ENGAGED!', 'CLICKED!', 'LIKED!', '+1 VIEW']), '#ff4ad0'); } else Snd.squeak();
     }
   }
 }
@@ -1279,6 +1279,128 @@ function drawNFT() {
   }
 }
 
+// ---------------- SUBSCRIPTION TIERS ----------------
+// mid-game the bot's plan lapses: the main flippers drop to FREE TIER (short, slow and laggy) until Rowblex hits UPGRADE
+const FLIP_LEN = 3.85, FREE_LEN = 2.75, FREE_LAG = 0.14;
+const UPG_SPOTS = [[10, 12.6], [6.6, 19.3], [13.4, 19.3]];
+function freeTier() {
+  if (G.mode !== 'play' || G.freeT > 0) return;
+  const spots = UPG_SPOTS.filter(q => !G.nft || Math.hypot(q[0] - G.nft.x, q[1] - G.nft.y) > 2.5);
+  const q = pick(spots);
+  G.freeT = 14; G.upg = { x: q[0], y: q[1], t: 0 }; G.lagQ = [];
+  banner('FREE TIER!', '#b8c8e0', 'Plan expired. Flippers downgraded. Hit UPGRADE!', 2.4);
+  Snd.tone(330, 0.25, 'square', 0.05, 160); Snd.alarm();
+}
+function updateFreeTier(sdt) {
+  const want = G.freeT > 0 ? FREE_LEN : FLIP_LEN;
+  for (const f of [flippers[0], flippers[1]]) f.len += (want - f.len) * Math.min(1, sdt * 6);
+  if (!(G.freeT > 0)) return;
+  const u = G.upg; u.t += sdt;
+  for (const b of G.balls) {
+    if (b.ramp || b.layer || b.held || Math.abs(b.x - u.x) > 1.2 + BR || Math.abs(b.y - u.y) > 0.75 + BR) continue;
+    G.freeT = 0; G.upg = null;
+    addScore(20000, u.x, u.y - 1.4, '#ffd24a'); banner('PREMIUM UNLOCKED!', '#ffd24a', 'Full-size flippers are back. Card charged.', 2.0);
+    tokenBurst(u.x, u.y, 22); Snd.oneUp(); b.vy = -Math.abs(b.vy) - 5; hitChain(); shotCombo('UPGRADE', u.x, u.y);
+    return;
+  }
+  if ((G.freeT -= sdt) <= 0) { G.freeT = 0; G.upg = null; banner('FREE TRIAL ENDED', '#b8c8e0', 'Auto-renewed to Premium. Billed $200/mo.', 1.8); Snd.pickup(); }
+}
+function drawUpgrade() {
+  const u = G.upg; if (!u) return;
+  const pop = Math.min(1, u.t * 4), pulse = 1 + Math.sin(G.time * 8) * 0.05, hurry = G.freeT < 4 && Math.sin(G.time * 20) > 0;
+  ctx.save(); ctx.translate(u.x, u.y); ctx.scale(pop * pulse, pop * pulse);
+  ctx.fillStyle = 'rgba(255,210,74,0.25)'; ctx.beginPath(); ctx.roundRect(-1.55, -0.95, 3.1, 1.9, 0.5); ctx.fill();
+  const g = ctx.createLinearGradient(0, -0.75, 0, 0.75); g.addColorStop(0, '#fff2a8'); g.addColorStop(0.5, '#ffc21a'); g.addColorStop(1, '#c07a0a');
+  ctx.fillStyle = '#1a1000'; ctx.beginPath(); ctx.roundRect(-1.35, -0.78, 2.7, 1.56, 0.4); ctx.fill();
+  ctx.fillStyle = hurry ? '#ff7a3a' : g; ctx.beginPath(); ctx.roundRect(-1.25, -0.68, 2.5, 1.36, 0.34); ctx.fill();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#2a1600';
+  ctx.font = '900 0.5px Impact, sans-serif'; ctx.fillText('UPGRADE', 0, -0.16);
+  ctx.font = 'bold 0.28px Trebuchet MS'; ctx.fillText('$19.99/mo', 0, 0.34);
+  ctx.restore();
+  // a FREE TIER sticker on each shrunken thumb
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 0.46px Trebuchet MS';
+  for (const f of [flippers[0], flippers[1]]) {
+    const x = f.px + (f.side < 0 ? 1.4 : -1.4), y = f.py + 1.35;
+    ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - 1.25, y - 0.32, 2.5, 0.64);
+    ctx.fillStyle = '#b8c8e0'; ctx.fillText('FREE TIER', x, y + 0.02);
+  }
+}
+
+// ---------------- THE ALGORITHM ----------------
+// a giant eye opens over the table. It learns where Rowblex was just shot and drops two RECOMMENDED FOR YOU bumpers into that lane.
+// Shots up the side it ISN'T watching pay big, and three of them break it.
+const AD_Y = 18.7; // the recommended bumpers drop in just below the ramp mouths, where the whole lane is visible
+function algorithm() {
+  if (G.mode !== 'play' || G.algo) return;
+  G.algo = { t: 0, dur: 20, lookX: CX, nextX: null, learnT: 0, broke: 0, open: 0 };
+  for (const dx of [-0.95, 0.95]) G.temps.push({ kind: 'ad', x: CX + dx, y: AD_Y, r: 0.55, vx: 0, vy: 0, life: 21, kick: 7, col: '#ff4ad0', hitCd: 0, flash: 0, score: 100 });
+  banner('THE ALGORITHM', '#ff4ad0', "It learns where you aim. Shoot where it isn't looking!", 2.6);
+  Snd.warp(); Snd.tone(110, 0.8, 'sawtooth', 0.05, 55);
+}
+function updateAlgo(sdt) {
+  const A = G.algo; if (!A) return;
+  const live = A.t < A.dur;
+  // the two ads glide to sit across the lane it's watching
+  const ads = G.temps.filter(t => t.kind === 'ad');
+  ads.forEach((t, i) => { const tx = clamp(A.lookX, 3.6, 16.4) + (i ? 0.95 : -0.95); t.x += clamp(tx - t.x, -5 * sdt, 5 * sdt); if (!live) t.life = Math.min(t.life, 0.3); });
+  A.t += sdt;
+  A.open = live ? Math.min(1, A.open + sdt * 2.5) : Math.max(0, A.open - sdt * 2.5);
+  if (!live) { if (A.open <= 0) G.algo = null; return; }
+  for (const b of G.balls) {
+    if (b.layer || b.held || b.x > FW) { b.algoY = null; continue; }
+    const by = b.ramp ? 16 : b.y, bvy = b.ramp ? -1 : b.vy; // a ramp entry counts as crossing into the top
+    if (b.onFlip === flippers[0] || b.onFlip === flippers[1]) { b.flipSeen = G.time; b.aimed = false; }
+    // a fresh shot off a main flipper: the eye logs where it's heading and moves the bumpers there a beat later
+    if (!b.ramp && !b.aimed && G.time - (b.flipSeen || -9) < 0.3 && b.vy < -12 && b.y < 26.5) {
+      b.aimed = true;
+      A.nextX = clamp(b.x + b.vx * (AD_Y - b.y) / b.vy, 3.6, 16.4); A.learnT = 1.0;
+    }
+    // crossing into the top of the table away from its gaze = a shot it didn't see coming
+    if (b.algoY != null && b.algoY > 17 && by <= 17 && bvy < 0 && (b.algoCd || 0) < G.time && Math.abs(b.x - A.lookX) > 2.6) {
+      b.algoCd = G.time + 1.2; A.broke++;
+      if (A.broke >= 3) {
+        addScore(50000, b.x, b.y - 1.5, '#ff4ad0'); banner('ALGORITHM BROKEN!', '#ff4ad0', 'It has no idea what you like anymore.', 2.2);
+        Snd.oneUp(); shake(0.6); tokenBurst(b.x, b.y, 26); A.t = A.dur; A.done = true;
+      } else {
+        addScore(15000, b.x, b.y - 1.2, '#ff4ad0'); popText(b.x, b.y - 2.3, 'OFF THE ALGORITHM ' + A.broke + '/3', '#ff4ad0', true);
+        Snd.pickup(); tokenBurst(b.x, b.y, 12);
+      }
+    }
+    b.algoY = b.ramp ? null : b.y;
+  }
+  if (A.nextX != null && (A.learnT -= sdt) <= 0) { A.lookX = A.nextX; A.nextX = null; Snd.tone(180, 0.18, 'sawtooth', 0.04, 120); popText(A.lookX, AD_Y - 1.4, 'RECOMMENDED FOR YOU', '#ff4ad0'); }
+  if (!A.done && A.t >= A.dur) banner('THE ALGORITHM LOST INTEREST', '#ff4ad0', '', 1.4);
+}
+function drawAlgo() {
+  const A = G.algo; if (!A || A.open <= 0) return;
+  const ex = 4.5, ey = 5.4, o = A.open, W = 2.7, Hh = 1.2 * o;
+  const ball = G.balls.find(b => !b.ramp && !b.layer && b.x < FW);
+  const tx = A.nextX != null && ball ? ball.x : A.lookX, ty = A.nextX != null && ball ? ball.y : AD_Y;
+  // the gaze: a magenta cone onto the lane it expects you to shoot
+  const fade = G.balls.some(b => b.layer) ? 0.3 : 1; // see-through while Rowblex is up on the deck
+  ctx.save(); ctx.globalAlpha = 0.16 * o * fade; ctx.fillStyle = '#ff4ad0';
+  ctx.beginPath(); ctx.moveTo(ex, ey); ctx.lineTo(A.lookX - 2.0, AD_Y); ctx.lineTo(A.lookX + 2.0, AD_Y); ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 0.9 * fade;
+  // eyeball
+  ctx.beginPath(); ctx.moveTo(ex - W, ey); ctx.quadraticCurveTo(ex, ey - Hh * 2, ex + W, ey); ctx.quadraticCurveTo(ex, ey + Hh * 2, ex - W, ey); ctx.closePath();
+  ctx.fillStyle = '#100018'; ctx.fill(); ctx.save(); ctx.clip();
+  const wg = ctx.createRadialGradient(ex, ey, 0.2, ex, ey, W); wg.addColorStop(0, '#fff0fa'); wg.addColorStop(1, '#c87ab0'); ctx.fillStyle = wg; ctx.fillRect(ex - W, ey - 2, W * 2, 4);
+  ctx.strokeStyle = 'rgba(200,20,60,0.5)'; ctx.lineWidth = 0.05;
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + 0.3; ctx.beginPath(); ctx.moveTo(ex + Math.cos(a) * W, ey + Math.sin(a) * 1.2); ctx.quadraticCurveTo(ex + Math.cos(a + 0.3) * 1.6, ey + Math.sin(a) * 0.8, ex + Math.cos(a) * 1.0, ey + Math.sin(a) * 0.5); ctx.stroke(); }
+  const dx = tx - ex, dy = ty - ey, d = Math.hypot(dx, dy) || 1, px = ex + dx / d * 1.1, py = ey + dy / d * 0.45 * o;
+  const ig = ctx.createRadialGradient(px, py, 0.1, px, py, 0.85); ig.addColorStop(0, '#ff9af0'); ig.addColorStop(0.6, '#c01aa0'); ig.addColorStop(1, '#40003a');
+  ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(px, py, 0.85, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(px, py, 0.38, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(px - 0.18, py - 0.2, 0.12, 0, TAU); ctx.fill();
+  ctx.fillStyle = 'rgba(255,74,208,0.12)'; for (let y = ey - 1.4; y < ey + 1.4; y += 0.18) ctx.fillRect(ex - W, y, W * 2, 0.06); // hologram scanlines
+  ctx.restore();
+  ctx.strokeStyle = '#ff4ad0'; ctx.lineWidth = 0.12; ctx.stroke();
+  ctx.globalAlpha = o * fade; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 0.42px Impact, sans-serif';
+  ctx.lineWidth = 0.1; ctx.strokeStyle = '#000'; const lbl = 'THE ALGORITHM  ' + A.broke + '/3';
+  ctx.strokeText(lbl, ex, ey + 1.75); ctx.fillStyle = '#ff4ad0'; ctx.fillText(lbl, ex, ey + 1.75);
+  ctx.restore();
+}
+
 // ---------------- input ----------------
 const keys = {};
 const touchSide = new Map();
@@ -1291,6 +1413,11 @@ function setFlippers() {
   const s = swapped();
   let l = s ? R : L, r = s ? L : R;
   if (G.tilted || G.mode !== 'play') { l = false; r = false; }
+  if (G.freeT > 0 && G.mode === 'play') { // FREE TIER: the buttons answer a beat late
+    const q = G.lagQ || (G.lagQ = []); q.push([G.time, l, r]);
+    while (q.length > 1 && q[1][0] <= G.time - FREE_LAG) q.shift();
+    if (q[0][0] <= G.time - FREE_LAG) { l = q[0][1]; r = q[0][2]; } else { l = flippers[0].on; r = flippers[1].on; }
+  }
   if (l && !flippers[0].on) sfx.flip();
   if (r && !flippers[1].on) sfx.flip();
   if (G.twitchOn > 0 && G.mode === 'play' && !G.tilted) { if (G.twitchSide) r = true; else l = true; }
@@ -1389,6 +1516,8 @@ function resetTable() {
   G.pads = [false, false, false]; G.padResetT = 0; G.hoverFire = 0;
   G.slots = [{ lit: false }, { lit: false }, { lit: false }]; G.slotT = 12; G.scare = null; G.hypeT = 0; G.musicCD = 0; G.blastT = 0;
   G.sleighT = 33; G.sleigh = null; G.nft = null; G.rug = null; G.fakes = []; G.nftT = 40; G.halluT = 60; G.heatShown = 0; G.twitchOn = 0; G.twitchWarned = false;
+  G.freeT = 0; G.upg = null; G.lagQ = []; G.freeTierT = 45; G.algo = null; G.algoT = 70;
+  flippers[0].len = flippers[1].len = FLIP_LEN;
 }
 function showOnly(id) { for (const el of document.querySelectorAll('.overlay')) el.classList.toggle('hide', el.id !== id); }
 function startGame() {
@@ -1492,6 +1621,9 @@ function update(dt) {
     updateNFT(sdt); updateFakes(sdt, dt);
     if ((G.nftT = (G.nftT ?? 40) - sdt) <= 0) { G.nftT = rand(50, 75); spawnNFT(); }
     if ((G.halluT = (G.halluT ?? 60) - sdt) <= 0) { G.halluT = rand(55, 85); hallucinate(); }
+    updateFreeTier(sdt); updateAlgo(sdt);
+    if ((G.freeTierT = (G.freeTierT ?? 45) - sdt) <= 0) { if (G.algo || laneBall()) G.freeTierT = 6; else { G.freeTierT = rand(80, 110); freeTier(); } }
+    if ((G.algoT = (G.algoT ?? 70) - sdt) <= 0) { if (G.freeT > 0 || laneBall()) G.algoT = 6; else { G.algoT = rand(75, 100); algorithm(); } }
     if (G.blastT > 0 && (G.blastT -= sdt) <= 0) { banner('BELLY BLAST OVER', '#9aff4a', '', 1.2); G.garf.say = '*burp*'; G.garf.sayT = 1.2; }
     if (!G.tilted && (G.slotT -= sdt) <= 0) { G.slotT = rand(14, 22); lightSlot(); }
     if (G.padResetT > 0 && (G.padResetT -= sdt) <= 0) G.pads = [false, false, false];
@@ -1506,7 +1638,7 @@ function update(dt) {
   const h = sdt / N;
   for (let s = 0; s < N; s++) {
     for (const f of flippers) {
-      const target = f.on ? f.up : f.rest, spd = f.on ? FLIP_UP : FLIP_DOWN;
+      const target = f.on ? f.up : f.rest, spd = (f.on ? FLIP_UP : FLIP_DOWN) * (G.freeT > 0 && (f === flippers[0] || f === flippers[1]) ? 0.75 : 1);
       const prev = f.ang;
       if (f.ang < target) f.ang = Math.min(target, f.ang + spd * h); else f.ang = Math.max(target, f.ang - spd * h);
       f.angV = h > 0 ? (f.ang - prev) / h : 0;
@@ -2109,6 +2241,14 @@ function render() {
     if (t.kind === 'drone') { drawSpr(ART.mobs.drone[Math.floor(G.time * 10) % ART.mobs.drone.length], t.x, t.y + 0.6, t.vx > 0 ? 1 : -1, 1, 1, t.flash); continue; }
     if (t.kind === 'fruitcake') { const p = PROPS.fruitcake; const s = 1 + (t.fuse < 0.6 ? Math.sin(G.time * 40) * 0.15 : 0); ctx.save(); ctx.translate(t.x, t.y); ctx.scale(s, s); ctx.drawImage(p.tex, -0.6, -0.56, 1.2, 1.12); ctx.restore(); ctx.strokeStyle = `rgba(255,60,30,${0.25 + (t.fuse < 0.8 ? 0.35 * (Math.floor(G.time * 12) % 2) : 0)})`; ctx.lineWidth = 0.08; ctx.beginPath(); ctx.arc(t.x, t.y, 4, 0, TAU); ctx.stroke(); continue; }
     ctx.globalAlpha = Math.min(1, t.life);
+    if (t.kind === 'ad') { // RECOMMENDED FOR YOU: a pink sponsored-post puck
+      const pop = Math.min(1, (21 - t.life) * 4);
+      ctx.save(); ctx.translate(t.x, t.y); ctx.scale(pop, pop);
+      ctx.fillStyle = '#1a0014'; ctx.beginPath(); ctx.arc(0, 0, t.r + 0.1, 0, TAU); ctx.fill();
+      ctx.fillStyle = t.flash > 0 ? '#ffd0f4' : '#ff4ad0'; ctx.beginPath(); ctx.arc(0, 0, t.r, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 0.42px Impact, sans-serif'; ctx.fillText('AD', 0, 0.02);
+      ctx.restore(); ctx.globalAlpha = 1; continue;
+    }
     if (t.kind === 'flask') {
       ctx.fillStyle = '#2a5a1a'; ctx.beginPath(); ctx.arc(t.x, t.y, t.r, 0, TAU); ctx.fill();
       ctx.fillStyle = t.flash > 0 ? '#eaffc0' : '#7dff6a'; ctx.beginPath(); ctx.arc(t.x, t.y + 0.1, t.r * 0.78, 0, Math.PI); ctx.fill();
@@ -2207,9 +2347,11 @@ function render() {
   drawRampLights();
   for (const b of G.balls) if (b.ramp) drawBall(b);
   drawNFT(); // the NFT floats above the ramps like a hologram
+  drawUpgrade();
   for (const f of flippers.slice(2)) drawFlipperOne(f); // side flippers sit above the ramp rails so you can see them
   drawBoss();
   drawSkyArena();
+  drawAlgo(); // the eye hovers over the floating arena
   for (const b of G.balls) if (b.layer && !b.ramp) drawBall(b);
   drawSleigh();
   // particles
@@ -2313,6 +2455,8 @@ function drawHud(cw, ch) {
   if (G.balls.some(b => b.volt > 0)) chips.push(['OVERVOLT', '#9ad8ff']);
   if (G.balls.length > 1) chips.push(['MULTIBALL', '#ffd24a']);
   if (heatLevel() === 2) chips.push(['CONTEXT 99%', '#ff5a3a']);
+  if (G.freeT > 0) chips.push(['FREE TIER ' + Math.ceil(G.freeT), '#b8c8e0']);
+  if (G.algo && G.algo.t < G.algo.dur) chips.push(['ALGORITHM ' + G.algo.broke + '/3', '#ff4ad0']);
   if (G.blastT > 0) chips.push(['BELLY BLAST ' + Math.ceil(G.blastT) + 's', '#9aff4a']);
   if (G.garf.eat === 'mouth') chips.push(['FEED GARF!', '#9aff4a']);
   ctx.textAlign = 'right'; ctx.font = 'bold 11px Trebuchet MS';
@@ -2434,7 +2578,7 @@ function boot() {
   TABLE = paintTable(); RAMP_LAYER = paintRamps(); DECK_LAYER = paintDeck(); GARF_TOP = paintGarfTop();
   resize(); applySettings(); wireMenus(); refreshBest();
   $('loading').style.display = 'none';
-  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp, sleigh: () => { G.sleighT = 0; }, lightPad, UPF, lightSlot, triggerScare, playSkyVideo, spawnNFT, hallucinate };
+  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp, sleigh: () => { G.sleighT = 0; }, lightPad, UPF, lightSlot, triggerScare, playSkyVideo, spawnNFT, hallucinate, freeTier, algorithm };
   window.__ready = true;
   requestAnimationFrame(frame);
 }

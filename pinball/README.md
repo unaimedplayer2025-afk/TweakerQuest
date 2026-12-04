@@ -14,6 +14,8 @@ Rowblex is a rogue token loose inside a giant AI brain. Score is shown as TOKENS
 - **HALLUCINATING!** every minute or so: 3 decoy balls with flames bounce round for a few seconds. They score nothing and glitch out now and then.
 - **PROMPT INJECTION**: the 4th scare-slot monster, using JMS's photo face (art/prompt-injection.webp). Surviving it swaps your flippers for 4 seconds.
 - **NFT DROP**: an ugly pixel NFT (random original art, made-up names) appears with a price crashing from $2.4M. Hit it to sell; the sooner the better. Miss it and you get **RUG PULLED**: a rug whips out under the flippers and the table lurches sideways for a moment.
+- **SUBSCRIPTION TIERS**: every 80 to 110 seconds (first at 45s) the plan lapses to **FREE TIER** for 14 seconds: the main flippers shrink, swing slower and answer the buttons 0.14s late. A gold UPGRADE ($19.99/mo) button appears; roll over it for PREMIUM UNLOCKED (+20,000 and full flippers back). If you don't, the trial just ends.
+- **THE ALGORITHM**: every 75 to 100 seconds (first at 70s) a giant eye opens over the SKY ARENA for 20 seconds and drops two pink AD bumpers (RECOMMENDED FOR YOU) just below the ramp mouths. A second after each flipper shot it logs where you aimed and slides the ads into that lane. Shots (or ramp entries) that cross into the top of the table away from its gaze pay 15,000; three of them is ALGORITHM BROKEN (+50,000).
 
 The game still lives at the pinball/ URL so old links keep working.
 
