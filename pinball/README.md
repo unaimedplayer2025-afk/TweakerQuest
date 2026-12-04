@@ -8,7 +8,9 @@ Play: https://unaimedplayer2025-afk.github.io/TweakerQuest/pinball/
 - **Phone**: tap the left or right half of the screen to flip, hold and release to launch, swipe up/left/right to shove
 
 ## The table
-- Every 30 to 55 seconds a small robot-skeleton Santa and his skeletal reindeer fly across the table, red eyes glowing.
+- **Orbits** have electric boosters in the lanes that carry a decent shot all the way round the top.
+- **Overheating robot**: with 2 balls left the flipper robot starts steaming; on the last ball smoke pours from its brain, its dome and thumbs glow red-hot, and every 12 to 18 seconds a thumb twitches (a flipper flicks by itself for a moment, always announced with THUMB TWITCH! a second before).
+- Every 33 seconds a small robot-skeleton Santa and his skeletal reindeer fly across the table, red eyes glowing.
 - Rowblex has a **flame aura** (blue when supercharged) so he is easy to follow.
 - You play **one ball**. Multiball (ROLEZ TIME WARP) takes 3 separate shots into the ROLEZ bumpers.
 - The board is **electrified**: current runs round the rails and arcs jump between the posts, slings, bumpers and Garf, and onto Rowblex when he rolls close.
@@ -28,6 +30,7 @@ Play: https://unaimedplayer2025-afk.github.io/TweakerQuest/pinball/
 - Back-to-back shots score combos. Shoving saves balls, but too much and it TILTS.
 
 ## Under the hood
+- Adaptive quality: if frames run slow for a few seconds of play, the game renders at a lower resolution.
 - Adaptive substeps (ball never moves more than ~0.1 units per step), tapered flippers that hand their real surface speed to the ball, held flippers soak up energy for catches and cradles.
 - Settings, high scores (top 10 with initials) and the last initials are saved in the browser's localStorage.
 

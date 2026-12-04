@@ -489,12 +489,19 @@ function trackOrbit(b) {
   if (b.ramp || b.layer) return;
   if (b.vy < 0 && b.y < 18 && b.y > 11 && b.x < ORBIT_L) b.orbit = 'L';
   else if (b.vy < 0 && b.y < 18 && b.y > 12.5 && b.x > ORBIT_R && b.x < FW) b.orbit = 'R';
+  // electric boosters in the orbit lanes kick a decent shot the rest of the way round the top
+  if (b.orbit && !b.boosted && b.vy < -12 && b.y < 15.5) {
+    b.boosted = true; b.vy = -38; b.vx *= 0.3;
+    const lx = b.orbit === 'L' ? ORBIT_L : ORBIT_R;
+    (G.arcs = G.arcs || []).push({ x0: lx, y0: b.y + 1.5, x1: b.x, y1: b.y, t: 0.2, col: '#bfe8ff' }, { x0: lx, y0: b.y - 1, x1: b.x, y1: b.y, t: 0.2, col: '#7ad8ff' });
+    Snd.noise(0.12, 0.08, 3000, 'highpass'); Snd.tone(900, 0.15, 'sawtooth', 0.04, 1800);
+  }
   if (b.orbit === 'L' && b.x > 15.5 && b.y < 9) orbitMade(b, 'LEFT');
   else if (b.orbit === 'R' && b.x < 2.9 && b.y < 9) orbitMade(b, 'RIGHT');
-  if (b.y > 19.5) b.orbit = null;
+  if (b.y > 19.5) { b.orbit = null; b.boosted = false; }
 }
 function orbitMade(b, side) {
-  b.orbit = null;
+  b.orbit = null; b.boosted = false;
   G.stats.orbits++;
   sfx.orbit();
   addScore(8000, b.x, b.y + 1.5, '#7ad0ff');
@@ -1047,9 +1054,9 @@ function endSkyVideo() {
 // ---------------- flyby: a robot-skeleton Santa and his metal reindeer cross the sky now and then ----------------
 function updateSleigh(dt) {
   if (G.sleigh) { const s = G.sleigh; s.x += s.dir * 5.2 * dt; s.t += dt; if (s.x < -9 || s.x > W + 9) G.sleigh = null; return; }
-  G.sleighT = (G.sleighT ?? rand(12, 25)) - dt;
+  G.sleighT = (G.sleighT ?? 33) - dt;
   if (G.sleighT <= 0) {
-    G.sleighT = rand(30, 55);
+    G.sleighT = 33; // every 33 seconds, on the dot
     const dir = Math.random() < 0.5 ? 1 : -1;
     G.sleigh = { dir, x: dir > 0 ? -8 : W + 8, y: rand(2.5, 12), t: 0 };
     if (G.mode === 'play') { // distant, warped sleigh bells and a low HO HO HO
@@ -1101,6 +1108,49 @@ function drawSleigh() {
   ctx.restore();
 }
 
+// ---------------- the flipper robot overheats as you run out of balls ----------------
+// 2 balls left: it starts steaming. Last ball: smoke pours out of its brain, the dome glows red, sparks fly off its thumbs,
+// and now and then a thumb twitches (always called out first, and a twitch only ever flips, it never locks a flipper).
+const BRAIN = { x: CX, y: 29.0 };
+function heatLevel() { return G.mode !== 'play' ? 0 : G.ballsLeft >= 3 ? 0 : G.ballsLeft === 2 ? 1 : 2; }
+function updateHeat(dt) {
+  const h = heatLevel();
+  if (h !== G.heatShown) {
+    if (h === 2) { banner('ROBOT OVERHEATING!', '#ff5a3a', 'Last ball. Its brain is cooking.', 2.4); Snd.alarm(); }
+    else if (h === 1 && G.heatShown === 0) popText(CX, 27, 'ROBOT RUNNING HOT', '#ffb04a', true);
+    G.heatShown = h; G.twitchT = rand(10, 16);
+  }
+  if (!h) return;
+  // smoke from the brain
+  const rate = h === 2 ? 22 : 5;
+  if (G.parts.length < 470 && Math.random() < dt * rate) {
+    G.parts.push({ x: BRAIN.x + rand(-0.6, 0.6), y: BRAIN.y + rand(-0.3, 0.2), vx: rand(-2.6, 2.6), vy: -rand(1.2, 2.6), life: h === 2 ? 1.5 : 1.1, max: h === 2 ? 1.5 : 1.1, col: pick(h === 2 ? ['#3a3a3a', '#555', '#2a2a2a', '#6a6a6a'] : ['#8a8a8a', '#aaa']), size: rand(0.25, 0.5) * (h === 2 ? 1.2 : 1), type: 'cloud' });
+  }
+  if (h === 2) {
+    if (Math.random() < dt * 4) for (const f of flippers) G.parts.push({ x: f.px + rand(-0.3, 0.3), y: f.py + rand(-0.3, 0.3), vx: rand(-5, 5), vy: rand(-7, -1), life: 0.35, max: 0.35, col: pick(['#ffb04a', '#ffe27a', '#ff5a3a']), size: 0.08, type: 'spark' });
+    if (Math.random() < dt * 0.25) Snd.noise(0.5, 0.035, 5000, 'highpass'); // steam hiss
+    if (Math.random() < dt * 0.12) { Snd.tone(1200, 0.08, 'square', 0.02); setTimeout(() => Snd.tone(900, 0.08, 'square', 0.02), 120); }
+    // thumb twitch: warned, then one flipper flicks by itself for a moment
+    G.twitchT -= dt;
+    if (G.twitchT <= 1.0 && !G.twitchWarned) { G.twitchWarned = true; G.twitchSide = Math.random() < 0.5 ? 0 : 1; popText(G.twitchSide ? 14 : 6, 24.5, 'THUMB TWITCH!', '#ff5a3a', true); Snd.spark(); }
+    if (G.twitchT <= 0) { G.twitchT = rand(12, 18); G.twitchWarned = false; G.twitchOn = 0.16; sfx.flip(); burst(flippers[G.twitchSide].px, flippers[G.twitchSide].py, 12, '#ffb04a', 7, 0.1, 0.4); }
+  }
+  G.twitchOn = Math.max(0, (G.twitchOn || 0) - dt);
+}
+function drawHeat() {
+  const h = heatLevel(); if (!h) return;
+  const k = h === 2 ? 0.55 + Math.sin(G.time * 9) * 0.25 : 0.22 + Math.sin(G.time * 3) * 0.08;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const gl = ctx.createRadialGradient(BRAIN.x, BRAIN.y + 0.6, 0.3, BRAIN.x, BRAIN.y + 0.6, h === 2 ? 3.4 : 2.4);
+  gl.addColorStop(0, `rgba(255,${h === 2 ? 50 : 120},20,${k})`); gl.addColorStop(1, 'rgba(255,40,0,0)');
+  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(BRAIN.x, BRAIN.y + 0.6, h === 2 ? 3.4 : 2.4, 0, TAU); ctx.fill();
+  if (h === 2) for (const f of flippers) { // red-hot thumb joints
+    const g2 = ctx.createRadialGradient(f.px, f.py, 0.1, f.px, f.py, 1.3); g2.addColorStop(0, `rgba(255,90,20,${k * 0.8})`); g2.addColorStop(1, 'rgba(255,40,0,0)');
+    ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(f.px, f.py, 1.3, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+}
+
 // ---------------- input ----------------
 const keys = {};
 const touchSide = new Map();
@@ -1115,6 +1165,7 @@ function setFlippers() {
   if (G.tilted || G.mode !== 'play') { l = false; r = false; }
   if (l && !flippers[0].on) sfx.flip();
   if (r && !flippers[1].on) sfx.flip();
+  if (G.twitchOn > 0 && G.mode === 'play' && !G.tilted) { if (G.twitchSide) r = true; else l = true; }
   flippers[0].on = !!l; flippers[1].on = !!r;
   if ((l || r) && !UPF.on && G.balls.some(b => b.layer)) sfx.flip();
   UPF.on = !!(l || r);
@@ -1209,6 +1260,7 @@ function resetTable() {
   for (const p of G.bumpers) p.lit = false;
   G.pads = [false, false, false]; G.padResetT = 0; G.hoverFire = 0;
   G.slots = [{ lit: false }, { lit: false }, { lit: false }]; G.slotT = 12; G.scare = null; G.hypeT = 0; G.blastT = 0;
+  G.sleighT = 33; G.sleigh = null; G.heatShown = 0; G.twitchOn = 0; G.twitchWarned = false;
 }
 function showOnly(id) { for (const el of document.querySelectorAll('.overlay')) el.classList.toggle('hide', el.id !== id); }
 function startGame() {
@@ -1280,6 +1332,7 @@ function update(dt) {
   updateScare();
   updateArcs(dt);
   updateSleigh(dt);
+  updateHeat(dt);
   G.hypeT = Math.max(0, (G.hypeT || 0) - dt);
   Snd.setBoss(G.mode === 'play' && (G.hypeT > 0 || G.superJP || G.balls.length > 1));
   if (G.freeze > 0) { G.freeze -= dt; return; }
@@ -1482,8 +1535,9 @@ function update(dt) {
 
 // ---------------- rendering ----------------
 let SC = 20, OX = 0, OY = 0, DPR = 1, HUDH = 78;
+let DPR_CAP = 2; // lowered automatically if the device can't keep up
 function resize() {
-  DPR = Math.min(2, window.devicePixelRatio || 1);
+  DPR = Math.min(DPR_CAP, window.devicePixelRatio || 1);
   if (innerWidth * innerHeight * DPR * DPR > 3.5e6) DPR = Math.max(1, Math.sqrt(3.5e6 / (innerWidth * innerHeight))); // keep big screens smooth
   cvs.width = Math.round(innerWidth * DPR); cvs.height = Math.round(innerHeight * DPR);
   HUDH = 78;
@@ -1896,6 +1950,7 @@ function render() {
 
   ctx.drawImage(TABLE, 0, 0, W, H);
   drawElectric();
+  drawHeat();
   ctx.strokeStyle = '#d4a63a'; ctx.lineWidth = 0.12; ctx.beginPath(); ctx.moveTo(FW, 6.2); ctx.lineTo(FW, 12.5); ctx.stroke();
   for (const w of walls) if (w.flash > 0) { ctx.strokeStyle = `rgba(255,240,140,${w.flash * 5})`; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.moveTo(w.ax, w.ay); ctx.lineTo(w.bx, w.by); ctx.stroke(); }
   // playfield lamps: overvolt progress at the orbit entrances, jackpot progress in front of the ramps
@@ -2085,7 +2140,7 @@ function drawSidePanels(cw, ch) {
   const rx = cw - lx / 2;
   ctx.font = '900 15px Impact, sans-serif'; ctx.fillStyle = '#ffd24a'; ctx.fillText('THE SHOTS', rx, ch * 0.3);
   ctx.font = '13px Trebuchet MS, sans-serif'; ctx.fillStyle = 'rgba(244,234,210,0.6)';
-  ['RAMPS light JACKPOT (3 = SUPER)', 'ORBITS charge OVERVOLT', 'ROLEZ x3 = MULTIBALL', 'GARF = fart boost', 'BOSS: up the middle', 'Back-to-back shots = COMBO'].forEach((t, i) => ctx.fillText(t, rx, ch * 0.3 + 26 + i * 20));
+  ['RAMPS light JACKPOT (3 = SUPER)', 'SKY ramp = SKY ARENA', 'ORBITS charge OVERVOLT', 'ROLEZ x3 = MULTIBALL', 'Feed GARF = BELLY BLAST', 'BOSS: up the middle', 'Back-to-back shots = COMBO'].forEach((t, i) => ctx.fillText(t, rx, ch * 0.3 + 26 + i * 20));
   ctx.restore();
 }
 function drawHud(cw, ch) {
@@ -2119,6 +2174,7 @@ function drawHud(cw, ch) {
   if (G.flipT > 0) chips.push(['FLIPPED ' + Math.ceil(G.flipT), '#c48aff']);
   if (G.balls.some(b => b.volt > 0)) chips.push(['OVERVOLT', '#9ad8ff']);
   if (G.balls.length > 1) chips.push(['MULTIBALL', '#ffd24a']);
+  if (heatLevel() === 2) chips.push(['OVERHEATING', '#ff5a3a']);
   if (G.blastT > 0) chips.push(['BELLY BLAST ' + Math.ceil(G.blastT) + 's', '#9aff4a']);
   if (G.garf.eat === 'mouth') chips.push(['FEED GARF!', '#9aff4a']);
   ctx.textAlign = 'right'; ctx.font = 'bold 11px Trebuchet MS';
@@ -2181,8 +2237,12 @@ function attract(dt) {
 }
 
 let last = performance.now();
+let perfAcc = 0, perfN = 0;
 function frame(now) {
-  const dt = clamp((now - last) / 1000, 0, 1 / 30); last = Math.max(last, now);
+  const raw = now - last;
+  const dt = clamp(raw / 1000, 0, 1 / 30); last = Math.max(last, now);
+  // adaptive quality: if frames run slow for a few seconds of play, render at a lower resolution
+  if (G.mode === 'play' && raw > 0 && raw < 200) { perfAcc += raw; perfN++; if (perfN >= 180) { if (perfAcc / perfN > 21 && DPR_CAP > 1) { DPR_CAP = Math.max(1, Math.min(DPR, DPR_CAP) - 0.35); resize(); } perfAcc = perfN = 0; } }
   try { if (dt > 0) { attract(dt); update(dt); } render(); } catch (err) { console.error(err); }
   requestAnimationFrame(frame);
 }

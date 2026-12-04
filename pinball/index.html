@@ -24,6 +24,7 @@
   @keyframes throb { from { transform: scale(1) rotate(-1deg); } to { transform: scale(1.06) rotate(1deg); } }
   .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
   .best { margin-top: 12px; font-size: 14px; color: #9ad8ff; min-height: 1em; }
+  .overlay { justify-content: flex-start; } .overlay > :first-child { margin-top: auto; } .overlay > :last-child { margin-bottom: auto; }
   .panel { max-width: 560px; width: 100%; text-align: left; font-size: 14px; line-height: 1.55; background: #0008; border: 2px solid #d4a63a66; border-radius: 14px; padding: 16px 18px; }
   .panel b { color: #ffd24a; }
   .panel .g { color: #7dff6a; } .panel .bl { color: #7ad0ff; } .panel .r { color: #ff7a5a; } .panel .p { color: #c48aff; }
@@ -77,15 +78,23 @@
     </ul>
     <b>The shots</b>
     <ul>
-      <li><span class="g">Ramps</span> (the two rails that cross over the top): hit them hard or the ball rolls back. Each ramp lights a <b>JACKPOT</b> lamp. Light 3, then hit the boss for a <b>SUPER JACKPOT</b> (huge damage)</li>
-      <li><span class="bl">Orbits</span> (the lanes along the far left and right walls): loop the ball around the top. 3 orbits = <span class="bl">OVERVOLT</span>, an electric ball that zaps goons and hits the boss 3x harder</li>
-      <li><b>ROLEZ bumpers</b> (top right): you play one ball. Shoot into the bumpers 3 separate times for <span class="bl">TIME WARP</span>, a slow-motion multiball</li>
-      <li><span class="g">Garf</span> patrols the middle. Hit him for a fart boost. 6 hits = MEGA FART</li>
-      <li>Hit shots back to back for <b>COMBOS</b>. Hit the flashing ROLEZ bumper straight off the launch for a <b>SKILL SHOT</b></li>
+      <li><span class="g">Ramps</span> (the robot-jaw entrances: SLIME left, SKY middle, ROLEZ right): hit them firmly. SLIME and ROLEZ light <b>JACKPOT</b> lamps. Light 3, then hit the boss for a <b>SUPER JACKPOT</b></li>
+      <li><span class="bl">SKY ramp</span>: drops Rowblex onto the floating <b>SKY ARENA</b> up top. Either flipper button works its little flipper. Light its 3 pads for the <b>SKY ARENA JACKPOT</b>, which blasts the boss</li>
+      <li><span class="bl">Orbits</span> (the lanes along the far left and right walls): electric boosters carry a good shot round the top. 3 orbits = <span class="bl">OVERVOLT</span>, an electric ball that hits the boss 3x harder</li>
+      <li><b>ROLEZ watches</b> (purple, green, red): you play one ball. Shoot into them 3 separate times for <span class="bl">TIME WARP</span>, a slow-motion multiball</li>
+      <li>Hit shots back to back for <b>COMBOS</b>. Hit the flashing ROLEZ watch straight off the launch for a <b>SKILL SHOT</b></li>
     </ul>
-    <b>The bosses</b>
+    <b>Garf</b>
     <ul>
-      <li>Smack the boss at the top until it breaks, then the next one shows up. They fight back, but you always get a warning first: <span class="p">a "!" and the name of the move</span></li>
+      <li><span class="g">Garf</span> lies in the middle glaring at the boss. Hit him for a fart boost. 6 hits = MEGA FART</li>
+      <li>Every 4th hit he gets hungry and opens his jaws: shoot Rowblex into his mouth for <span class="g">BELLY BLAST</span> (20 s of double points, and Garf hits zap the boss)</li>
+      <li>He also grabs snacks that land on the table. Knock the snack away first to steal it</li>
+    </ul>
+    <b>Watch out</b>
+    <ul>
+      <li>The boss at the top fights back, but you always get a warning first: <span class="p">a "!" and the name of the move</span></li>
+      <li><span class="r">SCARE SLOTS</span>: a rattling hatch is lit. Roll over it if you dare: something jumps out at you. Survive it for 25,000</li>
+      <li>On your last ball the robot overheats: smoke pours from its brain and its thumbs twitch (you always see <span class="r">THUMB TWITCH!</span> first)</li>
     </ul>
   </div>
   <div class="row"><button class="btn small" data-close>BACK</button></div>
@@ -135,7 +144,7 @@
     <button class="btn small" id="menuBtn">MENU</button>
   </div>
 </div>
-<script type="module" src="src/game.js?v=19"></script>
+<script type="module" src="src/game.js?v=20"></script>
 <div id="vid" class="hide"><video id="skyVid" playsinline preload="auto" src="video/sky-arena.mp4"></video><button id="vidSkip" class="skip hide">SKIP ▶</button></div>
 </body>
 </html>
