@@ -8,6 +8,7 @@ Play: https://unaimedplayer2025-afk.github.io/TweakerQuest/pinball/
 - **Phone**: tap the left or right half of the screen to flip, hold and release to launch, swipe up/left/right to shove
 
 ## The table
+- **Side flippers**: two smaller flippers up the left and right walls, on the same buttons as the main ones. They fire balls dropping down the sides back up (the left one sends it round the left orbit).
 - **Orbits** have electric boosters in the lanes that carry a decent shot all the way round the top.
 - **Overheating robot**: with 2 balls left the flipper robot starts steaming; on the last ball smoke pours from its brain, its dome and thumbs glow red-hot, and every 12 to 18 seconds a thumb twitches (a flipper flicks by itself for a moment, always announced with THUMB TWITCH! a second before).
 - Every 33 seconds a small robot-skeleton Santa and his skeletal reindeer fly across the table, red eyes glowing.

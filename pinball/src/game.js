@@ -77,8 +77,9 @@ const MOUTHS = [{ x0: 3.3, x1: 5.3, y: 17.0 }, { x0: 11.1, x1: 13.1, y: 17.0 }, 
     wall(X(5.0), 20.7, X(6.4), 24.5, { kick: 12, e: 0.65, sling: sg, surf: 'rubber' });
   }
   // orbit lane walls along both sides
-  wall(ORBIT_L, 11.0, ORBIT_L, 18.6, { surf: 'post', t: 0.16 });
-  wall(ORBIT_R, 12.5, ORBIT_R, 18.6, { surf: 'post', t: 0.16 });
+  // (they stop short of the side flippers so a ball can never wedge between the two)
+  wall(ORBIT_L, 11.0, ORBIT_L, 17.2, { surf: 'post', t: 0.16 });
+  wall(ORBIT_R, 12.5, ORBIT_R, 17.2, { surf: 'post', t: 0.16 });
   // ramp mouths: two posts and a back stop each
   for (const m of MOUTHS) {
     wall(m.x0, 15.4, m.x0, 17.5, { surf: 'post', t: 0.16 });
@@ -154,6 +155,9 @@ function rampAt(r, s) {
 const flippers = [
   { side: -1, px: 5.75, py: 26.25, len: 3.85, ang: 0.6, angV: 0, rest: 0.6, up: -0.68, on: false, glow: 0 },
   { side: 1, px: 2 * CX - 5.75, py: 26.25, len: 3.85, ang: 0.6, angV: 0, rest: 0.6, up: -0.68, on: false, glow: 0 },
+  // side flippers: smaller thumbs up the left and right walls, on the same buttons
+  { side: -1, px: 0.62, py: 19.3, len: 2.0, ang: 0.5, angV: 0, rest: 0.5, up: -0.6, on: false, glow: 0, r0: 0.32, r1: 0.17, sc: 0.6 },
+  { side: 1, px: 17.82, py: 19.5, len: 2.0, ang: 0.5, angV: 0, rest: 0.5, up: -0.6, on: false, glow: 0, r0: 0.32, r1: 0.17, sc: 0.6 },
 ];
 const FR0 = 0.5, FR1 = 0.25;        // flipper radius at the pivot and at the tip
 const FLIP_UP = 23, FLIP_DOWN = 19;  // rad/s
@@ -371,7 +375,7 @@ function stepBall(b, dt) {
     const tx = f.px + dx * f.len, ty = f.py + dy * f.len;
     const t = closestT(b.x, b.y, f.px, f.py, tx, ty);
     const cx = f.px + (tx - f.px) * t, cy = f.py + (ty - f.py) * t;
-    const rr = FR0 + (FR1 - FR0) * t;
+    const r0 = f.r0 ?? FR0, r1 = f.r1 ?? FR1, rr = r0 + (r1 - r0) * t;
     const w = f.side < 0 ? f.angV : -f.angV;
     const svx = -w * (cy - f.py), svy = w * (cx - f.px);
     const moving = Math.abs(f.angV) > 1;
@@ -1136,7 +1140,7 @@ function updateHeat(dt) {
     G.parts.push({ x: BRAIN.x + rand(-0.6, 0.6), y: BRAIN.y + rand(-0.3, 0.2), vx: rand(-2.6, 2.6), vy: -rand(1.2, 2.6), life: h === 2 ? 1.5 : 1.1, max: h === 2 ? 1.5 : 1.1, col: pick(h === 2 ? ['#3a3a3a', '#555', '#2a2a2a', '#6a6a6a'] : ['#8a8a8a', '#aaa']), size: rand(0.25, 0.5) * (h === 2 ? 1.2 : 1), type: 'cloud' });
   }
   if (h === 2) {
-    if (Math.random() < dt * 4) for (const f of flippers) G.parts.push({ x: f.px + rand(-0.3, 0.3), y: f.py + rand(-0.3, 0.3), vx: rand(-5, 5), vy: rand(-7, -1), life: 0.35, max: 0.35, col: pick(['#ffb04a', '#ffe27a', '#ff5a3a']), size: 0.08, type: 'spark' });
+    if (Math.random() < dt * 4) for (const f of flippers.slice(0, 2)) G.parts.push({ x: f.px + rand(-0.3, 0.3), y: f.py + rand(-0.3, 0.3), vx: rand(-5, 5), vy: rand(-7, -1), life: 0.35, max: 0.35, col: pick(['#ffb04a', '#ffe27a', '#ff5a3a']), size: 0.08, type: 'spark' });
     if (Math.random() < dt * 0.25) Snd.noise(0.5, 0.035, 5000, 'highpass'); // steam hiss
     if (Math.random() < dt * 0.12) { Snd.tone(1200, 0.08, 'square', 0.02); setTimeout(() => Snd.tone(900, 0.08, 'square', 0.02), 120); }
     // thumb twitch: warned, then one flipper flicks by itself for a moment
@@ -1153,7 +1157,7 @@ function drawHeat() {
   const gl = ctx.createRadialGradient(BRAIN.x, BRAIN.y + 0.6, 0.3, BRAIN.x, BRAIN.y + 0.6, h === 2 ? 3.4 : 2.4);
   gl.addColorStop(0, `rgba(255,${h === 2 ? 50 : 120},20,${k})`); gl.addColorStop(1, 'rgba(255,40,0,0)');
   ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(BRAIN.x, BRAIN.y + 0.6, h === 2 ? 3.4 : 2.4, 0, TAU); ctx.fill();
-  if (h === 2) for (const f of flippers) { // red-hot thumb joints
+  if (h === 2) for (const f of flippers.slice(0, 2)) { // red-hot thumb joints
     const g2 = ctx.createRadialGradient(f.px, f.py, 0.1, f.px, f.py, 1.3); g2.addColorStop(0, `rgba(255,90,20,${k * 0.8})`); g2.addColorStop(1, 'rgba(255,40,0,0)');
     ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(f.px, f.py, 1.3, 0, TAU); ctx.fill();
   }
@@ -1175,7 +1179,7 @@ function setFlippers() {
   if (l && !flippers[0].on) sfx.flip();
   if (r && !flippers[1].on) sfx.flip();
   if (G.twitchOn > 0 && G.mode === 'play' && !G.tilted) { if (G.twitchSide) r = true; else l = true; }
-  flippers[0].on = !!l; flippers[1].on = !!r;
+  flippers[0].on = !!l; flippers[1].on = !!r; flippers[2].on = !!l; flippers[3].on = !!r;
   if ((l || r) && !UPF.on && G.balls.some(b => b.layer)) sfx.flip();
   UPF.on = !!(l || r);
 }
@@ -2051,12 +2055,12 @@ function render() {
   }
   for (const s of G.shots) { const p = PROPS[s.kind]; if (!p) continue; ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.spin); ctx.drawImage(p.tex, -p.w / 2, -p.h / 2, p.w, p.h); ctx.restore(); }
   // flippers: the robot's thumbs. A rusty knuckle barrel, then a steel blade with an orange rim, like the artwork
-  for (const f of flippers) {
-    const [dx, dy] = flipDir(f), nx = -dy, ny = dx;
+  const drawFlipperOne = (f) => {
+    const [dx, dy] = flipDir(f), nx = -dy, ny = dx, R0 = f.r0 ?? FR0, R1 = f.r1 ?? FR1, sc = f.sc || 1;
     const tx = f.px + dx * f.len, ty = f.py + dy * f.len;
     const body = (grow, from = 0) => {
-      const ax = f.px + dx * f.len * from, ay = f.py + dy * f.len * from, ra = FR0 + (FR1 - FR0) * from;
-      ctx.beginPath(); ctx.arc(ax, ay, ra + grow, Math.atan2(ny, nx), Math.atan2(-ny, -nx)); ctx.arc(tx, ty, FR1 + grow, Math.atan2(-ny, -nx), Math.atan2(ny, nx)); ctx.closePath();
+      const ax = f.px + dx * f.len * from, ay = f.py + dy * f.len * from, ra = R0 + (R1 - R0) * from;
+      ctx.beginPath(); ctx.arc(ax, ay, ra + grow, Math.atan2(ny, nx), Math.atan2(-ny, -nx)); ctx.arc(tx, ty, R1 + grow, Math.atan2(-ny, -nx), Math.atan2(ny, nx)); ctx.closePath();
     };
     ctx.fillStyle = '#0a0606'; body(0.09); ctx.fill();
     ctx.fillStyle = G.tilted ? '#5a4a38' : G.reverseT > 0 ? '#ff6aff' : f.glow > 0 ? '#ffd27a' : '#e06a1a'; body(0.03); ctx.fill();   // orange rim
@@ -2065,21 +2069,23 @@ function render() {
     ctx.fillStyle = G.tilted ? '#6a6a6a' : steel; body(-0.07, 0.3); ctx.fill();                                                     // steel blade
     // knuckle barrel (rusty), covering the first third
     const kx = f.px + dx * f.len * 0.3, ky = f.py + dy * f.len * 0.3;
-    ctx.save(); ctx.translate(f.px, f.py); ctx.rotate(Math.atan2(dy, dx));
+    ctx.save(); ctx.translate(f.px, f.py); ctx.rotate(Math.atan2(dy, dx)); ctx.scale(sc, sc);
     const rust = ctx.createLinearGradient(0, -0.55, 0, 0.55); rust.addColorStop(0, '#d89a5a'); rust.addColorStop(0.45, '#9a5a2a'); rust.addColorStop(1, '#4a2410');
-    ctx.fillStyle = '#0a0606'; ctx.beginPath(); ctx.roundRect(-0.62, -0.6, Math.hypot(kx - f.px, ky - f.py) + 0.7, 1.2, 0.35); ctx.fill();
-    ctx.fillStyle = rust; ctx.beginPath(); ctx.roundRect(-0.55, -0.52, Math.hypot(kx - f.px, ky - f.py) + 0.56, 1.04, 0.3); ctx.fill();
+    ctx.fillStyle = '#0a0606'; ctx.beginPath(); ctx.roundRect(-0.62, -0.6, Math.hypot(kx - f.px, ky - f.py) / sc + 0.7, 1.2, 0.35); ctx.fill();
+    ctx.fillStyle = rust; ctx.beginPath(); ctx.roundRect(-0.55, -0.52, Math.hypot(kx - f.px, ky - f.py) / sc + 0.56, 1.04, 0.3); ctx.fill();
     ctx.fillStyle = 'rgba(60,30,10,0.55)'; for (const [rx, ry, rr] of [[0.2, -0.2, 0.12], [0.7, 0.18, 0.09], [0.95, -0.25, 0.07]]) { ctx.beginPath(); ctx.arc(rx, ry, rr, 0, TAU); ctx.fill(); }
-    ctx.strokeStyle = 'rgba(255,230,190,0.5)'; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.moveTo(-0.4, -0.36); ctx.lineTo(Math.hypot(kx - f.px, ky - f.py), -0.36); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,230,190,0.5)'; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.moveTo(-0.4, -0.36); ctx.lineTo(Math.hypot(kx - f.px, ky - f.py) / sc, -0.36); ctx.stroke();
     ctx.restore();
     if (f.on && !G.tilted && Math.random() < 0.5) G.parts.length < 480 && G.parts.push({ x: f.px + rand(-0.4, 0.4), y: f.py + rand(-0.4, 0.4), vx: rand(-4, 4), vy: rand(-5, 1), life: 0.25, max: 0.25, col: '#ffb04a', size: 0.08, type: 'spark' });
-  }
+  };
+  for (const f of flippers.slice(0, 2)) drawFlipperOne(f);
   // balls on the playfield, then the ramps, then balls riding the ramps
   // the floating arena sits highest of all, so the ramps pass underneath it
   for (const b of G.balls) if (!b.ramp && !b.layer) drawBall(b);
   ctx.drawImage(RAMP_LAYER, 0, 0, W, H);
   drawRampLights();
   for (const b of G.balls) if (b.ramp) drawBall(b);
+  for (const f of flippers.slice(2)) drawFlipperOne(f); // side flippers sit above the ramp rails so you can see them
   drawBoss();
   drawSkyArena();
   for (const b of G.balls) if (b.layer && !b.ramp) drawBall(b);
