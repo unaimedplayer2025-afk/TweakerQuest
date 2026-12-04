@@ -138,7 +138,8 @@ const G = {
     { x: 15.0, y: 9.4, r: 0.95, lit: false, flash: 0, spin: 0, spinV: 1 },
     { x: 13.9, y: 11.5, r: 0.95, lit: false, flash: 0, spin: 0, spinV: 1 },
   ],
-  garf: { x: CX, y: 21.9, vx: 0, face: 1, r: 1.3, hits: 0, flash: 0, bob: 0, say: null, sayT: 0, ang: 0, spin: 2.2 },
+  garf: { x: CX, y: 21.9, vx: 0, face: 1, r: 1.3, hits: 0, flash: 0, bob: 0, say: null, sayT: 0, ang: 0, spin: 2.2, eat: 'idle', eatT: 0, tantrum: 0, snackT: 14, chew: 0 },
+  snack: null,
   goonT: 3, jp: 0, superJP: false, ov: 0, combo: 0, comboT: 0, lastShot: '', tiltM: 0, tilted: false, skillPop: 0, skillLive: false,
   tipsShown: {}, tip: null, tipT: 0, stats: { ramps: 0, orbits: 0, bosses: 0 },
 };
@@ -297,7 +298,14 @@ function stepBall(b, dt) {
   const gdx = b.x - g.x, gdy = b.y - g.y, gd = Math.hypot(gdx, gdy) || 1;
   const gcx = g.x + gdx / gd * g.r, gcy = g.y + gdy / gd * g.r;
   const gi = resolve(b, g.x, g.y, BR + g.r, 0.45, 0, -g.spin * (gcy - g.y), g.spin * (gcx - g.x));
+  if (gi > 0.01 && g.eat === 'hungry' && !b.held && G.snack && G.snack.dropT <= 0) {
+    const a = Math.atan2(b.y - g.y, b.x - g.x);
+    if (Math.abs(angDiff(g.ang, a)) < 0.75) { garfEatsBall(b); return; }
+  }
   if (gi > 1.2) hitGarf(b);
+  // snack on the table
+  const sn = G.snack;
+  if (sn && sn.dropT <= 0 && Math.hypot(b.x - sn.x, b.y - sn.y) < BR + 0.5) snackStolen(b);
   // boss
   const bs = G.boss;
   if (bs && bs.state === 'fight') {
@@ -423,6 +431,95 @@ function timeWarp() {
     setTimeout(() => { if (G.mode !== 'play') return; newBall(p.x - 1.2, p.y + 2.0, rand(-10, -4), rand(-6, 2)); Snd.pop(); burst(p.x, p.y + 1.5, 16, '#7ad0ff', 9, 0.14, 0.5); }, 250 + i * 450);
   }
   G.saveT = Math.max(G.saveT, 6);
+}
+// ---------------- Garf's snack attack ----------------
+// Every so often a snack lands on the table. Garf stops spinning, turns to face it and starts vacuuming it in.
+// Knock the snack away with Rowblex first to steal it (Garf throws a tantrum). Roll Rowblex into his open
+// mouth while he's inhaling and he eats Rowblex instead, chews, and spits him at the boss.
+const SNACKS = [
+  { kind: 'fish', name: 'ROTTEN FISH' }, { kind: 'donut', name: 'SLIME DONUT' }, { kind: 'chicken', name: 'RUBBER CHICKEN' },
+  { kind: 'fruitcake', name: 'FRUITCAKE' }, { kind: 'wrench', name: 'RUSTY WRENCH' },
+];
+function garfMouth() { const g = G.garf, r = g.r + 0.35; return { x: g.x + Math.cos(g.ang) * r, y: g.y + Math.sin(g.ang) * r }; }
+function angDiff(a, b) { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; }
+function dropSnack() {
+  const sn = pick(SNACKS);
+  let x, y, tries = 0;
+  do { x = rand(5.5, 14.5); y = rand(12.6, 17.2); tries++; } while (tries < 20 && (Math.hypot(x - G.garf.x, y - G.garf.y) < 4 || G.bumpers.some(p => Math.hypot(x - p.x, y - p.y) < 2) || MOUTHS.some(m => x > m.x0 - 0.8 && x < m.x1 + 0.8 && y > 14.6)));
+  G.snack = { ...sn, x, y, dropT: 0.6, t: 0, vx: 0, vy: 0 };
+  const g = G.garf; g.eat = 'hungry'; g.eatT = 0; g.say = pick(['FOOOOD', 'is that a ' + sn.name.toLowerCase() + '?!', 'SNACK TIME', 'mine. MINE.']); g.sayT = 1.6;
+  Snd.walrus(); popText(x, y - 1.2, sn.name + '!', '#ffd24a', true);
+  tip('snack', "Garf wants that snack! Knock it away to steal it, or roll into his open mouth and he'll spit you at the boss.");
+}
+function updateGarfEating(sdt, dt) {
+  const g = G.garf, sn = G.snack;
+  g.tantrum = Math.max(0, g.tantrum - dt);
+  if (G.mode !== 'play') { if (g.eat !== 'idle') { g.eat = 'idle'; G.snack = null; } return; }
+  if (g.eat === 'idle') { g.snackT -= sdt; if (g.snackT <= 0 && !G.tilted) dropSnack(); return; }
+  if (g.eat === 'chomp') { g.eatT -= dt; if (g.eatT <= 0) { g.eat = 'idle'; g.snackT = rand(15, 22); } return; }
+  if (g.eat === 'chewing') return; // Rowblex is in his mouth, handled with the ball
+  if (!sn) { g.eat = 'idle'; g.snackT = rand(15, 22); return; }
+  g.eatT += sdt;
+  if (sn.dropT > 0) { sn.dropT -= sdt; return; }
+  sn.t += sdt;
+  // turn to face the snack, then inhale it
+  const want = Math.atan2(sn.y - g.y, sn.x - g.x);
+  g.ang += clamp(angDiff(g.ang, want), -sdt * 6, sdt * 6);
+  g.spin = 0;
+  if (Math.abs(angDiff(g.ang, want)) < 0.25) {
+    const m = garfMouth(), dx = m.x - sn.x, dy = m.y - sn.y, d = Math.hypot(dx, dy) || 1;
+    const pull = 1.2 + sn.t * 2.2;
+    sn.x += dx / d * pull * sdt; sn.y += dy / d * pull * sdt;
+    if (Math.random() < 0.7 && G.parts.length < 480) { const a = Math.random() * TAU, r = rand(1.5, 4); G.parts.push({ x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r, vx: -Math.cos(a) * r * 3, vy: -Math.sin(a) * r * 3, life: 0.3, max: 0.3, col: 'rgba(200,255,200,0.8)', size: 0.07, type: 'spark' }); }
+    if (Math.random() < sdt * 6) Snd.noise(0.15, 0.03, 600, 'lowpass');
+    // the suction tugs Rowblex toward his mouth too
+    for (const b of G.balls) {
+      if (b.ramp || b.held || b.x > FW) continue;
+      const bx = m.x - b.x, by = m.y - b.y, bd = Math.hypot(bx, by);
+      if (bd < 5 && bd > 0.01) { const f = 14 * (1 - bd / 5); b.vx += bx / bd * f * sdt; b.vy += by / bd * f * sdt; }
+    }
+    if (d < 0.5) { // CHOMP
+      G.snack = null; g.eat = 'chomp'; g.eatT = 0.8; g.chew = 0.8; g.charge = true; g.flash = 0.2;
+      Snd.chomp(); setTimeout(() => Snd.gulp(), 250); setTimeout(() => { Snd.fart(false); }, 900);
+      popText(g.x, g.y - 2.4, pick(['NOM NOM', 'GULP', 'CHOMP!', '*burp*']), '#9aff4a', true);
+      g.say = pick(['delicious', 'more.', 'that was the best ' + sn.name.toLowerCase() + ' ever', '*happy walrus noises*']); g.sayT = 1.5;
+      fartCloud(g.x - Math.cos(g.ang) * 1.4, g.y - Math.sin(g.ang) * 1.4, -Math.cos(g.ang), 8);
+    }
+  }
+  if (g.eatT > 9) { G.snack = null; g.eat = 'idle'; g.snackT = rand(15, 22); }
+}
+// Rowblex touches the snack before Garf gets it
+function snackStolen(b) {
+  const sn = G.snack, g = G.garf;
+  G.snack = null; g.eat = 'idle'; g.snackT = rand(15, 22); g.tantrum = 2.5; g.spin = 10;
+  addScore(15000, sn.x, sn.y - 1, '#ffd24a'); popText(sn.x, sn.y - 2.2, 'SNACK STOLEN!', '#ffd24a', true);
+  burst(sn.x, sn.y, 18, '#ffd24a', 9, 0.14, 0.5); Snd.pickup(); Snd.catch(); hitChain();
+  g.say = pick(['MY SNACK!!', 'THIEF!', 'you ROUND little...', 'I WAS GONNA EAT THAT']); g.sayT = 1.8;
+  Snd.walrus(); setTimeout(() => Snd.fart(true), 300); fartCloud(g.x, g.y, 1, 12); fartCloud(g.x, g.y, -1, 12);
+  shotCombo('SNACK', sn.x, sn.y);
+}
+// Rowblex rolls into the open mouth: Garf eats him, chews, and spits him at the boss
+function garfEatsBall(b) {
+  const g = G.garf;
+  b.held = 1.1; b.vx = b.vy = 0; b.orbit = null;
+  g.eat = 'chewing'; g.flash = 0.2; g.chew = 1.1;
+  Snd.chomp(); shake(0.5); G.freeze = Math.max(G.freeze, 0.06);
+  popText(g.x, g.y - 2.4, 'GARF ATE ROWBLEX!', '#9aff4a', true);
+  g.say = pick(['crunchy', 'tastes like rust', 'hmm, needs salt', 'OW my teeth']); g.sayT = 1.2;
+}
+function garfSpit(b) {
+  const g = G.garf, m = garfMouth(), bs = G.boss;
+  const tx = bs ? bs.x : CX, ty = bs ? bs.y : 4;
+  const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1;
+  g.ang = Math.atan2(dy, dx);
+  const m2 = garfMouth();
+  b.held = 0; b.x = m2.x + dx / d * 0.6; b.y = m2.y + dy / d * 0.6; b.vx = dx / d * 44; b.vy = dy / d * 44; b.fart = 1.6;
+  g.eat = 'idle'; g.snackT = rand(12, 18); g.spin = 6;
+  if (G.snack) G.snack = null;
+  addScore(10000, g.x, g.y - 2.4, '#9aff4a'); popText(g.x, g.y - 3.4, 'PTOOEY!', '#9aff4a', true);
+  Snd.fart(true); Snd.boing(); shake(0.6);
+  fartCloud(m2.x, m2.y, dx / d, 14);
+  shotCombo('SPIT', g.x, g.y);
 }
 function hitGarf(b) {
   const g = G.garf;
@@ -664,7 +761,7 @@ if ('ontouchstart' in window) document.body.classList.add('touch');
 function resetTable() {
   G.score = 0; G.ballsLeft = 3; G.balls = []; G.goons = []; G.shots = []; G.temps = []; G.parts = []; G.pops = []; G.beams = []; G.bombs = []; G.msgs = [];
   G.chain = 0; G.mult = 1; G.warpT = 0; G.ts = G.tsTarget = 1; G.flipT = G.reverseT = G.tiltT = G.zeroGT = G.fogT = 0; G.camRot = 0;
-  G.bossIdx = 0; G.loop = 0; G.boss = null; G.intermission = 0; G.garf.hits = 0; G.garf.charge = false;
+  G.bossIdx = 0; G.loop = 0; G.boss = null; G.intermission = 0; G.garf.hits = 0; G.garf.charge = false; G.garf.eat = 'idle'; G.garf.snackT = 14; G.garf.tantrum = 0; G.snack = null;
   G.jp = 0; G.superJP = false; G.ov = 0; G.combo = 0; G.comboT = 0; G.tiltM = 0; G.tilted = false;
   G.stats = { ramps: 0, orbits: 0, bosses: 0 };
   for (const p of G.bumpers) p.lit = false;
@@ -777,6 +874,7 @@ function update(dt) {
     }
     for (const b of G.balls) {
       if (b.ramp) { rideRamp(b, h); continue; }
+      if (b.held) continue;
       b.onFlip = null;
       stepBall(b, h);
       if (b.onFlip) b.flipped = true;
@@ -794,6 +892,12 @@ function update(dt) {
     b.volt = Math.max(0, b.volt - sdt); b.fart = Math.max(0, b.fart - sdt); b.hurt = Math.max(0, b.hurt - dt);
     b.trail.push([b.x, b.y]); if (b.trail.length > 12) b.trail.shift();
     trackOrbit(b);
+    if (b.held) {
+      const m = garfMouth(); b.x = m.x; b.y = m.y; b.vx = b.vy = 0;
+      b.held -= dt; if (Math.random() < dt * 8) { Snd.smack(0); shake(0.15); }
+      if (b.held <= 0) garfSpit(b);
+      continue;
+    }
     if (b.ramp) { b.ramp.tick -= dt; if (b.ramp.tick <= 0) { b.ramp.tick = 0.07; sfx.rampTick(Math.abs(b.ramp.v)); } continue; }
     if (b.fart > 0 && Math.random() < 0.6) G.parts.push({ x: b.x, y: b.y, vx: rand(-1, 1), vy: rand(-1, 1), life: 0.7, max: 0.7, col: pick(['#9aff4a', '#6fd22a']), size: rand(0.2, 0.45), type: 'cloud' });
     if (b.volt > 0) {
@@ -825,8 +929,12 @@ function update(dt) {
   // Garf spins on his axle in the middle of the compass wheel; every hit spins him faster for a moment
   const g = G.garf;
   g.cd = Math.max(0, (g.cd || 0) - dt); g.flash = Math.max(0, g.flash - dt); g.sayT = Math.max(0, g.sayT - dt);
-  g.spin += ((G.intermission > 0 ? 3.4 : 2.2) - g.spin) * Math.min(1, dt * 0.8);
-  g.ang += g.spin * sdt;
+  updateGarfEating(sdt, dt);
+  if (g.eat === 'idle' || g.eat === 'chomp') {
+    g.spin += ((g.tantrum > 0 ? 10 : G.intermission > 0 ? 3.4 : 2.2) - g.spin) * Math.min(1, dt * 0.8);
+    g.ang += g.spin * sdt;
+  }
+  g.chew = Math.max(0, g.chew - dt);
   g.bob += sdt * 8;
   if (G.mode === 'play' && Math.random() < sdt * 0.05) { g.say = pick(GARF_SAY); g.sayT = 1.2; if (Math.random() < 0.5) { Snd.fart(false); fartCloud(g.x + Math.cos(g.ang + Math.PI) * 1.4, g.y + Math.sin(g.ang + Math.PI) * 1.4, Math.cos(g.ang + Math.PI), 6); } }
 
@@ -1067,6 +1175,26 @@ function drawBall(b) {
   ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.drawImage(art, -size / 2, -size / 2, size, size); ctx.restore();
   if (b.volt > 0 && Math.random() < 0.5) bolt(b.x, b.y, b.x + rand(-1.5, 1.5), b.y + rand(-1.5, 1.5), '#dff4ff', 0.05);
 }
+function drawSnack(sn) {
+  const drop = Math.max(0, sn.dropT), y = sn.y - drop * 6, s = 1 + Math.sin(G.time * 6) * 0.06;
+  if (drop <= 0) { ctx.strokeStyle = `rgba(255,210,74,${0.4 + Math.sin(G.time * 10) * 0.3})`; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.arc(sn.x, sn.y, 0.85, 0, TAU); ctx.stroke(); }
+  ctx.save(); ctx.translate(sn.x, y); ctx.scale(s, s); ctx.rotate(Math.sin(G.time * 3) * 0.2);
+  if (sn.kind === 'fish') {
+    ctx.fillStyle = '#7a9aa8'; ctx.beginPath(); ctx.ellipse(0, 0, 0.55, 0.28, 0, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-0.45, 0); ctx.lineTo(-0.8, -0.28); ctx.lineTo(-0.8, 0.28); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#2a3a40'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.ellipse(0, 0, 0.55, 0.28, 0, 0, TAU); ctx.stroke();
+    ctx.fillStyle = '#000'; ctx.font = 'bold 0.3px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('x', 0.32, -0.05);
+    ctx.fillStyle = 'rgba(154,255,74,0.6)'; for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(-0.2 + i * 0.2, -0.45 - Math.sin(G.time * 4 + i) * 0.1, 0.06, 0, TAU); ctx.fill(); } // stink
+  } else if (sn.kind === 'donut') {
+    ctx.fillStyle = '#c8884a'; ctx.beginPath(); ctx.arc(0, 0, 0.5, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#7dff6a'; ctx.beginPath(); ctx.arc(0, 0, 0.42, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#2a1a10'; ctx.beginPath(); ctx.arc(0, 0, 0.16, 0, TAU); ctx.fill();
+    for (let i = 0; i < 7; i++) { ctx.fillStyle = ['#ff4a8a', '#ffd24a', '#4ad0ff'][i % 3]; const a = i * 0.9; ctx.fillRect(Math.cos(a) * 0.3 - 0.03, Math.sin(a) * 0.3 - 0.03, 0.08, 0.04); }
+  } else {
+    const p = PROPS[sn.kind]; if (p) ctx.drawImage(p.tex, -p.w * 0.7, -p.h * 0.7, p.w * 1.4, p.h * 1.4);
+  }
+  ctx.restore();
+}
 // the boss's rocky perch at the top of the table
 function drawCliff(x, y) {
   ctx.save(); ctx.translate(x, y);
@@ -1142,9 +1270,16 @@ function render() {
   const g = G.garf, m = ART.mount;
   const gi = g.flash > 0 ? m.length - 1 : Math.floor(g.bob) % (m.length - 2);
   ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(g.x + 0.2, g.y + 0.3, g.r + 0.15, 0, TAU); ctx.fill();
+  if (g.eat === 'hungry' && G.snack && G.snack.dropT <= 0) {
+    const mo = garfMouth(), gl = ctx.createRadialGradient(mo.x, mo.y, 0.1, mo.x, mo.y, 1.6);
+    gl.addColorStop(0, 'rgba(160,255,120,0.45)'); gl.addColorStop(1, 'rgba(160,255,120,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(mo.x, mo.y, 1.6, 0, TAU); ctx.fill();
+  }
   ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(g.ang);
+  const chew = g.chew > 0 ? 1 + Math.sin(G.time * 30) * 0.08 : g.eat === 'hungry' ? 1 + Math.sin(G.time * 8) * 0.05 : 1;
+  ctx.scale(chew, 2 - chew);
   drawSpr(m[gi], 0.15, 0.95, 1, 1.42, 1, g.flash);
   ctx.restore();
+  if (G.snack) drawSnack(G.snack);
   // the axle bolt
   ctx.fillStyle = '#d4a63a'; ctx.beginPath(); ctx.arc(g.x, g.y, 0.2, 0, TAU); ctx.fill();
   ctx.strokeStyle = '#3a2a08'; ctx.lineWidth = 0.06; ctx.stroke();
@@ -1410,7 +1545,7 @@ function boot() {
   TABLE = paintTable(); RAMP_LAYER = paintRamps();
   resize(); applySettings(); wireMenus(); refreshBest();
   $('loading').style.display = 'none';
-  window.__G = G; window.__dbg = { timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp };
+  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp };
   window.__ready = true;
   requestAnimationFrame(frame);
 }

@@ -12,6 +12,7 @@ Play: https://unaimedplayer2025-afk.github.io/TweakerQuest/pinball/
 - **Two orbits** along the side walls loop the ball over the top. 3 orbits = OVERVOLT (electric ball, triple boss damage).
 - **ROLEZ pop bumpers** (top right): light all 3 for Time Warp slow-mo multiball. Hit the blinking one straight off the plunger for a skill shot.
 - **Garf** patrols the middle: fart boost on every hit, mega fart every 6th. The slime ramp charges his next fart.
+- **Garf's snack attack**: snacks land on the table and Garf stops spinning to vacuum them in (pulling Rowblex along). Knock the snack away to steal it, or roll into his open mouth: he eats Rowblex, chews, and spits him at the boss.
 - **Bosses** at the top: Doc Rodswell, Stevie Tripod, Santa Claws 9000, Major Glare, Doomslab. Every boss move is announced with a "!" and its name before it lands.
 - Back-to-back shots score combos. Shoving saves balls, but too much and it TILTS.
 
