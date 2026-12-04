@@ -1741,6 +1741,31 @@ function bolt(x0, y0, x1, y1, col, w = 0.08) {
   ctx.lineTo(x1, y1); ctx.stroke();
 }
 
+// a flame aura round Rowblex so he is easy to track: a hot ring plus flame tongues streaming back from his motion
+function drawFlame(b, lift) {
+  const sp = Math.hypot(b.vx, b.vy), R0 = BR * lift, t = G.time;
+  const dx = sp > 0.5 ? -b.vx / sp : 0, dy = sp > 0.5 ? -b.vy / sp : 1; // flames stream behind him (or rise when still)
+  const len = R0 * (2.6 + Math.min(sp, 40) / 10);
+  const hot = b.volt > 0 ? ['rgba(190,235,255,', 'rgba(90,170,255,'] : ['rgba(255,230,120,', 'rgba(255,90,20,'];
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  // outer glow
+  const gl = ctx.createRadialGradient(b.x, b.y, R0 * 0.8, b.x, b.y, R0 * 3.6);
+  gl.addColorStop(0, hot[1] + '0.75)'); gl.addColorStop(0.5, hot[1] + '0.3)'); gl.addColorStop(1, hot[1] + '0)');
+  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(b.x, b.y, R0 * 3.6, 0, TAU); ctx.fill();
+  // flame tongues
+  for (let i = 0; i < 5; i++) {
+    const off = (i - 2) * 0.32 + Math.sin(t * 13 + i * 2.1) * 0.12, a = Math.atan2(dy, dx) + off;
+    const L = len * (0.65 + 0.35 * Math.abs(Math.sin(t * 17 + i * 1.7))), cx = Math.cos(a), cy = Math.sin(a);
+    const tx = b.x + cx * (R0 * 1.3 + L), ty = b.y + cy * (R0 * 1.3 + L), nx = -cy * R0 * 0.8, ny = cx * R0 * 0.8;
+    const fg = ctx.createLinearGradient(b.x, b.y, tx, ty); fg.addColorStop(0, hot[0] + '1)'); fg.addColorStop(0.5, hot[1] + '0.85)'); fg.addColorStop(1, hot[1] + '0)');
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(b.x + nx, b.y + ny);
+    ctx.quadraticCurveTo(b.x + cx * R0 * 1.4 + nx * 1.1, b.y + cy * R0 * 1.4 + ny * 1.1, tx, ty);
+    ctx.quadraticCurveTo(b.x + cx * R0 * 1.4 - nx * 1.1, b.y + cy * R0 * 1.4 - ny * 1.1, b.x - nx, b.y - ny); ctx.closePath(); ctx.fill();
+  }
+  // hot ring right round the shell
+  ctx.strokeStyle = hot[0] + (0.75 + Math.sin(t * 20) * 0.2) + ')'; ctx.lineWidth = 0.14; ctx.beginPath(); ctx.arc(b.x, b.y, R0 * 1.25, 0, TAU); ctx.stroke();
+  ctx.restore();
+}
 function drawBall(b) {
   const lift = b.ramp ? 1.14 : b.layer ? 1.07 : 1;
   if (b.trail.length > 2) {
@@ -1749,6 +1774,7 @@ function drawBall(b) {
   }
   if (b.ramp || b.layer) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(b.x + 0.35, b.y + 0.45, BR, BR * 0.8, 0, 0, TAU); ctx.fill(); }
   if (b.volt > 0) { const gl = ctx.createRadialGradient(b.x, b.y, 0.2, b.x, b.y, 1.8); gl.addColorStop(0, 'rgba(160,220,255,0.7)'); gl.addColorStop(1, 'rgba(160,220,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(b.x, b.y, 1.8, 0, TAU); ctx.fill(); }
+  drawFlame(b, lift);
   const art = BALL_ART[b.hurt > 0 ? 1 : 0], size = art.span * BR / 0.28 * lift;
   ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.drawImage(art, -size / 2, -size / 2, size, size); ctx.restore();
   if (b.volt > 0 && Math.random() < 0.5) bolt(b.x, b.y, b.x + rand(-1.5, 1.5), b.y + rand(-1.5, 1.5), '#dff4ff', 0.05);

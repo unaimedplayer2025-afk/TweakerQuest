@@ -8,6 +8,7 @@ Play: https://unaimedplayer2025-afk.github.io/TweakerQuest/pinball/
 - **Phone**: tap the left or right half of the screen to flip, hold and release to launch, swipe up/left/right to shove
 
 ## The table
+- Rowblex has a **flame aura** (blue when supercharged) so he is easy to follow.
 - You play **one ball**. Multiball (ROLEZ TIME WARP) takes 3 separate shots into the ROLEZ bumpers.
 - The board is **electrified**: current runs round the rails and arcs jump between the posts, slings, bumpers and Garf, and onto Rowblex when he rolls close.
 - **Two wire ramps** that cross over the top. Too soft and the ball rolls back. Each one lights a JACKPOT lamp; 3 lamps = SUPER JACKPOT on the next boss hit.
