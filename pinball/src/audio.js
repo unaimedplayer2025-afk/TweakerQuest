@@ -74,7 +74,7 @@ const Snd = {
     ];
     for (const [a, vol] of tracks) {
       if (!a || a._dead) continue;
-      const target = (!this.muted && this.unlocked && !this.quiet) ? vol : 0;
+      const target = (!this.muted && this.unlocked && !this.quiet) ? vol * this.musicVol : 0;
       if (a.volume < target) a.volume = Math.min(target, a.volume + dt * fade * Math.max(target, 0.4));
       else if (a.volume > target) a.volume = Math.max(target, a.volume - dt * fade * 0.5);
       if (target > 0.01 && a.paused && this.unlocked && !this.muted) {
@@ -96,6 +96,8 @@ const Snd = {
     }
   },
   toggleMute() { this.setMuted(!this.muted); return this.muted; },
+  sfxVol: 1, musicVol: 1,
+  _dest() { if (!this._sfxGain) { this._sfxGain = this.ctx.createGain(); this._sfxGain.connect(this.ctx.destination); } this._sfxGain.gain.value = this.sfxVol; return this._sfxGain; },
   _out() { if (!this.ctx || this.muted) return null; if (this.ctx.state === 'suspended') this.ctx.resume(); return this.ctx; },
   tone(freq, dur, type = 'square', vol = 0.08, slide = 0) {
     const c = this._out(); if (!c) return;
@@ -104,7 +106,7 @@ const Snd = {
     if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, slide), c.currentTime + dur);
     g.gain.setValueAtTime(vol, c.currentTime);
     g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
-    o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + dur + 0.02);
+    o.connect(g); g.connect(this._dest()); o.start(); o.stop(c.currentTime + dur + 0.02);
   },
   noise(dur, vol = 0.1, freq = 800, type = 'lowpass') {
     const c = this._out(); if (!c) return;
@@ -114,7 +116,7 @@ const Snd = {
     const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq;
     const g = c.createGain(); g.gain.setValueAtTime(vol, c.currentTime);
     g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
-    n.connect(f); f.connect(g); g.connect(c.destination); n.start();
+    n.connect(f); f.connect(g); g.connect(this._dest()); n.start();
   },
   surge(n = 0) { // electric body surge: buzzy crackle, bigger on the third hit
     this.tone(70 + n * 20, 0.16 + n * 0.06, 'sawtooth', 0.07 + n * 0.02, 50);
@@ -135,7 +137,7 @@ const Snd = {
     lfo.frequency.value = big ? 23 : 31; lg.gain.value = big ? 30 : 22; lfo.connect(lg); lg.connect(o.frequency);
     f.type = 'lowpass'; f.frequency.value = 700;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(big ? 0.22 : 0.16, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    o.connect(f); f.connect(g); g.connect(c.destination);
+    o.connect(f); f.connect(g); g.connect(this._dest());
     o.start(t); lfo.start(t); o.stop(t + d + 0.05); lfo.stop(t + d + 0.05);
     this.noise(0.12, 0.05, 500, 'lowpass');
   },
@@ -173,7 +175,7 @@ const Snd = {
     lfo.frequency.value = 19; lg.gain.value = 12; lfo.connect(lg); lg.connect(o.frequency);
     f.type = 'lowpass'; f.frequency.value = 850;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.17, t + 0.07); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
-    o.connect(f); o2.connect(f); f.connect(g); g.connect(c.destination);
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(this._dest());
     [o, o2, lfo].forEach(n => { n.start(t); n.stop(t + 1); });
     this.noise(0.5, 0.07, 320, 'lowpass');
   },
@@ -205,7 +207,7 @@ const Snd = {
     o.frequency.setValueAtTime(320, t); o.frequency.exponentialRampToValueAtTime(720, t + 0.18); o.frequency.exponentialRampToValueAtTime(240, t + 0.7);
     f.type = 'bandpass'; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(1800, t + 0.2); f.frequency.linearRampToValueAtTime(600, t + 0.7); f.Q.value = 3;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
-    o.connect(f); f.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 0.8);
+    o.connect(f); f.connect(g); g.connect(this._dest()); o.start(t); o.stop(t + 0.8);
     this.tone(70, 0.6, 'square', 0.06, 40);
   },
   gameOver() { [392, 330, 262, 196].forEach((f, i) => setTimeout(() => this.tone(f, 0.38, 'triangle', 0.08), i * 230)); },

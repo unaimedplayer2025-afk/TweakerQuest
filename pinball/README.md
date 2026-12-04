@@ -4,11 +4,19 @@ Rowblex is the ball. Garf is a bumper. The TweakerQuest bosses are on the table 
 
 Play: https://unaimedplayer2025-afk.github.io/TweakerQuest/pinball/
 
-- **Desktop**: ← / Z left flipper, → / / right flipper, hold Space to launch, ↑ shoves the table, P pause, M mute
-- **Phone**: tap the left or right half of the screen to flip, hold and release to launch, swipe up to shove
+- **Desktop**: ← / Z left flipper, → / / right flipper (rebind in Settings), hold Space to launch, ↑ / Q / E shove the table, P pause, M mute
+- **Phone**: tap the left or right half of the screen to flip, hold and release to launch, swipe up/left/right to shove
 
-Bosses rotate: Doc Rodswell (reverses your flippers, throws flasks), Stevie Tripod (tilts the table, hairballs),
-Santa Claws 9000 (reindeer drones, fruitcake bombs), Major Glare (glare beam), Doomslab (flips the whole table, zero gravity, stomps).
-Light all 3 ROLEZ bumpers for Time Warp multiball, hit Garf for fart boosts (6 hits = mega fart), chain 10 hits for OVERVOLT.
+## The table
+- **Two wire ramps** that cross over the top. Too soft and the ball rolls back. Each one lights a JACKPOT lamp; 3 lamps = SUPER JACKPOT on the next boss hit.
+- **Two orbits** along the side walls loop the ball over the top. 3 orbits = OVERVOLT (electric ball, triple boss damage).
+- **ROLEZ pop bumpers** (top right): light all 3 for Time Warp slow-mo multiball. Hit the blinking one straight off the plunger for a skill shot.
+- **Garf** patrols the middle: fart boost on every hit, mega fart every 6th. The slime ramp charges his next fart.
+- **Bosses** at the top: Doc Rodswell, Stevie Tripod, Santa Claws 9000, Major Glare, Doomslab. Every boss move is announced with a "!" and its name before it lands.
+- Back-to-back shots score combos. Shoving saves balls, but too much and it TILTS.
 
-Self-contained in this folder except the music, which it borrows from `../audio/`. `src/sprites.js` and `src/audio.js` are copies of the arena game's versions.
+## Under the hood
+- Adaptive substeps (ball never moves more than ~0.1 units per step), tapered flippers that hand their real surface speed to the ball, held flippers soak up energy for catches and cradles.
+- Settings, high scores (top 10 with initials) and the last initials are saved in the browser's localStorage.
+
+Self-contained in this folder except the music, which it borrows from `../audio/`. `src/sprites.js` and `src/audio.js` are copies of the arena game's versions (audio.js here adds separate music and effects volume).

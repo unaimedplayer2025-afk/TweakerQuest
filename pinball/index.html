@@ -11,40 +11,129 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; height: 100%; background: #0c0708; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif; color: #f4ead2; }
   canvas#game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
-  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; background: radial-gradient(ellipse at center, #1a0d0acc 0%, #0c0708f0 70%); z-index: 5; }
+  .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; background: radial-gradient(ellipse at center, #1a0d0acc 0%, #0c0708f0 70%); z-index: 5; overflow-y: auto; }
   .overlay.hide { display: none; }
   h1 { font: 900 clamp(34px, 9vw, 74px)/0.92 Impact, 'Arial Black', sans-serif; margin: 0; letter-spacing: 2px; color: #7dff6a; text-shadow: 0 4px 0 #1b5a12, 0 0 30px #5dff3a88, 0 8px 18px #000; transform: rotate(-3deg); }
   h1 span { display: block; color: #ffd24a; text-shadow: 0 4px 0 #7a4a08, 0 0 30px #ffb02088, 0 8px 18px #000; font-size: 0.62em; transform: rotate(4deg); }
+  h2 { font: 900 30px Impact, 'Arial Black', sans-serif; letter-spacing: 2px; color: #ffd24a; margin: 0 0 14px; text-shadow: 0 3px 0 #7a4a08; }
   .tag { margin: 14px 0 18px; font-size: clamp(13px, 3.6vw, 17px); opacity: .9; max-width: 520px; }
-  .btn { font: 900 24px Impact, 'Arial Black', sans-serif; letter-spacing: 2px; padding: 14px 40px; border-radius: 14px; border: 4px solid #ffd24a; color: #1a0d04; background: linear-gradient(#ffe27a, #e0a020); box-shadow: 0 6px 0 #7a4a08, 0 0 24px #ffb02066; cursor: pointer; animation: throb 0.9s ease-in-out infinite alternate; }
+  .btn { font: 900 24px Impact, 'Arial Black', sans-serif; letter-spacing: 2px; padding: 12px 40px; border-radius: 14px; border: 4px solid #ffd24a; color: #1a0d04; background: linear-gradient(#ffe27a, #e0a020); box-shadow: 0 6px 0 #7a4a08, 0 0 24px #ffb02066; cursor: pointer; }
+  .btn.big { animation: throb 0.9s ease-in-out infinite alternate; }
+  .btn.small { font-size: 16px; padding: 8px 18px; border-width: 3px; box-shadow: 0 4px 0 #7a4a08; background: linear-gradient(#3a2a18, #1a120a); color: #ffd24a; }
   @keyframes throb { from { transform: scale(1) rotate(-1deg); } to { transform: scale(1.06) rotate(1deg); } }
-  .how { margin-top: 20px; font-size: 13px; line-height: 1.6; opacity: .8; max-width: 520px; }
-  .how b { color: #ffd24a; }
-  .best { margin-top: 10px; font-size: 14px; color: #9ad8ff; min-height: 1em; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
+  .best { margin-top: 12px; font-size: 14px; color: #9ad8ff; min-height: 1em; }
+  .panel { max-width: 560px; width: 100%; text-align: left; font-size: 14px; line-height: 1.55; background: #0008; border: 2px solid #d4a63a66; border-radius: 14px; padding: 16px 18px; }
+  .panel b { color: #ffd24a; }
+  .panel .g { color: #7dff6a; } .panel .bl { color: #7ad0ff; } .panel .r { color: #ff7a5a; } .panel .p { color: #c48aff; }
+  .panel ul { margin: 6px 0 10px; padding-left: 20px; }
+  .set { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #ffffff14; }
+  .set:last-child { border: 0; }
+  .set input[type=range] { width: 50%; accent-color: #ffd24a; }
+  .set button { font: bold 14px Trebuchet MS, sans-serif; padding: 6px 12px; border-radius: 8px; border: 2px solid #d4a63a; background: #1a120a; color: #ffd24a; cursor: pointer; min-width: 90px; }
+  .set button.wait { background: #ffd24a; color: #1a0d04; }
+  table.hs { width: 100%; border-collapse: collapse; font-size: 16px; }
+  table.hs td { padding: 4px 6px; border-bottom: 1px solid #ffffff10; }
+  table.hs td:first-child { color: #d4a63a; width: 34px; } table.hs td:last-child { text-align: right; color: #ffe27a; font-weight: bold; }
+  table.hs tr.me td { background: #ffd24a22; }
+  #entry { display: flex; flex-direction: column; align-items: center; }
+  #entry.hide { display: none; }
+  #initials { font: 900 40px Impact, sans-serif; width: 150px; text-align: center; letter-spacing: 10px; text-transform: uppercase; background: #000a; color: #7dff6a; border: 3px solid #7dff6a; border-radius: 10px; padding: 4px; margin: 10px 0; user-select: text; -webkit-user-select: text; }
   #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font: 900 22px Impact, sans-serif; letter-spacing: 2px; background: #0c0708; z-index: 9; color: #7dff6a; }
-  .touchOnly { display: none; } body.touch .touchOnly { display: inline; } body.touch .keysOnly { display: none; }
+  .touchOnly { display: none; } body.touch .touchOnly { display: list-item; } body.touch .keysOnly { display: none; }
+  #pauseBtn { position: fixed; left: max(8px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); z-index: 4; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #d4a63a88; background: #0009; color: #ffd24a; font: bold 15px sans-serif; display: none; cursor: pointer; }
+  body.playing #pauseBtn { display: block; }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<button id="pauseBtn" aria-label="Pause">II</button>
 <div id="loading">GREASING THE FLIPPERS...</div>
+
 <div id="title" class="overlay">
   <h1>ROWBLEX<span>PINBALL PANDEMONIUM</span></h1>
   <div class="tag">Rowblex has been rolled into a ball. Garf is a bumper now. The bosses are on the table and they are NOT happy about it.</div>
-  <button class="btn" id="playBtn">PLUNGE!</button>
+  <button class="btn big" id="playBtn">PLUNGE!</button>
+  <div class="row">
+    <button class="btn small" data-open="howto">HOW TO PLAY</button>
+    <button class="btn small" data-open="scores">HIGH SCORES</button>
+    <button class="btn small" data-open="settings">SETTINGS</button>
+  </div>
   <div class="best" id="best"></div>
-  <div class="how">
-    <span class="keysOnly"><b>← / Z</b> left flipper · <b>→ / /</b> right flipper · hold <b>SPACE</b> to launch · <b>↑</b> shove the table · <b>M</b> mute</span>
-    <span class="touchOnly">Tap the <b>left half</b> or <b>right half</b> of the screen to flip. Hold anywhere to launch. Swipe <b>up</b> to shove the table.</span>
-    <br>Smack the boss until it breaks · light all 3 <b>ROLEZ</b> for Time Warp multiball · fart off <b>Garf</b> · chain hits to go <b>OVERVOLT</b>
+</div>
+
+<div id="howto" class="overlay hide">
+  <h2>HOW TO PLAY</h2>
+  <div class="panel">
+    <b>Controls</b>
+    <ul>
+      <li class="keysOnly"><b>Left flipper</b>: ← or Z · <b>Right flipper</b>: → or / (change them in Settings)</li>
+      <li class="keysOnly"><b>Launch</b>: hold Space, let go. Hold longer for more power</li>
+      <li class="keysOnly"><b>Shove the table</b>: ↑ (forward), Q (from the left), E (from the right)</li>
+      <li class="touchOnly"><b>Flippers</b>: tap the left or right half of the screen</li>
+      <li class="touchOnly"><b>Launch</b>: hold anywhere, let go. <b>Shove</b>: swipe up, left or right</li>
+      <li>Shove too much and you <span class="r">TILT</span>: your flippers go dead until the ball drains</li>
+    </ul>
+    <b>The shots</b>
+    <ul>
+      <li><span class="g">Ramps</span> (the two rails that cross over the top): hit them hard or the ball rolls back. Each ramp lights a <b>JACKPOT</b> lamp. Light 3, then hit the boss for a <b>SUPER JACKPOT</b> (huge damage)</li>
+      <li><span class="bl">Orbits</span> (the lanes along the far left and right walls): loop the ball around the top. 3 orbits = <span class="bl">OVERVOLT</span>, an electric ball that zaps goons and hits the boss 3x harder</li>
+      <li><b>ROLEZ bumpers</b> (top right): hit all 3 for <span class="bl">TIME WARP</span>, a slow-motion multiball</li>
+      <li><span class="g">Garf</span> patrols the middle. Hit him for a fart boost. 6 hits = MEGA FART</li>
+      <li>Hit shots back to back for <b>COMBOS</b>. Hit the flashing ROLEZ bumper straight off the launch for a <b>SKILL SHOT</b></li>
+    </ul>
+    <b>The bosses</b>
+    <ul>
+      <li>Smack the boss at the top until it breaks, then the next one shows up. They fight back, but you always get a warning first: <span class="p">a "!" and the name of the move</span></li>
+    </ul>
+  </div>
+  <div class="row"><button class="btn small" data-close>BACK</button></div>
+</div>
+
+<div id="scores" class="overlay hide">
+  <h2>HIGH SCORES</h2>
+  <div class="panel"><table class="hs" id="hsTable"></table></div>
+  <div class="row"><button class="btn small" data-close>BACK</button></div>
+</div>
+
+<div id="settings" class="overlay hide">
+  <h2>SETTINGS</h2>
+  <div class="panel">
+    <div class="set"><span>Music volume</span><input type="range" id="setMusic" min="0" max="100"></div>
+    <div class="set"><span>Sound effects</span><input type="range" id="setSfx" min="0" max="100"></div>
+    <div class="set"><span>Screen shake</span><button id="setShake"></button></div>
+    <div class="set keysOnly"><span>Left flipper key</span><button id="keyL"></button></div>
+    <div class="set keysOnly"><span>Right flipper key</span><button id="keyR"></button></div>
+    <div class="set"><span>Tips during play</span><button id="setTips"></button></div>
+  </div>
+  <div class="row"><button class="btn small" data-close>BACK</button></div>
+</div>
+
+<div id="pause" class="overlay hide">
+  <h2>PAUSED</h2>
+  <div class="row" style="flex-direction:column;align-items:center">
+    <button class="btn" id="resumeBtn">RESUME</button>
+    <button class="btn small" data-open="settings">SETTINGS</button>
+    <button class="btn small" data-open="howto">HOW TO PLAY</button>
+    <button class="btn small" id="restartBtn">RESTART</button>
+    <button class="btn small" id="quitBtn">QUIT TO MENU</button>
   </div>
 </div>
+
 <div id="over" class="overlay hide">
   <h1 id="overTitle">GAME OVER<span>ROWBLEX HAS BEEN DRAINED</span></h1>
   <div class="tag" id="overText"></div>
-  <button class="btn" id="againBtn">AGAIN!</button>
-  <div class="best" id="best2"></div>
+  <div id="entry" class="hide">
+    <div style="color:#7dff6a;font:900 20px Impact,sans-serif;letter-spacing:2px">NEW HIGH SCORE! YOUR INITIALS:</div>
+    <input id="initials" maxlength="3" autocomplete="off" autocapitalize="characters" spellcheck="false" value="">
+    <button class="btn small" id="saveBtn">SAVE</button>
+  </div>
+  <div class="panel" style="max-width:360px;margin-top:10px"><table class="hs" id="hsTable2"></table></div>
+  <div class="row">
+    <button class="btn" id="againBtn">AGAIN!</button>
+    <button class="btn small" id="menuBtn">MENU</button>
+  </div>
 </div>
-<script type="module" src="src/game.js?v=2"></script>
+<script type="module" src="src/game.js?v=4"></script>
 </body>
 </html>
