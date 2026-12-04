@@ -1036,6 +1036,7 @@ function paintGarfTop() {
 function playSkyVideo() {
   const box = $('vid'), v = $('skyVid');
   if (!box || !v || G.vid || G.mode !== 'play') return;
+  if (v.error || v.readyState < 3) return; // not loaded well enough to play smoothly: skip it, keep playing
   G.vid = true; Snd.quiet = true; G.vidStart = performance.now();
   $('vidSkip').classList.add('hide'); clearTimeout(G.vidSkipT); G.vidSkipT = setTimeout(() => $('vidSkip').classList.remove('hide'), 3000);
   for (const k in keys) keys[k] = false; touchSide.clear(); for (const f of flippers) f.on = false; UPF.on = false; G.plunging = false;
@@ -1043,11 +1044,19 @@ function playSkyVideo() {
   v.currentTime = 0; v.muted = false; v.volume = Math.max(0.2, SET.sfx / 100);
   const fail = () => endSkyVideo();
   const pr = v.play(); if (pr && pr.catch) pr.catch(() => { v.muted = true; v.play().catch(fail); });
+  // lag watchdog: if the picture stops moving for half a second, or it runs long, drop straight back into the game
+  let lastT = -1, stuck = 0;
+  clearInterval(G.vidWatch);
+  G.vidWatch = setInterval(() => {
+    if (!G.vid) { clearInterval(G.vidWatch); return; }
+    if (v.currentTime === lastT) stuck += 100; else { stuck = 0; lastT = v.currentTime; }
+    if (stuck >= (v.currentTime > 0 ? 500 : 1200) || performance.now() - G.vidStart > 12500) endSkyVideo(); // a little longer to get going
+  }, 100);
 }
 function endSkyVideo() {
   const box = $('vid'), v = $('skyVid');
   if (!G.vid) return;
-  G.vid = false; Snd.quiet = false;
+  G.vid = false; Snd.quiet = false; clearInterval(G.vidWatch);
   if (v) v.pause(); if (box) box.classList.add('hide');
   last = performance.now();
 }
@@ -2264,6 +2273,7 @@ function wireMenus() {
   $('vidSkip').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); endSkyVideo(); });
   $('skyVid').load();
   $('skyVid').addEventListener('ended', endSkyVideo);
+  $('skyVid').addEventListener('error', () => { if (G.vid) endSkyVideo(); }); // broken clip: back to the game (stalls are caught by the lag watchdog)
   document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => {
     panelReturn = G.mode === 'pause' ? 'pause' : 'title';
     const id = b.dataset.open;
