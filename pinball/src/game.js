@@ -1226,7 +1226,7 @@ function paintNFT(seed) {
 function spawnNFT() {
   if (G.mode !== 'play' || G.nft) return;
   const n = (G.nftN = (G.nftN || 0) + 1);
-  const spot = pick([[6.6, 19.3], [13.4, 19.3], [10, 12.6], [3.2, 22.6]]);
+  const spot = pick([[7.0, 20.9], [13.0, 20.9], [10, 12.6], [3.2, 22.6]]);
   G.nft = { x: spot[0], y: spot[1], t: 0, dur: 12, price: 2400000, img: paintNFT(1000 + n * 7919), name: pick(NFT_NAMES) + ' #' + Math.floor(rand(100, 9999)), hit: false };
   banner('NFT DROP!', '#ff9ad0', 'Hit it to SELL before the price hits $0', 2.2);
   Snd.pickup(); Snd.tone(1300, 0.2, 'square', 0.04, 2400);
@@ -1282,7 +1282,7 @@ function drawNFT() {
 // ---------------- SUBSCRIPTION TIERS ----------------
 // mid-game the bot's plan lapses: the main flippers drop to FREE TIER (short, slow and laggy) until Rowblex hits UPGRADE
 const FLIP_LEN = 3.85, FREE_LEN = 2.75, FREE_LAG = 0.14;
-const UPG_SPOTS = [[10, 12.6], [6.6, 19.3], [13.4, 19.3]];
+const UPG_SPOTS = [[10, 12.6], [7.0, 20.9], [13.0, 20.9]];
 function freeTier() {
   if (G.mode !== 'play' || G.freeT > 0) return;
   const spots = UPG_SPOTS.filter(q => !G.nft || Math.hypot(q[0] - G.nft.x, q[1] - G.nft.y) > 2.5);
@@ -1402,12 +1402,12 @@ function drawAlgo() {
 }
 
 // ---------------- SPAXX launchpad + dragon ----------------
-// a little black dragon stands on its head on the SPAXX launchpad (on the SKY ARENA deck). Now and then a SPAXX bonus
+// a little black dragon stands on its head on the SPAXX launchpad (on the right end of Doc's stone ledge). Now and then a SPAXX bonus
 // ball comes off the plunger: flip it up the table and it fuels the launch. Upside down the whole way, the dragon blasts
 // off on the flames from its mouth, goes to orbit (the game freezes for the show), then flies home upside down and the
 // tower's arms catch it on the pad. It spits the bonus ball back out onto the deck.
 const SPX_TAGS = ['Paid for with YOUR tokens', 'Ticket price: 1 trillion tokens', 'Dragons are just reusable rockets', 'Mars by next quarter. Probably.'];
-const LAUNCH_PAD = { x: 6.65, y: 3.75 }, DRAGON_S = 0.82;
+const LAUNCH_PAD = { x: 12.15, y: 7.35 }, DRAGON_S = 0.82; // right end of Doc's stone ledge
 // timeline (seconds): countdown on the pad, liftoff, space, then the return and catch back on the table
 const SPX_LIFT = 0.9, SPX_GONE = 1.7, SPX_BACK = 4.1, SPX_CATCH = 5.6, SPX_END = 6.1;
 function spaceEx() {
@@ -1447,7 +1447,7 @@ function updateSpaceEx(dt) {
     addScore(50000, LAUNCH_PAD.x, LAUNCH_PAD.y - 2.6, '#7dff6a');
     banner('DRAGON CAUGHT!', '#7dff6a', 'The tower snagged it upside down. Bonus ball, still in play.', 2.0);
     mineBlock('land'); market(0.2, 'TO THE MOON!');
-    const b = newBall(LAUNCH_PAD.x - 0.6, LAUNCH_PAD.y + 0.9, -2.5, 1.5); b.spx = true; b.spxUsed = true; b.layer = 'up'; b.upT = 0;
+    const b = newBall(LAUNCH_PAD.x - 1.0, LAUNCH_PAD.y + 1.5, -2.5, 2); b.spx = true; b.spxUsed = true;
   }
 }
 function drawSpxBall(b, lift) {
@@ -1554,26 +1554,18 @@ function drawSpaceExScreen(cw, ch) { // orbit, between leaving the top of the ta
 function explodeFx(x, y) { burst(x, y, 40, '#ff9a3a', 14, 0.2, 0.9); burst(x, y, 24, '#ffe07a', 9, 0.16, 0.6); tokenBurst(x, y, 20); }
 
 // ---------------- BLOCKCHAIN + MARKET (around the SKY ARENA) ----------------
-// six blocks hang in a chain under the floating deck. SKY ramps, orbits, deck pads and SPAXX dragon catches each mine
+// six blocks sit in a row right of Garf, under the right ramp entrance. SKY ramps, orbits, deck pads and SPAXX dragon catches each mine
 // the next one. Mine all six for BLOCKCHAIN CONFIRMED and a BULL RUN (x2 scoring). A made-up $TOKN price chart
-// floats in the deck's open middle: it pumps on big plays and crashes when you drain. Blocks pay more when it's high,
+// sits left of Garf, under the left ramp entrance: it pumps on big plays and crashes when you drain. Blocks pay more when it's high,
 // and double if you mine during a dip.
 const CHAIN_N = 6;
-const CHAIN_PTS = (() => {
-  const P = [[1.5, 8.2], [3.5, 8.9], [4.8, 9.75], [6.3, 9.05], [7.5, 8.1]], segs = [];
-  let tot = 0; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); segs.push(d); tot += d; }
-  const out = [];
-  for (let k = 0; k < CHAIN_N; k++) {
-    let s = (k + 0.5) / CHAIN_N * tot, i = 0; while (s > segs[i]) { s -= segs[i]; i++; }
-    const a = P[i], b = P[i + 1], t = s / segs[i]; out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + 0.85]);
-  }
-  return out;
-})();
+const CHAIN_PTS = Array.from({ length: CHAIN_N }, (_, k) => [11.85 + k * 0.66, 19.05 + Math.abs(k - 2.5) * 0.12]); // a row right of Garf, under the right ramp entrance
+const MKT = { x: 4.55, y: 18.15, w: 3.75, h: 1.75 }; // the $TOKN screen sits left of Garf, under the left ramp entrance
 const hex = () => Math.floor(Math.random() * 0xfff).toString(16).padStart(3, '0');
 function market(pct, why) {
   const m = G.mkt; if (!m) return;
   m.p = Math.max(0.02, m.p * (1 + pct)); m.peak = Math.max(m.peak, m.p); m.flash = pct > 0 ? 0.5 : -0.5;
-  if (why) popText(4.4, 2.4, why, pct > 0 ? '#7dff6a' : '#ff5a3a');
+  if (why) popText(MKT.x + MKT.w / 2, MKT.y - 0.5, why, pct > 0 ? '#7dff6a' : '#ff5a3a');
 }
 function mineBlock(src) {
   if (G.mode !== 'play') return;
@@ -1621,22 +1613,25 @@ function drawChain() {
   });
 }
 function drawMarket() {
-  const m = G.mkt; if (!m || (G.algo && G.algo.open > 0)) return;
-  const x0 = 3.45, y0 = 3.5, w = 2.0, h = 2.4, up = m.hist.length > 1 && m.p >= m.hist[0];
-  ctx.save(); ctx.globalAlpha = 0.9;
-  ctx.fillStyle = 'rgba(4,10,16,0.82)'; ctx.fillRect(x0, y0, w, h);
-  ctx.strokeStyle = m.flash > 0.05 ? '#7dff6a' : m.flash < -0.05 ? '#ff5a3a' : '#2a6a7a'; ctx.lineWidth = 0.06; ctx.strokeRect(x0, y0, w, h);
-  ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#9af6ff'; ctx.font = 'bold 0.28px monospace'; ctx.fillText('$TOKN', x0 + 0.12, y0 + 0.1);
-  ctx.fillStyle = up ? '#7dff6a' : '#ff5a3a'; ctx.font = 'bold 0.34px monospace'; ctx.fillText('$' + m.p.toFixed(2), x0 + 0.12, y0 + 0.42);
+  const m = G.mkt; if (!m) return;
+  const { x: x0, y: y0, w, h } = MKT, up = m.hist.length > 1 && m.p >= m.hist[0];
+  ctx.save(); ctx.globalAlpha = 0.88;
+  ctx.fillStyle = 'rgba(4,10,16,0.85)'; ctx.beginPath(); ctx.roundRect(x0, y0, w, h, 0.2); ctx.fill();
+  ctx.strokeStyle = m.flash > 0.05 ? '#7dff6a' : m.flash < -0.05 ? '#ff5a3a' : '#2a8a9a'; ctx.lineWidth = 0.07; ctx.stroke();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillStyle = '#9af6ff'; ctx.font = 'bold 0.3px monospace'; ctx.fillText('$TOKN', x0 + 0.15, y0 + 0.14);
+  ctx.fillStyle = up ? '#7dff6a' : '#ff5a3a'; ctx.font = 'bold 0.42px monospace'; ctx.fillText('$' + m.p.toFixed(2), x0 + 0.15, y0 + 0.5);
   const ch = m.hist.length ? (m.p / m.hist[0] - 1) * 100 : 0;
-  ctx.font = 'bold 0.22px monospace'; ctx.fillText((ch >= 0 ? '▲' : '▼') + Math.abs(ch).toFixed(0) + '%', x0 + 1.15, y0 + 0.13);
+  ctx.font = 'bold 0.26px monospace'; ctx.fillText((ch >= 0 ? '▲' : '▼') + Math.abs(ch).toFixed(0) + '%', x0 + 0.15, y0 + 1.02);
+  if (G.bullT > 0) { ctx.fillStyle = '#ffd24a'; ctx.font = 'bold 0.22px monospace'; ctx.fillText('BULL RUN', x0 + 0.15, y0 + 1.36); }
+  const cx0 = x0 + 1.55, cw2 = w - 1.7, cy0 = y0 + 0.18, chh = h - 0.36;
+  ctx.strokeStyle = 'rgba(154,246,255,0.15)'; ctx.lineWidth = 0.02; for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(cx0, cy0 + chh * k / 4); ctx.lineTo(cx0 + cw2, cy0 + chh * k / 4); ctx.stroke(); }
   if (m.hist.length > 1) {
-    const lo = Math.min(...m.hist), hi = Math.max(...m.hist), gy0 = y0 + 0.9, gh = h - 1.05;
-    ctx.strokeStyle = up ? '#7dff6a' : '#ff5a3a'; ctx.lineWidth = 0.05; ctx.beginPath();
-    m.hist.forEach((v, i) => { const px = x0 + 0.1 + i / 47 * (w - 0.2), py = gy0 + gh - (v - lo) / Math.max(0.01, hi - lo) * gh; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
+    const lo = Math.min(...m.hist), hi = Math.max(...m.hist);
+    ctx.strokeStyle = up ? '#7dff6a' : '#ff5a3a'; ctx.lineWidth = 0.06; ctx.beginPath();
+    m.hist.forEach((v, i) => { const px = cx0 + i / 47 * cw2, py = cy0 + chh - (v - lo) / Math.max(0.01, hi - lo) * chh; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); });
     ctx.stroke();
   }
-  if (G.bullT > 0) { ctx.fillStyle = '#ffd24a'; ctx.font = 'bold 0.22px monospace'; ctx.fillText('BULL RUN', x0 + 0.12, y0 + h - 0.32); }
   ctx.restore();
 }
 
@@ -2480,6 +2475,7 @@ function render() {
     const sk = G.skillLive && laneBall() && i === G.skillPop;
     if (p.lit || sk) { ctx.strokeStyle = sk ? `rgba(125,255,106,${0.5 + Math.sin(G.time * 12) * 0.4})` : `rgba(255,210,74,${0.5 + Math.sin(G.time * 8) * 0.3})`; ctx.lineWidth = 0.12; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 0.35, 0, TAU); ctx.stroke(); }
   });
+  drawMarket(); drawChain(); // on the playfield floor between the ramp entrances and Garf
   // temp bumpers
   for (const t of G.temps) {
     if (t.kind === 'drone') { drawSpr(ART.mobs.drone[Math.floor(G.time * 10) % ART.mobs.drone.length], t.x, t.y + 0.6, t.vx > 0 ? 1 : -1, 1, 1, t.flash); continue; }
@@ -2595,7 +2591,6 @@ function render() {
   for (const f of flippers.slice(2)) drawFlipperOne(f); // side flippers sit above the ramp rails so you can see them
   drawBoss();
   drawSkyArena();
-  drawChain(); drawMarket();
   drawAlgo(); // the eye hovers over the floating arena
   for (const b of G.balls) if (b.layer && !b.ramp) drawBall(b);
   drawSleigh();
