@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#120a08">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⌚</text></svg>">
+<title>ROLEZ RUMBLE: a Rowblex &amp; Garf arena brawler</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #120a08; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif; color: #f4ead2; }
+  canvas#game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  body:not(.playing) .hud { display: none; }
+  .hud { position: fixed; pointer-events: none; text-shadow: 0 2px 0 #000, 0 0 6px #000; }
+  #hpBox { top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); display: flex; gap: 10px; align-items: center; }
+  #dial { width: 46px; height: 46px; border-radius: 50%; border: 4px solid #d4a63a; box-shadow: 0 0 10px #000, inset 0 0 8px #0008; background: radial-gradient(circle at 35% 30%, #6cff8a, #1fae48 55%, #0a3a18); transition: background .3s; }
+  #hpBar { width: min(200px, 34vw); height: 14px; border: 2px solid #d4a63a; background: #200; border-radius: 8px; overflow: hidden; }
+  #hpFill { height: 100%; width: 100%; background: linear-gradient(#6cff8a, #1fae48); transition: width .15s; }
+  #hpTxt { font-size: 12px; margin-top: 3px; letter-spacing: 1px; }
+  #waveBox { top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); text-align: center; }
+  #waveTxt { font: 900 22px Impact, 'Arial Black', sans-serif; letter-spacing: 2px; }
+  #waveBar { width: min(260px, 40vw); height: 6px; background: #0008; border-radius: 4px; margin: 3px auto 0; overflow: hidden; }
+  #waveFill { height: 100%; width: 0; background: #f0b414; }
+  #bossBox { top: calc(max(8px, env(safe-area-inset-top)) + 42px); left: 50%; transform: translateX(-50%); text-align: center; display: none; }
+  #bossName { font: 900 16px Impact, 'Arial Black', sans-serif; letter-spacing: 2px; color: #ff9a7a; }
+  #bossBar { width: min(420px, 70vw); height: 12px; border: 2px solid #ff5a3a; background: #200; border-radius: 6px; overflow: hidden; margin-top: 2px; }
+  #bossFill { height: 100%; width: 100%; background: linear-gradient(#ff7a4a, #c81a1a); }
+  #rightBox { top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); text-align: right; font-weight: bold; }
+  #gears { font-size: 18px; color: #ffd76a; }
+  #score { font-size: 13px; opacity: .85; }
+  .iconBtn { pointer-events: auto; background: #0007; border: 2px solid #d4a63a88; color: #f4ead2; border-radius: 10px; width: 38px; height: 34px; font-size: 17px; margin-left: 6px; cursor: pointer; }
+  #warpBox { bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); font: bold 13px sans-serif; letter-spacing: 1px; text-align: center; }
+  #hint { bottom: max(14px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); font-size: 12px; opacity: .75; }
+  /* touch buttons */
+  #touch { position: fixed; inset: 0; pointer-events: none; display: none; }
+  body.touch.playing #touch { display: block; }
+  body.touch #hint, body.touch #warpBox { display: none; }
+  .tbtn { position: fixed; pointer-events: auto; border-radius: 50%; border: 3px solid #d4a63a; background: radial-gradient(circle at 40% 35%, #4a3a20cc, #120a08cc); color: #ffe7a0; font: 900 14px Impact, 'Arial Black', sans-serif; letter-spacing: 1px; display: flex; align-items: center; justify-content: center; text-align: center; }
+  .tbtn.down { transform: scale(.92); background: radial-gradient(circle at 40% 35%, #8a6a30ee, #2a1a08ee); }
+  .tbtn.off { opacity: .45; }
+  #bSlide { width: 86px; height: 86px; right: max(22px, env(safe-area-inset-right)); bottom: max(26px, env(safe-area-inset-bottom)); }
+  #bWarp { width: 70px; height: 70px; right: calc(max(22px, env(safe-area-inset-right)) + 96px); bottom: max(18px, env(safe-area-inset-bottom)); border-color: #7ad0ff; color: #bfe8ff; }
+  #stick { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 2px solid #ffffff44; background: #ffffff10; display: none; pointer-events: none; }
+  #knob { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: #d4a63acc; box-shadow: 0 0 10px #000; }
+  /* overlay screens */
+  .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; text-align: center; padding: 20px; background: radial-gradient(ellipse at center, #0000 0%, #000a 75%); }
+  .screen.on { display: flex; }
+  h1 { font: 900 clamp(40px, 9vw, 92px) Impact, 'Arial Black', sans-serif; margin: 0; letter-spacing: 3px; color: #ffd76a; text-shadow: 0 4px 0 #8a5a10, 0 8px 0 #3a2008, 0 0 30px #ff9a2a88; }
+  .sub { font-size: clamp(14px, 2.6vw, 20px); margin: 6px 0 4px; color: #ffe7c0; text-shadow: 0 2px 0 #000; }
+  .tiny { font-size: 13px; opacity: .8; max-width: 640px; line-height: 1.5; text-shadow: 0 1px 0 #000; }
+  .big { pointer-events: auto; margin-top: 18px; font: 900 22px Impact, 'Arial Black', sans-serif; letter-spacing: 2px; padding: 12px 34px; border-radius: 14px; border: 3px solid #ffd76a; background: linear-gradient(#e0a030, #8a4a10); color: #fff6dc; text-shadow: 0 2px 0 #4a2008; cursor: pointer; box-shadow: 0 6px 0 #3a2008, 0 0 20px #ff9a2a66; }
+  .big:active { transform: translateY(3px); box-shadow: 0 3px 0 #3a2008; }
+  #pickTitle { font: 900 clamp(26px, 5vw, 44px) Impact, 'Arial Black', sans-serif; color: #ffd76a; letter-spacing: 2px; text-shadow: 0 3px 0 #000; }
+  #cards { display: flex; gap: 14px; margin-top: 14px; flex-wrap: wrap; justify-content: center; max-width: 900px; }
+  .card { pointer-events: auto; cursor: pointer; width: min(240px, 28vw); min-width: 150px; padding: 14px 12px; border-radius: 16px; border: 3px solid #d4a63a; background: linear-gradient(160deg, #3a2a14f2, #1a1008f2); box-shadow: 0 6px 0 #000a; transition: transform .1s; }
+  .card:hover, .card.sel { transform: translateY(-6px); border-color: #ffe7a0; box-shadow: 0 10px 0 #000a, 0 0 24px #ffd76a66; }
+  .card .ico { font-size: 40px; }
+  .card .nm { font: 900 19px Impact, 'Arial Black', sans-serif; letter-spacing: 1px; color: #ffd76a; margin: 4px 0; }
+  .card .ds { font-size: 14px; line-height: 1.35; }
+  .card .fl { font-size: 12px; font-style: italic; opacity: .7; margin-top: 6px; }
+  .card .lv { font-size: 11px; color: #9fe; margin-top: 4px; }
+  .card.cursed { border-color: #c050ff; }
+  .card.cursed .nm { color: #e0a0ff; }
+  #reroll { pointer-events: auto; margin-top: 14px; background: #0008; color: #ffd76a; border: 2px solid #d4a63a; border-radius: 10px; padding: 8px 18px; font-weight: bold; cursor: pointer; }
+  #reroll:disabled { opacity: .4; }
+  #taken { margin-top: 10px; font-size: 22px; letter-spacing: 2px; max-width: 90vw; }
+  #banner { position: fixed; left: 0; right: 0; top: 34%; text-align: center; pointer-events: none; opacity: 0; transition: opacity .3s; }
+  #banner .b1 { font: 900 clamp(34px, 7vw, 64px) Impact, 'Arial Black', sans-serif; color: #ffd76a; letter-spacing: 3px; text-shadow: 0 4px 0 #000, 0 0 24px #000; }
+  #banner .b2 { font-size: clamp(14px, 2.6vw, 22px); font-style: italic; text-shadow: 0 2px 0 #000; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font: 900 28px Impact, sans-serif; letter-spacing: 3px; color: #ffd76a; background: #120a08; z-index: 9; }
+  #rotate { position: fixed; inset: 0; z-index: 8; display: none; align-items: center; justify-content: center; flex-direction: column; background: #120a08f0; font-size: 18px; text-align: center; padding: 30px; }
+  @media (orientation: portrait) and (max-width: 700px) { body.touch.playing #rotate { display: flex; } }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+
+<div class="hud" id="hpBox">
+  <div id="dial"></div>
+  <div><div id="hpBar"><div id="hpFill"></div></div><div id="hpTxt">ROLEZ: ALL GREEN</div></div>
+</div>
+<div class="hud" id="waveBox"><div id="waveTxt">WAVE 1</div><div id="waveBar"><div id="waveFill"></div></div></div>
+<div class="hud" id="bossBox"><div id="bossName">BOSS</div><div id="bossBar"><div id="bossFill"></div></div></div>
+<div class="hud" id="rightBox">
+  <div><span id="gears">⚙ 0</span><button class="iconBtn" id="muteBtn" title="Mute (M)">🔊</button><button class="iconBtn" id="pauseBtn" title="Pause (P)">⏸</button></div>
+  <div id="score">SCORE 0</div>
+</div>
+<div class="hud" id="warpBox">TIME WARP: READY</div>
+<div class="hud" id="hint">WASD / arrows: move · SPACE: belly slide · T: Time Warp · the ROLEZ throws itself</div>
+
+<div id="touch">
+  <div id="stick"><div id="knob"></div></div>
+  <div class="tbtn" id="bSlide">BELLY<br>SLIDE</div>
+  <div class="tbtn" id="bWarp">TIME<br>WARP</div>
+</div>
+
+<div class="screen on" id="title">
+  <h1>ROLEZ RUMBLE</h1>
+  <div class="sub">Rowblex &amp; Garf vs. an arena full of idiots</div>
+  <div style="height:clamp(120px,28vh,240px)"></div>
+  <div class="tiny">Survive the waves. After each one, pick a watch upgrade. Every few waves a boss shows up. Your ROLEZ throws itself at the nearest goon. You just steer the walrus.</div>
+  <div class="tiny" id="ctlHelp" style="margin-top:6px">Move: WASD or arrows · Belly slide (dodge &amp; plow through): SPACE · Time Warp: T · Pause: P · Mute: M</div>
+  <button class="big" id="startBtn">START RUMBLING</button>
+  <div class="tiny" id="best" style="margin-top:10px"></div>
+</div>
+
+<div class="screen" id="pick">
+  <div id="pickTitle">WAVE CLEAR! PICK AN UPGRADE</div>
+  <div class="tiny" id="pickSub">Every run is different. Choose wisely. Or don't.</div>
+  <div id="cards"></div>
+  <button id="reroll">🎲 Reroll (10 ⚙)</button>
+</div>
+
+<div class="screen" id="pause">
+  <h1 style="font-size:clamp(36px,7vw,64px)">PAUSED</h1>
+  <div class="sub">Garf is having a snack.</div>
+  <div id="pTaken" class="tiny" style="font-size:22px;letter-spacing:2px"></div>
+  <button class="big" id="resumeBtn">RESUME</button>
+</div>
+
+<div class="screen" id="over">
+  <h1 id="overTitle" style="font-size:clamp(36px,7vw,72px)">TIME'S UP</h1>
+  <div class="sub" id="overSub"></div>
+  <div class="tiny" id="overStats" style="font-size:16px;margin-top:8px"></div>
+  <div id="taken"></div>
+  <button class="big" id="againBtn">RUMBLE AGAIN</button>
+</div>
+
+<div id="banner"><div class="b1" id="b1"></div><div class="b2" id="b2"></div></div>
+<div id="rotate"><div style="font-size:48px">📱↻</div><div>Turn your phone sideways to rumble.</div></div>
+<div id="loading">WINDING THE ROLEZ…</div>
+
+<script type="module" src="src/game.js"></script>
+</body>
+</html>
