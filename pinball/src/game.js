@@ -1044,6 +1044,63 @@ function endSkyVideo() {
   if (v) v.pause(); if (box) box.classList.add('hide');
   last = performance.now();
 }
+// ---------------- flyby: a robot-skeleton Santa and his metal reindeer cross the sky now and then ----------------
+function updateSleigh(dt) {
+  if (G.sleigh) { const s = G.sleigh; s.x += s.dir * 5.2 * dt; s.t += dt; if (s.x < -9 || s.x > W + 9) G.sleigh = null; return; }
+  G.sleighT = (G.sleighT ?? rand(12, 25)) - dt;
+  if (G.sleighT <= 0) {
+    G.sleighT = rand(30, 55);
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    G.sleigh = { dir, x: dir > 0 ? -8 : W + 8, y: rand(2.5, 12), t: 0 };
+    if (G.mode === 'play') { // distant, warped sleigh bells and a low HO HO HO
+      for (let i = 0; i < 6; i++) setTimeout(() => Snd.tone(2100 + (i % 2) * 380, 0.06, 'triangle', 0.018, 1700), i * 110);
+      setTimeout(() => { for (let i = 0; i < 3; i++) setTimeout(() => Snd.tone(85, 0.22, 'sawtooth', 0.04, 60), i * 260); }, 700);
+    }
+  }
+}
+function drawSleigh() {
+  const s = G.sleigh; if (!s) return;
+  const t = s.t, y0 = s.y + Math.sin(t * 2.2) * 0.4;
+  ctx.save(); ctx.translate(s.x, y0); ctx.scale(s.dir * 0.62, 0.62); // small: they are far away
+  // spark trail
+  for (let i = 0; i < 6; i++) { const k = (t * 3 + i * 0.17) % 1; ctx.fillStyle = `rgba(255,${120 + i * 15},40,${0.6 * (1 - k)})`; ctx.beginPath(); ctx.arc(-1.4 - k * 3.5, 0.5 + Math.sin(i * 3 + t * 9) * 0.25, 0.09 * (1 - k) + 0.03, 0, TAU); ctx.fill(); }
+  // reins
+  ctx.strokeStyle = '#7a1010'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(0.3, -0.2); ctx.lineTo(4.4, -0.35); ctx.stroke();
+  // two pairs of skeletal reindeer, legs galloping
+  for (let r = 0; r < 4; r++) {
+    const rx = 1.7 + Math.floor(r / 2) * 1.5 + (r % 2) * 0.25, ry = -0.35 + (r % 2) * 0.22, ph = t * 12 + r;
+    ctx.save(); ctx.translate(rx, ry + Math.sin(ph) * 0.06);
+    ctx.strokeStyle = '#b8c0c8'; ctx.lineWidth = 0.07; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-0.4, 0); ctx.lineTo(0.35, -0.05); ctx.stroke(); // spine
+    ctx.lineWidth = 0.035; for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(-0.25 + k * 0.16, 0.05, 0.11, Math.PI * 0.1, Math.PI * 0.9); ctx.stroke(); } // ribs
+    ctx.lineWidth = 0.05; for (const lx of [-0.35, 0.3]) { const a = Math.sin(ph + lx * 4) * 0.6; ctx.beginPath(); ctx.moveTo(lx, 0); ctx.lineTo(lx + Math.sin(a) * 0.35, 0.38); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(0.35, -0.05); ctx.lineTo(0.5, -0.3); ctx.stroke(); // neck
+    ctx.fillStyle = '#c8d0d8'; ctx.beginPath(); ctx.ellipse(0.6, -0.33, 0.16, 0.09, 0.3, 0, TAU); ctx.fill(); // skull
+    ctx.fillStyle = '#ff2a1a'; ctx.beginPath(); ctx.arc(0.62, -0.36, 0.035, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#8a929c'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(0.52, -0.4); ctx.lineTo(0.42, -0.65); ctx.lineTo(0.32, -0.7); ctx.moveTo(0.42, -0.65); ctx.lineTo(0.5, -0.78); ctx.moveTo(0.58, -0.41); ctx.lineTo(0.62, -0.68); ctx.lineTo(0.72, -0.76); ctx.stroke(); // antlers
+    if (r === 3) { const gl = ctx.createRadialGradient(0.74, -0.32, 0.01, 0.74, -0.32, 0.25); gl.addColorStop(0, 'rgba(255,40,20,0.95)'); gl.addColorStop(1, 'rgba(255,0,0,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0.74, -0.32, 0.25, 0, TAU); ctx.fill(); } // the lead one's red nose
+    ctx.restore();
+  }
+  // the sleigh: black iron with red runners
+  ctx.fillStyle = '#1a1416'; ctx.beginPath(); ctx.moveTo(-1.2, -0.3); ctx.lineTo(0.5, -0.25); ctx.quadraticCurveTo(0.75, 0.15, 0.4, 0.35); ctx.lineTo(-1.1, 0.35); ctx.quadraticCurveTo(-1.45, 0.0, -1.2, -0.3); ctx.fill();
+  ctx.strokeStyle = '#c02a1a'; ctx.lineWidth = 0.07; ctx.beginPath(); ctx.moveTo(-1.3, 0.55); ctx.lineTo(0.55, 0.55); ctx.quadraticCurveTo(0.85, 0.55, 0.8, 0.3); ctx.stroke();
+  ctx.lineWidth = 0.04; for (const sx of [-0.9, 0.2]) { ctx.beginPath(); ctx.moveTo(sx, 0.35); ctx.lineTo(sx, 0.55); ctx.stroke(); }
+  // the loot sack
+  ctx.fillStyle = '#4a3a2a'; ctx.beginPath(); ctx.ellipse(-0.85, -0.45, 0.35, 0.3, 0, 0, TAU); ctx.fill();
+  // robot-skeleton Santa: tattered red coat, chrome skull, glowing red eyes, hat
+  ctx.fillStyle = '#8a1410'; ctx.beginPath(); ctx.moveTo(-0.35, -0.25); ctx.lineTo(0.15, -0.25); ctx.lineTo(0.1, -0.75); ctx.lineTo(-0.3, -0.75); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = '#b8c0c8'; ctx.lineWidth = 0.05; ctx.beginPath(); ctx.moveTo(0.05, -0.6); ctx.lineTo(0.35, -0.45); ctx.lineTo(0.5, -0.35); ctx.stroke(); // bony arm holding the reins
+  const sk = ctx.createRadialGradient(-0.12, -0.98, 0.02, -0.08, -0.92, 0.22); sk.addColorStop(0, '#ffffff'); sk.addColorStop(1, '#6a727c');
+  ctx.fillStyle = sk; ctx.beginPath(); ctx.ellipse(-0.08, -0.93, 0.19, 0.2, 0, 0, TAU); ctx.fill();
+  ctx.fillStyle = '#e8e4dc'; ctx.beginPath(); ctx.moveTo(-0.22, -0.82); ctx.lineTo(0.08, -0.82); ctx.lineTo(-0.02, -0.66); ctx.lineTo(-0.16, -0.66); ctx.closePath(); ctx.fill(); // ragged beard
+  ctx.fillStyle = '#0a0606'; ctx.fillRect(-0.16, -0.84, 0.22, 0.04); // steel jaw line
+  const blink = Math.sin(t * 6) > -0.9;
+  for (const ex of [-0.13, 0.0]) { ctx.fillStyle = '#050304'; ctx.beginPath(); ctx.arc(ex, -0.95, 0.045, 0, TAU); ctx.fill(); if (blink) { const gl = ctx.createRadialGradient(ex, -0.95, 0, ex, -0.95, 0.16); gl.addColorStop(0, 'rgba(255,40,20,1)'); gl.addColorStop(1, 'rgba(255,0,0,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(ex, -0.95, 0.16, 0, TAU); ctx.fill(); } }
+  ctx.fillStyle = '#b01a12'; ctx.beginPath(); ctx.moveTo(-0.3, -1.05); ctx.quadraticCurveTo(-0.05, -1.45, 0.3, -1.3); ctx.lineTo(0.12, -1.06); ctx.closePath(); ctx.fill(); // hat
+  ctx.fillStyle = '#f0ece4'; ctx.fillRect(-0.32, -1.1, 0.48, 0.08); ctx.beginPath(); ctx.arc(0.32, -1.3, 0.07, 0, TAU); ctx.fill();
+  ctx.restore();
+}
+
 // ---------------- input ----------------
 const keys = {};
 const touchSide = new Map();
@@ -1222,6 +1279,7 @@ function update(dt) {
   if (G.vid || G.mode === 'pause' || G.mode === 'over' && G.balls.length === 0) return;
   updateScare();
   updateArcs(dt);
+  updateSleigh(dt);
   G.hypeT = Math.max(0, (G.hypeT || 0) - dt);
   Snd.setBoss(G.mode === 'play' && (G.hypeT > 0 || G.superJP || G.balls.length > 1));
   if (G.freeze > 0) { G.freeze -= dt; return; }
@@ -1961,6 +2019,7 @@ function render() {
   drawBoss();
   drawSkyArena();
   for (const b of G.balls) if (b.layer && !b.ramp) drawBall(b);
+  drawSleigh();
   // particles
   for (const p of G.parts) {
     const a = Math.max(0, p.life / p.max);
@@ -2176,7 +2235,7 @@ function boot() {
   TABLE = paintTable(); RAMP_LAYER = paintRamps(); DECK_LAYER = paintDeck(); GARF_TOP = paintGarfTop();
   resize(); applySettings(); wireMenus(); refreshBest();
   $('loading').style.display = 'none';
-  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp, lightPad, UPF, lightSlot, triggerScare, playSkyVideo };
+  window.__G = G; window.__dbg = { dropSnack, garfMouth, timeWarp, megaFart, overvolt, ATTACKS, killBoss, spawnBoss, RAMPS, flippers, newBall, enterRamp, sleigh: () => { G.sleighT = 0; }, lightPad, UPF, lightSlot, triggerScare, playSkyVideo };
   window.__ready = true;
   requestAnimationFrame(frame);
 }
