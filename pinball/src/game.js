@@ -14,6 +14,8 @@ const W = 20, H = 35, FW = 18.4;     // table size in world units; FW = right ed
 const BR = 0.55;                      // ball radius
 const G0 = 25;                        // table gravity (the slope of the playfield)
 const LANE_X = 19.2, LANE_Y = 33.5;
+const CX = 10;                        // the artwork is symmetric around x = 10
+const DRAIN_Y = 31.2;                 // past the robot's thumbs the ball is gone
 const $ = id => document.getElementById(id);
 const cvs = $('game'), ctx = cvs.getContext('2d');
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -59,18 +61,21 @@ const MOUTHS = [{ x0: 3.3, x1: 5.3, y: 17.0 }, { x0: 11.1, x1: 13.1, y: 17.0 }];
     const a0 = i / N * Math.PI, a1 = (i + 1) / N * Math.PI;
     wall(10 + 10 * Math.cos(a0), 10 - 10 * Math.sin(a0), 10 + 10 * Math.cos(a1), 10 - 10 * Math.sin(a1), { e: 0.25 });
   }
-  wall(0, 10, 0, 24.5);
+  wall(0, 10, 0, 20.3);
   wall(20, 10, 20, 35);
   wall(FW, 12.5, FW, 35, { e: 0.2 });
   wall(FW, 34.2, 20, 34.2, { e: 0.1, draw: false }); // plunger tip
   wall(FW, 6.2, FW, 12.5, { oneway: true, t: 0.08, gate: true }); // lane gate: lets the ball out, never back in
-  wall(0, 24.5, 5.0, 29.6);
-  wall(FW, 24.5, FW - 5.0, 29.6);
+  wall(0, 20.3, 5.6, 26.1);
+  wall(FW, 21.9, 14.4, 26.1);
   // slingshots: the long inner face is a kicker
-  wall(1.0, 20.5, 1.0, 25.52, { surf: 'rubber' });
-  wall(1.0, 20.5, 4.0, 28.58, { kick: 12, e: 0.65, sling: -1, surf: 'rubber' });
-  wall(FW - 1.0, 20.5, FW - 1.0, 25.52, { surf: 'rubber' });
-  wall(FW - 1.0, 20.5, FW - 4.0, 28.58, { kick: 12, e: 0.65, sling: 1, surf: 'rubber' });
+  // slingshots sit on the painted dragon panels; the inlane runs underneath them
+  for (const sg of [-1, 1]) {
+    const X = v => CX + sg * (CX - v);
+    wall(X(5.0), 20.7, X(4.65), 22.8, { surf: 'rubber' });
+    wall(X(4.65), 22.8, X(6.4), 24.5, { surf: 'rubber' });
+    wall(X(5.0), 20.7, X(6.4), 24.5, { kick: 12, e: 0.65, sling: sg, surf: 'rubber' });
+  }
   // orbit lane walls along both sides
   wall(ORBIT_L, 11.0, ORBIT_L, 18.6, { surf: 'post', t: 0.16 });
   wall(ORBIT_R, 12.5, ORBIT_R, 18.6, { surf: 'post', t: 0.16 });
@@ -99,9 +104,9 @@ function buildRamp(ctrl, o) {
   return { pts, cum, len: cum[cum.length - 1], apexS: cum[apex], ...o };
 }
 const RAMPS = [
-  buildRamp([[4.3, 17.0], [4.3, 12.5], [4.5, 8.6], [5.6, 5.0], [7.6, 3.0], [10.4, 2.5], [13.4, 3.3], [16.0, 5.6], [17.45, 9.0], [17.5, 14], [17.5, 19.5], [16.3, 23.6], [13.2, 27.6]],
+  buildRamp([[4.3, 17.0], [4.3, 12.5], [4.5, 8.6], [5.6, 5.0], [7.6, 3.0], [10.4, 2.5], [13.4, 3.3], [16.0, 5.6], [17.45, 9.0], [17.5, 14], [17.45, 17.5], [15.9, 22.4], [12.6, 25.7]],
     { name: 'SLIME RAMP', col: '#7dff6a', dark: '#1b5a12', mouth: MOUTHS[0], side: -1 }),
-  buildRamp([[12.1, 17.0], [12.1, 12.8], [11.9, 9.2], [11.0, 6.0], [9.0, 3.7], [6.0, 3.0], [3.3, 4.5], [1.05, 7.9], [0.9, 12.5], [0.9, 19.5], [2.1, 23.6], [5.2, 27.6]],
+  buildRamp([[12.1, 17.0], [12.1, 12.8], [11.9, 9.2], [11.0, 6.0], [9.0, 3.7], [6.0, 3.0], [3.3, 4.5], [1.05, 7.9], [0.9, 12.5], [0.95, 17.5], [3.0, 22.2], [7.4, 25.7]],
     { name: 'ROLEZ RAMP', col: '#ffd24a', dark: '#7a4a08', mouth: MOUTHS[1], side: 1 }),
 ];
 function rampAt(r, s) {
@@ -113,15 +118,16 @@ function rampAt(r, s) {
 }
 
 const flippers = [
-  { side: -1, px: 5.2, py: 29.8, len: 3.25, ang: 0.52, angV: 0, rest: 0.52, up: -0.5, on: false, glow: 0 },
-  { side: 1, px: FW - 5.2, py: 29.8, len: 3.25, ang: 0.52, angV: 0, rest: 0.52, up: -0.5, on: false, glow: 0 },
+  { side: -1, px: 5.75, py: 26.25, len: 3.85, ang: 0.6, angV: 0, rest: 0.6, up: -0.68, on: false, glow: 0 },
+  { side: 1, px: 2 * CX - 5.75, py: 26.25, len: 3.85, ang: 0.6, angV: 0, rest: 0.6, up: -0.68, on: false, glow: 0 },
 ];
-const FR0 = 0.46, FR1 = 0.24;        // flipper radius at the pivot and at the tip
-const FLIP_UP = 25, FLIP_DOWN = 20;  // rad/s
+const FR0 = 0.5, FR1 = 0.25;        // flipper radius at the pivot and at the tip
+const FLIP_UP = 23, FLIP_DOWN = 19;  // rad/s
 function flipDir(f) { return f.side < 0 ? [Math.cos(f.ang), Math.sin(f.ang)] : [-Math.cos(f.ang), Math.sin(f.ang)]; }
 
 // ---------------- state ----------------
 let ART, PROPS, BALL_ART, DIALS, TABLE, RAMP_LAYER;
+const ART_IMG = new Image(); ART_IMG.src = 'art/table.jpg?v=1';
 const G = {
   mode: 'title', time: 0, score: 0, ballsLeft: 3, balls: [], ts: 1, tsTarget: 1, freeze: 0, punch: 0,
   shake: 0, camRot: 0, camTarget: 0, gx: 0, gy: G0, saveT: 0, chain: 0, chainT: 0, mult: 1,
@@ -132,7 +138,7 @@ const G = {
     { x: 15.0, y: 9.4, r: 0.95, lit: false, flash: 0, spin: 0, spinV: 1 },
     { x: 13.9, y: 11.5, r: 0.95, lit: false, flash: 0, spin: 0, spinV: 1 },
   ],
-  garf: { x: FW / 2, y: 19.7, vx: 2.2, face: 1, r: 1.25, hits: 0, flash: 0, bob: 0, say: null, sayT: 0, slideT: 0, windT: 0 },
+  garf: { x: CX, y: 21.9, vx: 0, face: 1, r: 1.3, hits: 0, flash: 0, bob: 0, say: null, sayT: 0, ang: 0, spin: 2.2 },
   goonT: 3, jp: 0, superJP: false, ov: 0, combo: 0, comboT: 0, lastShot: '', tiltM: 0, tilted: false, skillPop: 0, skillLive: false,
   tipsShown: {}, tip: null, tipT: 0, stats: { ramps: 0, orbits: 0, bosses: 0 },
 };
@@ -275,7 +281,7 @@ function stepBall(b, dt) {
     const svx = -w * (cy - f.py), svy = w * (cx - f.px);
     const moving = Math.abs(f.angV) > 1;
     // a swinging flipper is lively, a held one is dead (catch / cradle), a resting one is soft
-    const e = moving ? 0.4 : f.on ? 0.04 : 0.2;
+    const e = moving ? 0.55 : f.on ? 0.04 : 0.2;
     const grip = moving ? 0.99 : f.on ? 0.985 : 0.995;
     const imp = resolve(b, cx, cy, BR + rr, e, 0, svx, svy, grip);
     if (imp > 0.01) { b.onFlip = f; if (imp > 9 && b.wallCd <= 0) { b.wallCd = 0.05; sfx.flipHit(imp); f.glow = 0.2; } }
@@ -287,7 +293,10 @@ function stepBall(b, dt) {
   }
   // Garf
   const g = G.garf;
-  const gi = resolve(b, g.x, g.y, BR + g.r, 0.4, 0, g.vx, 0);
+  // he spins on his axle, so his surface drags the ball sideways as it bounces off
+  const gdx = b.x - g.x, gdy = b.y - g.y, gd = Math.hypot(gdx, gdy) || 1;
+  const gcx = g.x + gdx / gd * g.r, gcy = g.y + gdy / gd * g.r;
+  const gi = resolve(b, g.x, g.y, BR + g.r, 0.45, 0, -g.spin * (gcy - g.y), g.spin * (gcx - g.x));
   if (gi > 1.2) hitGarf(b);
   // boss
   const bs = G.boss;
@@ -422,7 +431,8 @@ function hitGarf(b) {
   // he lets one rip out the back: the ball rides the gust
   const dirx = b.x < g.x ? -1 : 1, dbl = g.charge;
   b.vx += dirx * 8; b.vy -= dbl ? 22 : 12; b.fart = dbl ? 2 : 1.3;
-  fartCloud(g.x - g.face * 1.4, g.y + 0.2, -g.face, dbl ? 22 : 12, dbl);
+  g.spin = Math.min(9, g.spin + 3);
+  fartCloud(g.x + Math.cos(g.ang + Math.PI) * 1.4, g.y + Math.sin(g.ang + Math.PI) * 1.4, Math.cos(g.ang + Math.PI), dbl ? 22 : 12, dbl);
   Snd.fart(dbl);
   addScore(dbl ? 3000 : 750, g.x, g.y - 2, '#9aff4a'); hitChain();
   if (dbl) { g.charge = false; popText(g.x, g.y - 3, 'SLIME-POWERED FART!', '#9aff4a', true); }
@@ -472,7 +482,7 @@ function spawnBoss() {
   const kind = BOSS_ORDER[G.bossIdx % 5];
   const B = BOSSES[kind];
   const hp = Math.round(B.hp * (1 + G.loop * 0.6));
-  G.boss = { kind, hp, max: hp, x: FW / 2, y: -6, ty: 6.4, vx: 0, r: B.r, state: 'enter', t: 0, atkT: 7, flash: 0, hurt: 0, cd: 0, face: 1, say: null, sayT: 0, tele: null };
+  G.boss = { kind, hp, max: hp, x: CX, y: -6, ty: 5.3, vx: 0, r: B.r, state: 'enter', t: 0, atkT: 7, flash: 0, hurt: 0, cd: 0, face: 1, say: null, sayT: 0, tele: null };
   banner(B.name, B.col, pick(['has entered the table', 'wants to play pinball', 'is ON the machine']), 2.6);
   Snd.roar(); Snd.alarm(); shake(0.8);
   Snd.setBoss(true);
@@ -551,7 +561,7 @@ function spawnDrone() {
 }
 function spawnGoon() {
   if (G.goons.length >= 8) return;
-  const x = rand(3, FW - 3), y = rand(21.3, 24.2);
+  const x = rand(6, 14), y = rand(13.3, 14.6);
   G.goons.push({ kind: pick(GOONS), x, y, vx: (Math.random() < 0.5 ? -1 : 1) * rand(1.2, 2.4), t: Math.random() * 5, throwT: rand(4, 8), dead: 0, enter: 0.5, say: Math.random() < 0.4 ? pick(['HEY ORB BOY!', 'nice legs, ball', 'u mad bro?', 'I have a PERMIT', 'my boss is watching', 'is that a ROLEZ? fake.']) : null });
 }
 
@@ -799,11 +809,11 @@ function update(dt) {
   for (const b of G.balls) if (!isFinite(b.x + b.y + b.vx + b.vy)) { b.ramp = null; b.x = LANE_X; b.y = LANE_Y; b.vx = b.vy = 0; b.spin = 0; }
   for (const b of G.balls) if (!b.ramp && (b.x < -1 || b.x > W + 1 || b.y < -2)) { b.x = LANE_X; b.y = LANE_Y; b.vx = b.vy = 0; }
   // drains
-  const drained = G.balls.filter(b => !b.ramp && b.y > H + 1.2);
+  const drained = G.balls.filter(b => !b.ramp && b.x < FW && b.y > DRAIN_Y);
   if (drained.length) {
-    G.balls = G.balls.filter(b => b.ramp || b.y <= H + 1.2);
+    G.balls = G.balls.filter(b => !drained.includes(b));
     if (G.mode === 'play') {
-      if (G.balls.length > 0) { popText(FW / 2, 32, 'BALL LOST', '#ff5a3a', true); Snd.hurt(); }
+      if (G.balls.length > 0) { popText(CX, 28.5, 'BALL LOST', '#ff5a3a', true); Snd.hurt(); }
       else if (G.saveT > 0 && !G.tilted) { newBall(); G.saveT = 0; banner('BALL SAVED!', '#7dff6a', 'Garf caught you. He is not happy about it.', 1.8); Snd.walrus(); }
       else loseBall();
     }
@@ -812,18 +822,13 @@ function update(dt) {
   // bumpers spin
   for (const p of G.bumpers) { p.flash = Math.max(0, p.flash - dt); p.spinV += (1.2 - p.spinV) * Math.min(1, dt * 1.5); p.spin += p.spinV * sdt; }
 
-  // Garf patrols the middle at a steady pace; before a belly slide he wiggles for a moment so you can see it coming
+  // Garf spins on his axle in the middle of the compass wheel; every hit spins him faster for a moment
   const g = G.garf;
   g.cd = Math.max(0, (g.cd || 0) - dt); g.flash = Math.max(0, g.flash - dt); g.sayT = Math.max(0, g.sayT - dt);
-  if (g.windT > 0) { g.windT -= sdt; if (g.windT <= 0) { g.slideT = 1.4; Snd.slime(); popText(g.x, g.y - 2.2, 'BELLY SLIDE!', '#9aff4a'); } }
-  g.slideT = Math.max(0, g.slideT - sdt);
-  if (G.mode === 'play' && g.slideT <= 0 && g.windT <= 0 && Math.random() < sdt * 0.07) { g.windT = 0.9; g.say = 'here I gooo'; g.sayT = 0.9; }
-  const gs = g.windT > 0 ? 0 : (g.slideT > 0 ? 8 : 2.2);
-  g.vx = g.face * gs;
-  g.x += g.vx * sdt;
-  if (g.x < 4.0) { g.x = 4.0; g.face = 1; } if (g.x > FW - 4.0) { g.x = FW - 4.0; g.face = -1; }
-  g.bob += sdt * (g.slideT > 0 ? 3 : 8);
-  if (G.mode === 'play' && Math.random() < sdt * 0.05 && g.windT <= 0) { g.say = pick(GARF_SAY); g.sayT = 1.2; if (Math.random() < 0.5) { Snd.fart(false); fartCloud(g.x - g.face * 1.4, g.y + 0.2, -g.face, 6); } }
+  g.spin += ((G.intermission > 0 ? 3.4 : 2.2) - g.spin) * Math.min(1, dt * 0.8);
+  g.ang += g.spin * sdt;
+  g.bob += sdt * 8;
+  if (G.mode === 'play' && Math.random() < sdt * 0.05) { g.say = pick(GARF_SAY); g.sayT = 1.2; if (Math.random() < 0.5) { Snd.fart(false); fartCloud(g.x + Math.cos(g.ang + Math.PI) * 1.4, g.y + Math.sin(g.ang + Math.PI) * 1.4, Math.cos(g.ang + Math.PI), 6); } }
 
   // boss
   const bs = G.boss;
@@ -832,8 +837,7 @@ function update(dt) {
     if (bs.state === 'enter') { bs.y += (bs.ty - bs.y) * Math.min(1, sdt * 3); if (Math.abs(bs.y - bs.ty) < 0.05) { bs.state = 'fight'; shake(0.9); Snd.chomp(); bossSay(); tip('boss', 'Shoot up the middle to hit the boss. When you see "!", get ready: a boss move is coming.'); } }
     else if (bs.state === 'fight') {
       const enraged = bs.hp < bs.max * 0.4;
-      const tx = FW / 2 + Math.sin(bs.t * (enraged ? 0.8 : 0.5)) * 1.2;
-      bs.vx = (tx - bs.x) * 2; bs.x += bs.vx * sdt;
+      bs.vx = 0; // the boss holds its ground on the cliff
       const near = G.balls.reduce((a, b) => (!a || b.y < a.y ? b : a), null);
       if (near) bs.face = near.x < bs.x ? -1 : 1;
       if (G.mode === 'play') {
@@ -861,7 +865,7 @@ function update(dt) {
     gn.t += sdt; gn.enter = Math.max(0, gn.enter - sdt);
     if (gn.dead) { gn.dead += dt; continue; }
     gn.x += gn.vx * sdt;
-    if (gn.x < 3 || gn.x > FW - 3) gn.vx = -gn.vx;
+    if (gn.x < 5.6 || gn.x > 14.4) gn.vx = -gn.vx;
     for (const b of G.balls) if (!b.ramp && Math.hypot(b.x - gn.x, b.y - (gn.y - 0.35)) < BR + 0.55) hitGoon(gn, b);
     gn.throwT -= sdt;
     if (gn.throwT <= 0 && G.balls.length && G.mode === 'play') {
@@ -928,57 +932,27 @@ function paintTable() {
   x.scale(ppu, ppu);
   const shape = () => { x.beginPath(); x.moveTo(0, 35); x.lineTo(0, 10); x.arc(10, 10, 10, Math.PI, 0); x.lineTo(20, 35); x.closePath(); };
   shape(); x.save(); x.clip();
-  const bg = x.createLinearGradient(0, 0, 0, 35); bg.addColorStop(0, '#2a1612'); bg.addColorStop(0.5, '#1c100c'); bg.addColorStop(1, '#120a08');
-  x.fillStyle = bg; x.fillRect(0, 0, 20, 35);
-  x.strokeStyle = 'rgba(0,0,0,0.5)'; x.lineWidth = 0.05;
-  for (let yy = 0; yy < 35; yy += 4.4) { x.beginPath(); x.moveTo(0, yy); x.lineTo(20, yy); x.stroke(); }
-  for (let yy = 0; yy < 35; yy += 4.4) for (let xx = (yy / 4.4) % 2 ? 0 : 2.5; xx < 20; xx += 5) { x.beginPath(); x.moveTo(xx, yy); x.lineTo(xx, yy + 4.4); x.stroke(); }
-  x.fillStyle = 'rgba(200,170,120,0.25)';
-  for (let yy = 0.3; yy < 35; yy += 4.4) for (let xx = 0.3; xx < 20; xx += 1.25) { x.beginPath(); x.arc(xx, yy, 0.06, 0, TAU); x.fill(); }
-  let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(${120 + r() * 60 | 0},${60 + r() * 30 | 0},${20 + r() * 20 | 0},${0.05 + r() * 0.12})`; x.beginPath(); x.ellipse(r() * 20, r() * 35, 0.2 + r() * 1.4, 0.1 + r() * 0.7, r() * 3, 0, TAU); x.fill(); }
-  // decals
-  x.save(); x.translate(FW / 2, 24.6); x.rotate(-0.06);
-  x.font = '900 2.3px Impact, Arial Black, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillStyle = 'rgba(93,255,58,0.10)'; x.fillText('ROWBLEX', 0, 0);
-  x.font = '900 0.9px Impact, Arial Black, sans-serif'; x.fillStyle = 'rgba(255,210,74,0.12)'; x.fillText('PINBALL PANDEMONIUM', 0, 1.6);
-  x.restore();
-  // Garf's slime track
-  x.strokeStyle = 'rgba(93,255,58,0.13)'; x.lineWidth = 0.5; x.setLineDash([0.5, 0.4]);
-  x.beginPath(); x.moveTo(2.8, 21.0); x.lineTo(FW - 2.8, 21.0); x.stroke(); x.setLineDash([]);
+  // JMS's machine artwork is the playfield (the painted flipper thumbs were removed; the real flippers are drawn on top)
+  x.drawImage(ART_IMG, 0, 0, W, H);
+  x.fillStyle = 'rgba(8,4,10,0.28)'; x.fillRect(0, 0, W, H); // knock it back a touch so the ball and targets pop
   x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.font = 'bold 0.45px Trebuchet MS, sans-serif'; x.fillStyle = 'rgba(154,255,74,0.35)';
-  x.fillText('CAUTION: WALRUS CROSSING', FW / 2, 21.7);
-  // the boss stage: a worn circle at the top
-  x.strokeStyle = 'rgba(255,90,58,0.18)'; x.lineWidth = 0.15; x.setLineDash([0.3, 0.3]);
-  x.beginPath(); x.ellipse(FW / 2, 8.3, 3.6, 0.9, 0, 0, TAU); x.stroke(); x.setLineDash([]);
-  // the ROLEZ pop nest
-  x.fillStyle = 'rgba(255,210,74,0.06)'; x.beginPath(); x.arc(13.95, 10.1, 2.9, 0, TAU); x.fill();
-  // arrows
-  const arrow = (ax, ay, rot, col, sz = 1) => { x.save(); x.translate(ax, ay); x.rotate(rot); x.scale(sz, sz); x.fillStyle = col; x.beginPath(); x.moveTo(0, -0.5); x.lineTo(0.4, 0.3); x.lineTo(-0.4, 0.3); x.closePath(); x.fill(); x.restore(); };
-  for (let i = 0; i < 4; i++) arrow(LANE_X, 31 - i * 2.2, 0, `rgba(255,210,74,${0.15 + i * 0.07})`);
-  x.font = 'bold 0.42px Trebuchet MS, sans-serif'; x.fillStyle = 'rgba(255,210,74,0.45)';
-  x.save(); x.translate(LANE_X, 22); x.rotate(-Math.PI / 2); x.fillText('INSERT ROBOT', 0, 0); x.restore();
-  x.fillStyle = 'rgba(255,90,58,0.4)'; x.fillText('DRAIN OF SHAME', FW / 2, 34.4);
-  // shot labels painted on the playfield
   x.font = 'bold 0.4px Trebuchet MS, sans-serif';
-  x.save(); x.translate(0.87, 15.2); x.rotate(-Math.PI / 2); x.fillStyle = 'rgba(122,208,255,0.55)'; x.fillText('ORBIT', 0, 0); x.restore();
-  x.save(); x.translate(17.52, 15.6); x.rotate(-Math.PI / 2); x.fillStyle = 'rgba(122,208,255,0.55)'; x.fillText('ORBIT', 0, 0); x.restore();
-  x.fillStyle = 'rgba(255,90,58,0.5)'; x.fillText('BOSS', FW / 2, 13.6);
-  arrow(FW / 2, 14.6, 0, 'rgba(255,90,58,0.25)', 0.9);
+  x.save(); x.translate(0.87, 15.2); x.rotate(-Math.PI / 2); x.fillStyle = 'rgba(122,208,255,0.8)'; x.fillText('ORBIT', 0, 0); x.restore();
+  x.save(); x.translate(17.52, 15.6); x.rotate(-Math.PI / 2); x.fillStyle = 'rgba(122,208,255,0.8)'; x.fillText('ORBIT', 0, 0); x.restore();
   x.restore();
   // walls
   x.lineCap = 'round';
   for (const w of walls) {
     if (!w.draw || w.gate) continue;
+    if (w.ay < 10.01 && w.by < 10.01 && Math.hypot(w.ax - 10, w.ay - 10) > 9.9) continue; // the top arch is the cabinet rim
     x.strokeStyle = '#0a0606'; x.lineWidth = w.t * 2 + 0.12; x.beginPath(); x.moveTo(w.ax, w.ay); x.lineTo(w.bx, w.by); x.stroke();
-    x.strokeStyle = w.sling ? '#e0a020' : w.surf === 'post' ? '#b0a090' : '#8a7a68'; x.lineWidth = w.t * 2; x.stroke();
+    x.strokeStyle = w.sling ? '#ff9a3a' : w.surf === 'rubber' ? '#e0a020' : w.surf === 'post' ? '#c8c0b0' : '#a89a88'; x.lineWidth = w.t * 2; x.stroke();
     x.strokeStyle = 'rgba(255,240,210,0.35)'; x.lineWidth = w.t * 0.6; x.stroke();
   }
-  for (const sgn of [1, -1]) {
-    const m = v => sgn > 0 ? v : FW - v;
-    x.beginPath(); x.moveTo(m(1.0), 20.5); x.lineTo(m(1.0), 25.52); x.lineTo(m(4.0), 28.58); x.closePath();
-    x.fillStyle = 'rgba(224,160,32,0.25)'; x.fill();
+  for (const sg of [-1, 1]) {
+    const X = v => CX + sg * (CX - v);
+    x.beginPath(); x.moveTo(X(5.0), 20.7); x.lineTo(X(4.65), 22.8); x.lineTo(X(6.4), 24.5); x.closePath();
+    x.fillStyle = 'rgba(255,154,58,0.18)'; x.fill();
   }
   // ramp shadows on the playfield
   for (const rp of RAMPS) { x.strokeStyle = 'rgba(0,0,0,0.28)'; x.lineWidth = 1.5; x.lineJoin = 'round'; x.beginPath(); rp.pts.forEach(([px, py], i) => i ? x.lineTo(px + 0.35, py + 0.45) : x.moveTo(px + 0.35, py + 0.45)); x.stroke(); }
@@ -995,8 +969,7 @@ function paintRamps() {
     const P = rp.pts;
     const off = (d) => P.map(([px, py], i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)]; const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [px - dy / l * d, py + dx / l * d]; });
     const line = (pts) => { x.beginPath(); pts.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); };
-    line(P); x.strokeStyle = 'rgba(20,12,8,0.3)'; x.lineWidth = 1.45; x.stroke();
-    line(P); x.strokeStyle = rp.col + '18'; x.lineWidth = 1.3; x.stroke();
+    line(P); x.strokeStyle = 'rgba(20,12,8,0.18)'; x.lineWidth = 1.45; x.stroke();
     for (const d of [-0.68, 0.68]) {
       const o = off(d);
       line(o); x.strokeStyle = '#0a0606'; x.lineWidth = 0.2; x.stroke();
@@ -1004,8 +977,8 @@ function paintRamps() {
       line(o); x.strokeStyle = 'rgba(255,255,255,0.45)'; x.lineWidth = 0.04; x.stroke();
     }
     // cross ties
-    x.strokeStyle = rp.dark; x.lineWidth = 0.08;
-    for (let s = 0.6; s < rp.len - 0.3; s += 1.2) { const q = rampAt(rp, s); x.beginPath(); x.moveTo(q.x - q.ty * 0.68, q.y + q.tx * 0.68); x.lineTo(q.x + q.ty * 0.68, q.y - q.tx * 0.68); x.stroke(); }
+    x.strokeStyle = rp.dark + '99'; x.lineWidth = 0.06;
+    for (let s = 0.9; s < rp.len - 0.3; s += 1.8) { const q = rampAt(rp, s); x.beginPath(); x.moveTo(q.x - q.ty * 0.68, q.y + q.tx * 0.68); x.lineTo(q.x + q.ty * 0.68, q.y - q.tx * 0.68); x.stroke(); }
     // entry flap with the ramp's name
     const m = rp.mouth;
     x.fillStyle = rp.dark; x.fillRect(m.x0 + 0.1, 15.4, m.x1 - m.x0 - 0.2, 0.6);
@@ -1094,6 +1067,19 @@ function drawBall(b) {
   ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.rot); ctx.drawImage(art, -size / 2, -size / 2, size, size); ctx.restore();
   if (b.volt > 0 && Math.random() < 0.5) bolt(b.x, b.y, b.x + rand(-1.5, 1.5), b.y + rand(-1.5, 1.5), '#dff4ff', 0.05);
 }
+// the boss's rocky perch at the top of the table
+function drawCliff(x, y) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(0.25, 0.9, 2.9, 0.7, 0, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(-2.7, 0); ctx.lineTo(-2.2, -0.25); ctx.lineTo(-0.8, -0.18); ctx.lineTo(0.6, -0.3); ctx.lineTo(2.3, -0.15); ctx.lineTo(2.8, 0.1);
+  ctx.lineTo(2.2, 0.9); ctx.lineTo(1.0, 1.5); ctx.lineTo(0.2, 1.1); ctx.lineTo(-0.9, 1.6); ctx.lineTo(-2.0, 1.0); ctx.closePath();
+  const rock = ctx.createLinearGradient(0, -0.3, 0, 1.6); rock.addColorStop(0, '#8a7a6a'); rock.addColorStop(0.3, '#5a4a40'); rock.addColorStop(1, '#2a2020');
+  ctx.fillStyle = rock; ctx.fill(); ctx.strokeStyle = '#140d12'; ctx.lineWidth = 0.08; ctx.stroke();
+  ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 0.05;
+  ctx.beginPath(); ctx.moveTo(-1.6, 0.2); ctx.lineTo(-1.1, 0.8); ctx.moveTo(0.4, 0.1); ctx.lineTo(0.9, 0.9); ctx.lineTo(0.6, 1.2); ctx.moveTo(1.8, 0.2); ctx.lineTo(1.6, 0.7); ctx.stroke();
+  ctx.fillStyle = '#ff7a2a'; ctx.globalAlpha = 0.6; ctx.fillRect(-0.15, 0.4, 0.06, 0.7); ctx.fillRect(1.2, 0.3, 0.05, 0.5); ctx.globalAlpha = 1; // lava cracks
+  ctx.restore();
+}
 function lamp(x, y, on, col, r = 0.26) {
   ctx.fillStyle = on ? col : 'rgba(40,28,20,0.9)';
   ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
@@ -1123,7 +1109,7 @@ function render() {
   // playfield lamps: overvolt progress at the orbit entrances, jackpot progress in front of the ramps
   for (let i = 0; i < 3; i++) { lamp(0.87, 19.6 - i * 0.7, G.ov > i, '#7ad0ff', 0.22); lamp(17.52, 19.6 - i * 0.7, G.ov > i, '#7ad0ff', 0.22); }
   for (let i = 0; i < 3; i++) { const on = G.jp > i || G.superJP; lamp(4.3 + (i - 1) * 0.62, 18.2, on, '#ffd24a', 0.22); lamp(12.1 + (i - 1) * 0.62, 18.2, on, '#ffd24a', 0.22); }
-  if (G.superJP && Math.floor(G.time * 6) % 2) { ctx.fillStyle = 'rgba(255,210,74,0.8)'; ctx.font = '900 0.6px Impact, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('SUPER JACKPOT', FW / 2, 14.4); }
+  if (G.superJP && Math.floor(G.time * 6) % 2) { ctx.fillStyle = 'rgba(255,210,74,0.8)'; ctx.font = '900 0.6px Impact, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('SUPER JACKPOT', CX, 17.0); }
   // plunger
   const pl = G.plunging ? Math.min(1, G.plunge) : 0;
   ctx.fillStyle = '#5a4a38'; ctx.fillRect(FW + 0.35, 34.25 + pl * 0.9, 1.1, 1.2);
@@ -1152,13 +1138,16 @@ function render() {
     }
     ctx.globalAlpha = 1;
   }
-  // Garf
+  // Garf, spinning on his axle in the compass wheel
   const g = G.garf, m = ART.mount;
-  const gi = g.flash > 0 ? m.length - 1 : g.slideT > 0 ? m.length - 2 : Math.floor(g.bob) % (m.length - 2);
-  ctx.save(); ctx.translate(g.x + (g.windT > 0 ? Math.sin(G.time * 50) * 0.12 : 0), g.y + 1.0);
-  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(0, 0, 1.5, 0.38, 0, 0, TAU); ctx.fill();
-  drawSpr(m[gi], 0, 0, g.face, 1.65, 1, g.flash);
+  const gi = g.flash > 0 ? m.length - 1 : Math.floor(g.bob) % (m.length - 2);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(g.x + 0.2, g.y + 0.3, g.r + 0.15, 0, TAU); ctx.fill();
+  ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(g.ang);
+  drawSpr(m[gi], 0.15, 0.95, 1, 1.42, 1, g.flash);
   ctx.restore();
+  // the axle bolt
+  ctx.fillStyle = '#d4a63a'; ctx.beginPath(); ctx.arc(g.x, g.y, 0.2, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#3a2a08'; ctx.lineWidth = 0.06; ctx.stroke();
   if (g.charge) { ctx.strokeStyle = `rgba(154,255,74,${0.4 + Math.sin(G.time * 10) * 0.3})`; ctx.lineWidth = 0.1; ctx.beginPath(); ctx.arc(g.x, g.y, g.r + 0.3, 0, TAU); ctx.stroke(); }
   // goons
   for (const gn of G.goons) {
@@ -1176,9 +1165,9 @@ function render() {
     const fi = Math.floor(bs.t * 6) % fr.length;
     const wob = bs.hurt > 0 ? Math.sin(G.time * 60) * 0.15 : bs.tele ? Math.sin(G.time * 35) * 0.08 : 0;
     if (G.superJP && bs.state === 'fight') { const gl = ctx.createRadialGradient(bs.x, bs.y, 0.5, bs.x, bs.y, 3.4); gl.addColorStop(0, 'rgba(255,210,74,0.5)'); gl.addColorStop(1, 'rgba(255,210,74,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(bs.x, bs.y, 3.4, 0, TAU); ctx.fill(); }
+    drawCliff(bs.x, bs.ty + bs.r * 1.05);
     ctx.save(); ctx.translate(bs.x + wob, bs.y + bs.r * 1.05);
     if (bs.state === 'dying') ctx.rotate(Math.sin(bs.t * 30) * 0.2);
-    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(0, 0, bs.r * 1.1, 0.35, 0, 0, TAU); ctx.fill();
     drawSpr(fr[fi], 0, 0, bs.face, 1, bs.state === 'dying' ? Math.max(0, 1 - bs.t / 1.6) : 1, bs.flash);
     ctx.restore();
     if (bs.hp < bs.max * 0.4 && bs.state === 'fight' && Math.random() < 0.3 && G.parts.length < 480) G.parts.push({ x: bs.x + rand(-1.4, 1.4), y: bs.y + rand(-1, 1), vx: rand(-1, 1), vy: -rand(2, 4), life: 0.8, max: 0.8, col: '#555', size: rand(0.3, 0.6), type: 'cloud' });
@@ -1212,16 +1201,29 @@ function render() {
     ctx.restore();
   }
   for (const s of G.shots) { const p = PROPS[s.kind]; if (!p) continue; ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.spin); ctx.drawImage(p.tex, -p.w / 2, -p.h / 2, p.w, p.h); ctx.restore(); }
-  // flippers: tapered, with Rowblex's red eye
+  // flippers: the robot's thumbs. A rusty knuckle barrel, then a steel blade with an orange rim, like the artwork
   for (const f of flippers) {
     const [dx, dy] = flipDir(f), nx = -dy, ny = dx;
     const tx = f.px + dx * f.len, ty = f.py + dy * f.len;
-    const body = (grow) => { ctx.beginPath(); ctx.arc(f.px, f.py, FR0 + grow, Math.atan2(ny, nx), Math.atan2(-ny, -nx)); ctx.arc(tx, ty, FR1 + grow, Math.atan2(-ny, -nx), Math.atan2(ny, nx)); ctx.closePath(); };
-    ctx.fillStyle = '#0a0606'; body(0.08); ctx.fill();
-    ctx.fillStyle = G.tilted ? '#5a4a38' : G.reverseT > 0 ? '#ff6aff' : f.glow > 0 ? '#fff0a0' : '#e0a020'; body(0); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 0.1; ctx.beginPath(); ctx.moveTo(f.px + dx * 0.3 + nx * 0.22 * -f.side, f.py + dy * 0.3 + ny * 0.22 * -f.side); ctx.lineTo(tx + nx * 0.1 * -f.side, ty + ny * 0.1 * -f.side); ctx.stroke();
-    ctx.fillStyle = '#5a4a38'; ctx.beginPath(); ctx.arc(f.px, f.py, 0.2, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#ff3a20'; ctx.beginPath(); ctx.arc(f.px + dx * 1.0, f.py + dy * 1.0, 0.12, 0, TAU); ctx.fill();
+    const body = (grow, from = 0) => {
+      const ax = f.px + dx * f.len * from, ay = f.py + dy * f.len * from, ra = FR0 + (FR1 - FR0) * from;
+      ctx.beginPath(); ctx.arc(ax, ay, ra + grow, Math.atan2(ny, nx), Math.atan2(-ny, -nx)); ctx.arc(tx, ty, FR1 + grow, Math.atan2(-ny, -nx), Math.atan2(ny, nx)); ctx.closePath();
+    };
+    ctx.fillStyle = '#0a0606'; body(0.09); ctx.fill();
+    ctx.fillStyle = G.tilted ? '#5a4a38' : G.reverseT > 0 ? '#ff6aff' : f.glow > 0 ? '#ffd27a' : '#e06a1a'; body(0.03); ctx.fill();   // orange rim
+    const steel = ctx.createLinearGradient(f.px + nx * 0.4, f.py + ny * 0.4, f.px - nx * 0.4, f.py - ny * 0.4);
+    steel.addColorStop(0, '#ffffff'); steel.addColorStop(0.5, '#c8ccd2'); steel.addColorStop(1, '#7a7e86');
+    ctx.fillStyle = G.tilted ? '#6a6a6a' : steel; body(-0.07, 0.3); ctx.fill();                                                     // steel blade
+    // knuckle barrel (rusty), covering the first third
+    const kx = f.px + dx * f.len * 0.3, ky = f.py + dy * f.len * 0.3;
+    ctx.save(); ctx.translate(f.px, f.py); ctx.rotate(Math.atan2(dy, dx));
+    const rust = ctx.createLinearGradient(0, -0.55, 0, 0.55); rust.addColorStop(0, '#d89a5a'); rust.addColorStop(0.45, '#9a5a2a'); rust.addColorStop(1, '#4a2410');
+    ctx.fillStyle = '#0a0606'; ctx.beginPath(); ctx.roundRect(-0.62, -0.6, Math.hypot(kx - f.px, ky - f.py) + 0.7, 1.2, 0.35); ctx.fill();
+    ctx.fillStyle = rust; ctx.beginPath(); ctx.roundRect(-0.55, -0.52, Math.hypot(kx - f.px, ky - f.py) + 0.56, 1.04, 0.3); ctx.fill();
+    ctx.fillStyle = 'rgba(60,30,10,0.55)'; for (const [rx, ry, rr] of [[0.2, -0.2, 0.12], [0.7, 0.18, 0.09], [0.95, -0.25, 0.07]]) { ctx.beginPath(); ctx.arc(rx, ry, rr, 0, TAU); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(255,230,190,0.5)'; ctx.lineWidth = 0.06; ctx.beginPath(); ctx.moveTo(-0.4, -0.36); ctx.lineTo(Math.hypot(kx - f.px, ky - f.py), -0.36); ctx.stroke();
+    ctx.restore();
+    if (f.on && !G.tilted && Math.random() < 0.5) G.parts.length < 480 && G.parts.push({ x: f.px + rand(-0.4, 0.4), y: f.py + rand(-0.4, 0.4), vx: rand(-4, 4), vy: rand(-5, 1), life: 0.25, max: 0.25, col: '#ffb04a', size: 0.08, type: 'spark' });
   }
   // balls on the playfield, then the ramps, then balls riding the ramps
   for (const b of G.balls) if (!b.ramp) drawBall(b);
@@ -1352,10 +1354,10 @@ function drawHud(cw, ch) {
 // ---------------- attract mode (behind the menus) ----------------
 function attract(dt) {
   if (G.mode !== 'title') return;
-  if (!G.boss) { G.boss = { kind: 'prof', hp: 1, max: 1, x: FW / 2, y: 6.4, ty: 6.4, vx: 0, r: 1.5, state: 'fight', t: 0, atkT: 1e9, flash: 0, hurt: 0, cd: 0, face: 1, sayT: 0 }; }
+  if (!G.boss) { G.boss = { kind: 'prof', hp: 1, max: 1, x: CX, y: 5.3, ty: 5.3, vx: 0, r: 1.5, state: 'fight', t: 0, atkT: 1e9, flash: 0, hurt: 0, cd: 0, face: 1, sayT: 0 }; }
   if (G.balls.length < 2 && Math.random() < dt) newBall(rand(4, 14), 4, rand(-6, 6), 0);
-  flippers[0].on = G.balls.some(b => b.y > 27.4 && b.y < 30.5 && b.x < FW / 2 + 1);
-  flippers[1].on = G.balls.some(b => b.y > 27.4 && b.y < 30.5 && b.x > FW / 2 - 1 && b.x < FW);
+  flippers[0].on = G.balls.some(b => b.y > 24.4 && b.y < 28.4 && b.x < CX + 1);
+  flippers[1].on = G.balls.some(b => b.y > 24.4 && b.y < 28.4 && b.x > CX - 1 && b.x < FW);
 }
 
 let last = performance.now();
@@ -1412,4 +1414,4 @@ function boot() {
   window.__ready = true;
   requestAnimationFrame(frame);
 }
-setTimeout(boot, 30);
+ART_IMG.decode().catch(() => {}).finally(() => setTimeout(boot, 30));
