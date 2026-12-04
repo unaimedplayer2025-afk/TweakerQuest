@@ -7,7 +7,7 @@
 // soaks up energy so you can catch and cradle, and ramps are real rails: hit them too soft and the ball
 // rolls back down.
 import { buildSprites, buildProps, buildBall } from './sprites.js?v=20';
-import Snd from './audio.js';
+import Snd from './audio.js?v=26';
 
 const TAU = Math.PI * 2;
 const W = 20, H = 35, FW = 18.4;     // table size in world units; FW = right edge of the playfield (plunger lane beyond)
@@ -240,10 +240,13 @@ function shotCombo(name, x, y) {
   } else G.combo = 0;
   G.lastShot = name; G.comboT = 4;
 }
-// the enemy music only kicks in while something is going off: boss moves, scares, multiball, super jackpot
-function hype(sec) { G.hypeT = Math.max(G.hypeT || 0, sec); }
+// the boss music only plays during real boss encounters (arrival + attacks). Everything else uses stingers/SFX.
+// After it ends there's a cooldown so it can't kick straight back in; a fresh boss arrival overrides the cooldown.
+function hype(sec, force) {
+  if (!force && (G.musicCD || 0) > 0 && !(G.hypeT > 0)) return;
+  G.hypeT = Math.max(G.hypeT || 0, sec);
+}
 function overvolt() {
-  hype(10);
   for (const b of G.balls) b.volt = 10;
   banner('OVERVOLT!', '#9ad8ff', 'Rowblex is ELECTRIC. Triple boss damage!');
   Snd.surge(2); Snd.zap(); shake(0.7);
@@ -329,7 +332,6 @@ function lightPad(i, b) {
   else popText(PADS[i][0], PADS[i][1] + 1.2, 'PAD ' + G.pads.filter(Boolean).length + '/3', '#9af6ff');
 }
 function skyJackpot(b) {
-  hype(6);
   G.stats.sky = (G.stats.sky || 0) + 1;
   addScore(75000 * (G.loop + 1), HOVER.x, HOVER.y + 2, '#6af0ff');
   banner('SKY ARENA JACKPOT!', '#6af0ff', G.boss ? 'The hover platform opens fire on the boss' : 'All three pads lit', 2.4);
@@ -539,7 +541,6 @@ function hitBumper(p, b) {
   } else if (!G.rolezLast || G.time - G.rolezLast > 2.0) G.rolezLast = G.time;
 }
 function timeWarp() {
-  hype(10);
   G.warpT = 6.5; G.tsTarget = 0.42;
   for (const q of G.bumpers) q.lit = false;
   banner('ROLEZ TIME WARP!', '#7ad0ff', 'Everything slows down... MULTIBALL!');
@@ -648,7 +649,7 @@ function garfSpit(b) {
   fartCloud(m2.x, m2.y, dx / d, 14);
   shotCombo('SPIT', g.x, g.y);
   // eating Rowblex starts BELLY BLAST
-  G.blastT = 20; b.volt = 4; hype(20); G.stats.blasts = (G.stats.blasts || 0) + 1;
+  G.blastT = 20; b.volt = 4; G.stats.blasts = (G.stats.blasts || 0) + 1;
   banner('BELLY BLAST!', '#9aff4a', '20 seconds: double points, Garf hits blast the boss', 2.4);
   setTimeout(() => sfx.jackpot(), 200);
 }
@@ -682,7 +683,6 @@ function hitGarf(b) {
   }
 }
 function megaFart() {
-  hype(5);
   const g = G.garf;
   banner('GARF MEGA FART!', '#9aff4a', 'The whole table smells like a swamp now');
   Snd.fart(true); setTimeout(() => Snd.fart(true), 220); Snd.walrus();
@@ -727,7 +727,7 @@ function spawnBoss() {
   G.boss = { kind, hp, max: hp, x: CX, y: -6, ty: 5.3, vx: 0, r: B.r, state: 'enter', t: 0, atkT: 7, flash: 0, hurt: 0, cd: 0, face: 1, say: null, sayT: 0, tele: null };
   banner(B.name, B.col, pick(['has entered the table', 'wants to play pinball', 'is ON the machine']), 2.6);
   Snd.roar(); Snd.alarm(); shake(0.8);
-  hype(7);
+  hype(12, true);
 }
 function bossSay(txt) { const bs = G.boss; if (!bs) return; bs.say = txt || pick(BOSSES[bs.kind].say); bs.sayT = 2.0; }
 function killBoss() {
@@ -825,7 +825,6 @@ function lightSlot() {
   tip('slot', 'A SCARE SLOT is lit. Roll Rowblex over it... if you dare. Big points for surviving.');
 }
 function triggerScare(i, b) {
-  hype(9);
   const s = SLOTS[i]; G.slots[i].lit = false;
   const J = JACKS[G.scareN++ % JACKS.length];
   G.scare = { i, x: s.x, y: s.y, t0: G.time, J, ball: b, hit: false };
@@ -1190,7 +1189,7 @@ function hallucinate() {
   G.fakes = [];
   for (let i = 0; i < 3; i++) G.fakes.push({ x: real.x + rand(-1, 1), y: real.y + rand(-1, 1), vx: real.vx + rand(-12, 12), vy: real.vy - rand(4, 12), life: 8, trail: [], rot: 0, spin: 0, volt: 0, fart: 0, hurt: 0, ramp: null, layer: null, fake: true });
   banner('HALLUCINATING!', '#c8a0ff', 'The bot sees 4 balls. Only one is real.', 2.2);
-  Snd.warp(); hype(8);
+  Snd.warp();
 }
 function stepFake(f, dt) {
   f.vy += G.gy * dt; f.vx += G.gx * dt;
@@ -1247,7 +1246,7 @@ function updateNFT(sdt) {
     G.nft = null;
     banner('RUG PULLED!', '#ff5a3a', 'Your NFT is now worth $0. The devs are on a yacht.', 2.6);
     G.rug = { t: 0, dir: Math.random() < 0.5 ? -1 : 1 }; G.tiltT = 1.2; G.tiltDir = G.rug.dir; shake(1.0);
-    Snd.roar(); Snd.tone(600, 0.9, 'sawtooth', 0.06, 60); hype(6);
+    Snd.roar(); Snd.tone(600, 0.9, 'sawtooth', 0.06, 60);
   }
 }
 function drawNFT() {
@@ -1388,7 +1387,7 @@ function resetTable() {
   G.stats = { ramps: 0, orbits: 0, bosses: 0, sky: 0 };
   for (const p of G.bumpers) p.lit = false;
   G.pads = [false, false, false]; G.padResetT = 0; G.hoverFire = 0;
-  G.slots = [{ lit: false }, { lit: false }, { lit: false }]; G.slotT = 12; G.scare = null; G.hypeT = 0; G.blastT = 0;
+  G.slots = [{ lit: false }, { lit: false }, { lit: false }]; G.slotT = 12; G.scare = null; G.hypeT = 0; G.musicCD = 0; G.blastT = 0;
   G.sleighT = 33; G.sleigh = null; G.nft = null; G.rug = null; G.fakes = []; G.nftT = 40; G.halluT = 60; G.heatShown = 0; G.twitchOn = 0; G.twitchWarned = false;
 }
 function showOnly(id) { for (const el of document.querySelectorAll('.overlay')) el.classList.toggle('hide', el.id !== id); }
@@ -1462,8 +1461,10 @@ function update(dt) {
   updateArcs(dt);
   updateSleigh(dt);
   updateHeat(dt);
-  G.hypeT = Math.max(0, (G.hypeT || 0) - dt);
-  Snd.setBoss(G.mode === 'play' && (G.hypeT > 0 || G.superJP || G.balls.length > 1));
+  if (G.hypeT > 0) { G.hypeT = Math.max(0, G.hypeT - dt); if (G.hypeT === 0) G.musicCD = 25; }
+  else G.musicCD = Math.max(0, (G.musicCD || 0) - dt);
+  if (!G.boss || G.boss.state === 'dying') G.hypeT = Math.min(G.hypeT || 0, 0.01);
+  Snd.setBoss(G.mode === 'play' && G.hypeT > 0);
   if (G.freeze > 0) { G.freeze -= dt; return; }
 
   // time scale + camera
@@ -1599,7 +1600,7 @@ function update(dt) {
           if (bs.tele.t <= 0) { const fn = bs.tele.fn; bs.tele = null; bs.atkT = fn() + rand(-0.5, 1.5); }
         } else {
           bs.atkT -= sdt * (enraged ? 1.35 : 1);
-          if (bs.atkT <= 0) { const [name, warn, fn] = pick(ATTACKS[bs.kind]); bs.tele = { name, t: warn, max: warn, fn }; Snd.alarm(); hype(warn + 8); bossSay(name + '!'); }
+          if (bs.atkT <= 0) { const [name, warn, fn] = pick(ATTACKS[bs.kind]); bs.tele = { name, t: warn, max: warn, fn }; Snd.alarm(); hype(warn + 4); bossSay(name + '!'); }
         }
         if (!bs.tele && Math.random() < sdt * 0.06) bossSay();
       }

@@ -66,7 +66,7 @@ const Snd = {
     }
   },
   update(dt) {
-    const fade = 1.4;
+    const fade = 0.6; // slow crossfade so the boss track eases in and out
     const tracks = [
       [this.titleAud, this.musicMode === 'title' ? 0.35 : 0],
       [this.gameAud, this.musicMode === 'game' && !(this.boss && this.bossAud && !this.bossAud._dead) ? 0.32 : 0],
