@@ -462,7 +462,7 @@ function rideRamp(b, dt) {
   } else if (R.s >= r.len && r.sky) {      // off the end onto the floating arena
     b.ramp = null; b.layer = 'up'; b.x = 6.7; b.y = 3.4; b.vx = -0.8; b.vy = 1.5;
     sfx.rampOut(); Snd.boing(); burst(b.x, b.y, 18, '#6af0ff', 7, 0.12, 0.5);
-    popText(4.4, 1.2, 'SKY ARENA!', '#6af0ff', true); mineBlock('sky');
+    popText(4.4, 1.2, 'SKY ARENA!', '#6af0ff', true); mineBlock('sky'); G.emblemT = 6;
     tip('sky', 'SKY ARENA: light all 3 pads for a jackpot. Either flipper button works the little flipper.');
     playSkyVideo();
   } else if (R.s >= r.len) {               // off the end onto the flipper inlane
@@ -1402,12 +1402,12 @@ function drawAlgo() {
 }
 
 // ---------------- SPAXX launchpad + dragon ----------------
-// a little black dragon stands on its head on the SPAXX launchpad (on the right end of Doc's stone ledge). Now and then a SPAXX bonus
+// a little black dragon stands on its head on the SPAXX launchpad (on the SKY ARENA deck). Now and then a SPAXX bonus
 // ball comes off the plunger: flip it up the table and it fuels the launch. Upside down the whole way, the dragon blasts
 // off on the flames from its mouth, goes to orbit (the game freezes for the show), then flies home upside down and the
 // tower's arms catch it on the pad. It spits the bonus ball back out onto the deck.
 const SPX_TAGS = ['Paid for with YOUR tokens', 'Ticket price: 1 trillion tokens', 'Dragons are just reusable rockets', 'Mars by next quarter. Probably.'];
-const LAUNCH_PAD = { x: 12.15, y: 7.35 }, DRAGON_S = 0.82; // right end of Doc's stone ledge
+const LAUNCH_PAD = { x: 6.65, y: 3.75 }, DRAGON_S = 0.82; // top-right corner of the SKY ARENA deck
 // timeline (seconds): countdown on the pad, liftoff, space, then the return and catch back on the table
 const SPX_LIFT = 0.9, SPX_GONE = 1.7, SPX_BACK = 4.1, SPX_CATCH = 5.6, SPX_END = 6.1;
 function spaceEx() {
@@ -1447,7 +1447,7 @@ function updateSpaceEx(dt) {
     addScore(50000, LAUNCH_PAD.x, LAUNCH_PAD.y - 2.6, '#7dff6a');
     banner('DRAGON CAUGHT!', '#7dff6a', 'The tower snagged it upside down. Bonus ball, still in play.', 2.0);
     mineBlock('land'); market(0.2, 'TO THE MOON!');
-    const b = newBall(LAUNCH_PAD.x - 1.0, LAUNCH_PAD.y + 1.5, -2.5, 2); b.spx = true; b.spxUsed = true;
+    const b = newBall(LAUNCH_PAD.x - 0.6, LAUNCH_PAD.y + 0.9, -2.5, 1.5); b.spx = true; b.spxUsed = true; b.layer = 'up'; b.upT = 0;
   }
 }
 function drawSpxBall(b, lift) {
@@ -1556,11 +1556,11 @@ function explodeFx(x, y) { burst(x, y, 40, '#ff9a3a', 14, 0.2, 0.9); burst(x, y,
 // ---------------- BLOCKCHAIN + MARKET (around the SKY ARENA) ----------------
 // six blocks sit in a row right of Garf, under the right ramp entrance. SKY ramps, orbits, deck pads and SPAXX dragon catches each mine
 // the next one. Mine all six for BLOCKCHAIN CONFIRMED and a BULL RUN (x2 scoring). A made-up $TOKN price chart
-// sits left of Garf, under the left ramp entrance: it pumps on big plays and crashes when you drain. Blocks pay more when it's high,
+// sits just under the flipper robot's head: it pumps on big plays and crashes when you drain. Blocks pay more when it's high,
 // and double if you mine during a dip.
 const CHAIN_N = 6;
 const CHAIN_PTS = Array.from({ length: CHAIN_N }, (_, k) => [11.85 + k * 0.66, 19.05 + Math.abs(k - 2.5) * 0.12]); // a row right of Garf, under the right ramp entrance
-const MKT = { x: 4.55, y: 18.15, w: 3.75, h: 1.75 }; // the $TOKN screen sits left of Garf, under the left ramp entrance
+const MKT = { x: 8.1, y: 32.95, w: 3.8, h: 1.65 }; // the $TOKN screen sits just under the flipper robot's head
 const hex = () => Math.floor(Math.random() * 0xfff).toString(16).padStart(3, '0');
 function market(pct, why) {
   const m = G.mkt; if (!m) return;
@@ -1633,6 +1633,39 @@ function drawMarket() {
     ctx.stroke();
   }
   ctx.restore();
+}
+
+// ---------------- the SKY emblem ----------------
+// an original chrome-ring emblem on the floor between the flippers: a tilted ring around a hex token with a lightning
+// bolt. It sits dark until Rowblex reaches the SKY ARENA (when the video plays), then glows electric blue.
+const EMBLEM = { x: CX, y: 26.75, r: 1.25 };
+function drawEmblem() {
+  const up = G.balls.some(b => b.layer === 'up') || G.vid;
+  G.emblemK = clamp((G.emblemK || 0) + (up || G.emblemT > 0 ? 1 : -1) * (1 / 60) * 3, 0, 1);
+  if (G.emblemT > 0) G.emblemT -= 1 / 60;
+  const k = G.emblemK, { x, y, r } = EMBLEM, pulse = 0.85 + Math.sin(G.time * 9) * 0.15 * k;
+  ctx.save(); ctx.translate(x, y);
+  if (k > 0) { const gl = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 2.1); gl.addColorStop(0, `rgba(80,190,255,${0.55 * k * pulse})`); gl.addColorStop(1, 'rgba(40,140,255,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, 0, r * 2.1, 0, TAU); ctx.fill(); }
+  const chrome = (a, b, c) => { const g = ctx.createLinearGradient(0, -r, 0, r); g.addColorStop(0, a); g.addColorStop(0.5, b); g.addColorStop(1, c); return g; };
+  const lit = (on, off) => k > 0.5 ? on : off;
+  // tilted ring
+  ctx.save(); ctx.scale(1, 0.62);
+  ctx.lineWidth = 0.34; ctx.strokeStyle = '#05080c'; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+  ctx.lineWidth = 0.22; ctx.strokeStyle = k > 0.05 ? chrome('#f0fcff', '#3ab8ff', '#0a4a90') : chrome('#5a6470', '#2a323c', '#14181e'); ctx.globalAlpha = 0.55 + 0.45 * k; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+  ctx.lineWidth = 0.05; ctx.strokeStyle = `rgba(230,250,255,${0.2 + 0.7 * k})`; ctx.beginPath(); ctx.arc(0, 0, r, Math.PI * 1.1, Math.PI * 1.75); ctx.stroke();
+  ctx.globalAlpha = 1;
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4 + G.time * 0.6 * k; ctx.fillStyle = lit('#dff6ff', '#3a444e'); ctx.beginPath(); ctx.arc(Math.cos(a) * r, Math.sin(a) * r, 0.1, 0, TAU); ctx.fill(); } // nodes riding the ring
+  ctx.restore();
+  // hex token in the middle, standing up out of the ring
+  const hr = 0.62; ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + Math.PI / 6; ctx.lineTo(Math.cos(a) * hr, Math.sin(a) * hr - 0.2); } ctx.closePath();
+  ctx.fillStyle = '#05080c'; ctx.fill(); ctx.lineWidth = 0.1; ctx.strokeStyle = '#05080c'; ctx.stroke();
+  ctx.fillStyle = k > 0.05 ? chrome('#e8fbff', '#5ac8ff', '#0a3a80') : chrome('#4a525c', '#262c34', '#101418'); ctx.globalAlpha = 0.6 + 0.4 * k; ctx.fill(); ctx.globalAlpha = 1;
+  ctx.lineWidth = 0.05; ctx.strokeStyle = lit('#ffffff', '#5a6470'); ctx.stroke();
+  // lightning bolt
+  ctx.beginPath(); ctx.moveTo(0.1, -0.68); ctx.lineTo(-0.2, -0.12); ctx.lineTo(0.02, -0.12); ctx.lineTo(-0.12, 0.3); ctx.lineTo(0.22, -0.28); ctx.lineTo(0.0, -0.28); ctx.lineTo(0.16, -0.68); ctx.closePath();
+  ctx.fillStyle = k > 0.05 ? `rgba(255,255,255,${0.5 + 0.5 * k})` : '#141a22'; ctx.fill();
+  ctx.restore();
+  if (k > 0.6 && Math.random() < 0.25) bolt(x + rand(-r, r), y + rand(-0.6, 0.6), x + rand(-r, r), y + rand(-0.6, 0.6), '#9ad8ff', 0.04);
 }
 
 // ---------------- input ----------------
@@ -1751,7 +1784,7 @@ function resetTable() {
   G.slots = [{ lit: false }, { lit: false }, { lit: false }]; G.slotT = 12; G.scare = null; G.hypeT = 0; G.musicCD = 0; G.blastT = 0;
   G.sleighT = 33; G.sleigh = null; G.nft = null; G.rug = null; G.fakes = []; G.nftT = 40; G.halluT = 60; G.heatShown = 0; G.twitchOn = 0; G.twitchWarned = false;
   G.freeT = 0; G.upg = null; G.lagQ = []; G.freeTierT = 45; G.algo = null; G.algoT = 70; G.spx = null; G.spxT = 90;
-  G.chain2 = { n: 0, hash: [], pop: [] }; G.mkt = { p: 1, peak: 1, hist: [], tick: 0, flash: 0 }; G.bullT = 0;
+  G.chain2 = { n: 0, hash: [], pop: [] }; G.emblemT = 0; G.emblemK = 0; G.mkt = { p: 1, peak: 1, hist: [], tick: 0, flash: 0 }; G.bullT = 0;
   flippers[0].len = flippers[1].len = FLIP_LEN;
 }
 function showOnly(id) { for (const el of document.querySelectorAll('.overlay')) el.classList.toggle('hide', el.id !== id); }
@@ -2476,6 +2509,7 @@ function render() {
     if (p.lit || sk) { ctx.strokeStyle = sk ? `rgba(125,255,106,${0.5 + Math.sin(G.time * 12) * 0.4})` : `rgba(255,210,74,${0.5 + Math.sin(G.time * 8) * 0.3})`; ctx.lineWidth = 0.12; ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 0.35, 0, TAU); ctx.stroke(); }
   });
   drawMarket(); drawChain(); // on the playfield floor between the ramp entrances and Garf
+  drawEmblem();
   // temp bumpers
   for (const t of G.temps) {
     if (t.kind === 'drone') { drawSpr(ART.mobs.drone[Math.floor(G.time * 10) % ART.mobs.drone.length], t.x, t.y + 0.6, t.vx > 0 ? 1 : -1, 1, 1, t.flash); continue; }
@@ -2746,7 +2780,8 @@ function drawHud(cw, ch) {
   if (G.mode === 'play' && laneBall() && !G.plunging && Math.floor(G.time * 2) % 2) {
     ctx.textAlign = 'center'; ctx.font = 'bold 16px Trebuchet MS'; ctx.fillStyle = '#ffd24a'; ctx.lineWidth = 4; ctx.strokeStyle = '#000';
     const t = document.body.classList.contains('touch') ? 'HOLD + RELEASE TO LAUNCH' : 'HOLD SPACE TO LAUNCH';
-    ctx.strokeText(t, cw / 2, ch - 24); ctx.fillText(t, cw / 2, ch - 24);
+    const ty = Math.min(ch - 24, OY + (31.4 - H / 2) * SC); // above the $TOKN screen under the robot's head
+    ctx.strokeText(t, cw / 2, ty); ctx.fillText(t, cw / 2, ty);
   }
   ctx.restore();
 }
